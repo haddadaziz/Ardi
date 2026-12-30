@@ -155,7 +155,6 @@ model Parcel {
   cropRotations CropRotation[]
   soilAnalyses  SoilAnalysis[]
   issues        CropIssue[]
-  weatherAlerts WeatherAlert[]
   tasks         Task[]
   harvestLots   HarvestLot[]
   grazings      Grazing[]
@@ -272,36 +271,12 @@ model CropIssue {
   @@map("crop_issues")
 }
 
-enum WeatherAlertType {
-  RAIN
-  HEATWAVE
-  LATE_FROST
-  STRONG_WIND
-
-  @@map("weather_alert_type")
-}
-
 enum SeverityLevel {
   LOW
   MEDIUM
   HIGH
 
   @@map("severity_level")
-}
-
-model WeatherAlert {
-  id             String           @id @default(uuid()) @db.Uuid
-  parcelId       String           @map("parcel_id") @db.Uuid
-  alertType      WeatherAlertType @map("alert_type")
-  severity       SeverityLevel
-  forecastDate   DateTime         @map("forecast_date") @db.Date
-  recommendation String
-
-  parcel Parcel @relation(fields: [parcelId], references: [id], onDelete: Cascade)
-
-  // Reading the same forecast again updates the alert instead of repeating it.
-  @@unique([parcelId, alertType, forecastDate])
-  @@map("weather_alerts")
 }
 
 // --------------------------------------------------------------- Livestock

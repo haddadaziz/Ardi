@@ -9,6 +9,7 @@ import { LivestockModule } from './livestock/livestock.module.js';
 import { ParcelsModule } from './parcels/parcels.module.js';
 import { StockModule } from './stock/stock.module.js';
 import { TasksModule } from './tasks/tasks.module.js';
+import { WeatherModule } from './weather/weather.module.js';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { TasksModule } from './tasks/tasks.module.js';
     LivestockModule,
     StockModule,
     TasksModule,
+    WeatherModule,
     HealthModule,
   ],
 })

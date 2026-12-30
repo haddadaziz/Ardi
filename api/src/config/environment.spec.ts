@@ -9,6 +9,8 @@ describe('validateEnvironment', () => {
     expect(validateEnvironment(valid)).toMatchObject({
       API_PORT: 3001,
       WEB_ORIGIN: 'http://localhost:3000',
+      OPEN_METEO_URL: 'https://api.open-meteo.com',
+      OPEN_METEO_API_KEY: '',
       LOG_FORMAT: 'text',
       API_DOCS: 'on',
     });
@@ -35,6 +37,11 @@ describe('validateEnvironment', () => {
     ],
     ['wrong port', { ...valid, API_PORT: 'abc' }, /API_PORT/],
     ['wrong origin', { ...valid, WEB_ORIGIN: 'ardi' }, /WEB_ORIGIN/],
+    [
+      'wrong weather server',
+      { ...valid, OPEN_METEO_URL: 'open-meteo' },
+      /OPEN_METEO_URL/,
+    ],
     ['wrong log format', { ...valid, LOG_FORMAT: 'xml' }, /LOG_FORMAT/],
     ['wrong docs setting', { ...valid, API_DOCS: 'true' }, /API_DOCS/],
     ['missing secret', { DATABASE_URL }, /JWT_ACCESS_SECRET/],
