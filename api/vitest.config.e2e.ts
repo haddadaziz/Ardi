@@ -1,0 +1,15 @@
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  resolve: { tsconfigPaths: true },
+  test: {
+    globals: true,
+    root: './',
+    setupFiles: ['reflect-metadata'],
+    env: {
+      DATABASE_URL: 'postgresql://test:test@localhost:1/test',
+      WEB_ORIGIN: 'http://localhost:3000',
+    },
+    include: ['**/*.e2e-spec.ts'],
+  },
+});

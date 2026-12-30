@@ -1,0 +1,17 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { validateEnvironment } from './config/environment.js';
+import { HealthModule } from './health/health.module.js';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      // Without Docker, the API reads the .env file at the root of the repository.
+      envFilePath: '../.env',
+      validate: validateEnvironment,
+    }),
+    HealthModule,
+  ],
+})
+export class AppModule {}
