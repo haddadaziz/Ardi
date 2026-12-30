@@ -2,6 +2,65 @@
 
 Dépôt du projet fil rouge **Ardi** (NestJS, Next.js, PostgreSQL / Prisma).
 
+## Architecture
+
+```
+api/                 API REST NestJS (validation, format d'erreur commun, Swagger)
+web/                 Site Next.js (App Router, Tailwind CSS, traductions)
+docs/diagrams/       Diagrammes UML et Gantt
+docker-compose.yml   PostgreSQL, API et site web
+.env.example         Modèle de configuration
+```
+
+## Lancer le projet
+
+Prérequis : [Docker Desktop](https://www.docker.com/products/docker-desktop/), démarré.
+
+```
+copy .env.example .env
+docker compose up --build
+```
+
+(`cp .env.example .env` sous macOS ou Linux.)
+
+| Service | Adresse |
+| --- | --- |
+| Site web | http://localhost:3000 |
+| Documentation Swagger | http://localhost:3001/api/docs |
+| État de l'API | http://localhost:3001/api/health |
+| PostgreSQL | `localhost:5433` |
+
+`Ctrl+C` puis `docker compose down` arrête tout. Les données de la base sont conservées.
+Si un port est déjà pris, changez-le dans `.env`.
+
+## Développer avec rechargement automatique
+
+Prérequis : Node.js 24. Seule la base tourne dans Docker, l'API et le site tournent dans deux terminaux :
+
+```
+docker compose up -d db
+cd api && npm install && npm run start:dev
+cd web && npm install && npm run dev
+```
+
+Sous Windows PowerShell 5, lancez les commandes jointes par `&&` une par une.
+
+## Vérifier le code
+
+| Dossier | Commandes |
+| --- | --- |
+| `api/` | `npm run lint`, `npm test`, `npm run test:e2e`, `npm run build` |
+| `web/` | `npm run lint`, `npm run typecheck`, `npm run build` |
+
+## Conventions de l'API
+
+- Les entrées passent par des DTO `class-validator`. Un champ inconnu ou invalide donne une erreur 400.
+- Toutes les erreurs ont la même forme : `statusCode`, `code`, `message`, `path`, `timestamp`, et `fields` pour les champs refusés. Le site web traduit les `code` et les `rules`.
+
+## Langues
+
+Les textes sont dans `web/src/messages/`. Le MVP est en français. L'arabe est prêt côté technique (sens de lecture, logo, police) : il reste à traduire `ar.json`, et un texte manquant s'affiche en français. Pour l'essayer, créez un cookie `locale` de valeur `ar`.
+
 ## Diagrammes
 
 Les diagrammes sont au format **draw.io**, un fichier par diagramme, à ouvrir sur [app.diagrams.net](https://app.diagrams.net) :
