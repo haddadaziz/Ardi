@@ -106,7 +106,12 @@
     min-height: 34dvh;
   }
 
-  .portal:is([data-page="bienvenue"], [data-page="exploitation"]) .portal-sky {
+  .portal:is(
+      [data-page="bienvenue"],
+      [data-page="exploitation"],
+      [data-page="lot"]
+    )
+    .portal-sky {
     height: 27dvh;
   }
 
@@ -1006,5 +1011,81 @@
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+  }
+}
+
+/* The labels of a lot: never on the screen, and alone on the paper. */
+.labels {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
+
+  body:has(> .labels) {
+    background: white;
+
+    & > :not(.labels) {
+      display: none !important;
+    }
+  }
+
+  .labels {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    color: black;
+    font-size: 8pt;
+    line-height: 1.3;
+    text-align: center;
+  }
+
+  /* Four rows on a sheet, with dashes to cut along. */
+  .label {
+    height: 68mm;
+    padding: 2.5mm;
+    overflow: hidden;
+    border: 0.2mm dashed #999;
+    break-inside: avoid;
+
+    & > svg {
+      width: 40mm;
+      margin-inline: auto;
+    }
+  }
+
+  .label-title {
+    font-size: 12pt;
+    font-weight: 700;
+  }
+
+  .label-code {
+    font-size: 10pt;
+    font-weight: 700;
+  }
+
+  .labels[data-single="true"] {
+    grid-template-columns: 105mm;
+    justify-content: center;
+    font-size: 13pt;
+
+    & > .label {
+      height: 140mm;
+      padding: 6mm;
+
+      & > svg {
+        width: 88mm;
+      }
+    }
+
+    & .label-title {
+      font-size: 24pt;
+    }
+
+    & .label-code {
+      font-size: 18pt;
+    }
   }
 }

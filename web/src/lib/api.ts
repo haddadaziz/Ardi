@@ -400,6 +400,31 @@ export type HarvestLot = {
   brokenDar: Dar | null;
 };
 
+/** What anyone sees by scanning the QR code of a lot. */
+export type PublicLot = Pick<
+  HarvestLot,
+  "lotCode" | "cropCode" | "harvestDate" | "qualityGrade"
+> & {
+  region: Region;
+  /** Empty for an individual farm. */
+  cooperative: string | null;
+  isDarRespected: boolean;
+  /** The one whose pre-harvest interval ended last. */
+  treatment: Pick<Dar, "treatedOn" | "endDate"> | null;
+  /** The works before the harvest, grouped by type. */
+  steps: {
+    type:
+      | "SOWING"
+      | "FERTILIZATION"
+      | "IRRIGATION"
+      | "WEEDING"
+      | "PHYTO_TREATMENT";
+    count: number;
+    from: string;
+    to: string;
+  }[];
+};
+
 export type CropStage = "DORMANT" | "GROWING" | "FLOWERING" | "RIPENING";
 
 export type ForecastDay = {
