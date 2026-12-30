@@ -72,8 +72,7 @@ const corners: Record<string, Point> = {
 };
 
 const outlines: Record<Region, string> = {
-  TANGER_TETOUAN_AL_HOCEIMA:
-    "alHoceima jebha ceuta tangier larache sebou rif",
+  TANGER_TETOUAN_AL_HOCEIMA: "alHoceima jebha ceuta tangier larache sebou rif",
   ORIENTAL:
     "saidia nador alHoceima rif taza missour midelt figuig figuig2 figuig3 oujda",
   FES_MEKNES: "rif sebou oulmes khenifra midelt missour taza",
@@ -90,7 +89,8 @@ const outlines: Record<Region, string> = {
   GUELMIM_OUED_NOUN: "mirleft tanTan akhfennir assa east1 east2 guelmim",
   LAAYOUNE_SAKIA_EL_HAMRA:
     "akhfennir tarfaya laayoune boujdour cape galtat south4 smara smara2 east1 assa",
-  DAKHLA_OUED_ED_DAHAB: "cape dakhla lagouira south south2 south3 south4 galtat",
+  DAKHLA_OUED_ED_DAHAB:
+    "cape dakhla lagouira south south2 south3 south4 galtat",
 };
 
 export const mapSize = { width: 760, height: 820 };
@@ -112,6 +112,16 @@ export const regions = Object.entries(outlines).map(([code, outline]) => {
 
 export function centerOf(region: Region): Point {
   return regions.find(({ code }) => code === region)!.center;
+}
+
+/** South-west and north-east corners, to open the map of the world on a region. */
+export function boundsOf(region: Region): [Point, Point] {
+  const points = outlines[region].split(" ").map((name) => corners[name]);
+  const [xs, ys] = [points.map(([x]) => x), points.map(([, y]) => y)];
+  return [
+    [Math.min(...xs), Math.min(...ys)],
+    [Math.max(...xs), Math.max(...ys)],
+  ];
 }
 
 /** Centre of gravity of the surface: it falls inside, unlike the mean of the corners. */

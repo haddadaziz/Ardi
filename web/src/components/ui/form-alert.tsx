@@ -6,6 +6,9 @@ const knownCodes = [
   "API_UNREACHABLE",
   "INVITEE_UNAVAILABLE",
   "INVITATION_NOT_FOUND",
+  "PARCEL_NOT_FOUND",
+  "PARCEL_ARCHIVED",
+  "CROP_IN_USE",
 ] as const;
 
 /** The error of a whole form. Its place exists from the start, so that it is read aloud. */

@@ -42,6 +42,8 @@ docker compose up --build
 | Tables de la base (Adminer) | http://localhost:8080/?pgsql=db&username=ardi&db=ardi |
 | PostgreSQL | `localhost:5433` |
 
+La carte a besoin d'une clé Esri gratuite pour ses photos, voir [Carte et parcelles](#carte-et-parcelles).
+
 Les migrations de la base sont appliquées automatiquement avant le démarrage de l'API.
 
 `Ctrl+C` puis `docker compose down` arrête tout. Les données de la base sont conservées.
@@ -56,6 +58,8 @@ docker compose up -d db
 cd api && npm install && npm run db:deploy && npm run start:dev
 cd web && npm install && npm run dev
 ```
+
+Lancé ainsi, le site lit sa clé Esri dans `web/.env.local` (`ESRI_API_KEY=...`), et non dans le `.env` de la racine.
 
 Sous Windows PowerShell 5, lancez les commandes jointes par `&&` une par une.
 
@@ -139,6 +143,48 @@ Les en-têtes de sécurité du site sont dans `web/next.config.ts`.
 - Une invitation reste interne : aucun e-mail n'est envoyé. Le technicien la voit en se connectant avec l'adresse invitée, même si son compte est créé après. Le gérant peut copier un lien d'inscription déjà rempli.
 - Un technicien appartient à une seule exploitation : en accepter une refuse les autres invitations.
 - Sur le site, une page de l'exploitation commence par `await requireMember()`, qui envoie vers `/bienvenue` un compte sans exploitation.
+
+## Carte et parcelles
+
+| Route | Effet |
+| --- | --- |
+| `GET /api/parcels` et `GET /api/parcels/:id` | Parcelles de l'exploitation, archivées comprises |
+| `POST` et `PATCH /api/parcels/:id` | Le gérant crée ou corrige une parcelle |
+| `POST /api/parcels/:id/archive` et `/restore` | Le gérant archive une parcelle, ou la remet sur la carte |
+| `PATCH /api/farms/mine` avec `outline` | Le gérant délimite son domaine, ou corrige son contour |
+| `GET /api/crops` | Cultures connues d'Ardi, remplies par une migration |
+
+- **Contour** : un polygone GeoJSON fermé, sans trou, sans côtés qui se croisent, de 200 coins au maximum. L'API le vérifie (`api/src/common/geo/polygon.ts`) et calcule la superficie sur l'ellipsoïde du GPS. Le site refait ce calcul pour l'afficher pendant le dessin, mais seule la valeur de l'API est enregistrée.
+- **Domaine** : le gérant le délimite juste après avoir créé son exploitation, sur `/domaine`. Une exploitation sans contour reste utilisable, et la carte propose de l'ajouter. Les parcelles se dessinent ensuite sur le domaine. Une parcelle qui en dépasse est signalée sans être refusée, car certaines exploitations ont des terres séparées.
+- **Retrouver sa ferme** : par la position GPS (avec l'ajout d'un coin là où l'on se trouve), par un village, par des coordonnées ou par un lien Google Maps. Les noms des lieux et des routes s'affichent pendant le dessin. Sur un téléphone, la position GPS exige HTTPS.
+- **Culture en place** : c'est la saison (`crop_rotations`) sans date de fin. Modifier la parcelle corrige cette saison, sans en ajouter une autre.
+- **Archivage** : rien n'est supprimé. Une parcelle archivée ne se modifie plus (409 `PARCEL_ARCHIVED`).
+- **Valeurs agronomiques** (`crops`) : ordres de grandeur, à faire vérifier par un agronome avant d'en tirer des conseils.
+- **Vue 3D** : la photo est posée sur le relief, et les plants sont une illustration, choisie selon la culture et sa date. La vue du dessus la remplace sur un appareil modeste ou trop lent, et le bouton « 3D » permet de choisir.
+
+### Clé Esri
+
+1. Créez un compte gratuit [ArcGIS Location Platform](https://location.arcgis.com), puis ouvrez **My portal > Content > My content > New item > Developer credentials > API key credentials**.
+2. Choisissez **Public application**, puis les droits **Basemap styles service** et **Geocode (not stored)**.
+3. Dans **Referrers**, mettez l'adresse du site (`http://localhost:3000` en développement).
+4. Ajoutez `ESRI_API_KEY=...` dans `.env`, puis relancez `docker compose up -d`.
+
+Une clé dure un an au plus. Le navigateur la voit forcément : ce sont les **Referrers** et les droits qui la protègent. Prévoyez une clé séparée pour la production.
+
+### Services extérieurs
+
+Le navigateur appelle ces hôtes, à autoriser dans une future Content-Security-Policy :
+
+| Hôte | Usage | Conditions |
+| --- | --- | --- |
+| `ibasemaps-api.arcgis.com` | Photos satellite | 2 millions de tuiles gratuites par mois, usage commercial permis, mention « Powered by Esri » obligatoire |
+| `geocode-api.arcgis.com` | Recherche d'un lieu | 20 000 recherches gratuites par mois, résultats à ne pas enregistrer |
+| `basemapstyles-api.arcgis.com`, `basemaps-api.arcgis.com`, `ibasemaps-api.arcgis.com` et `cdn.arcgis.com` | Noms des lieux et des routes, pendant le dessin seulement | Leurs tuiles s'ajoutent à la consommation, même droit de la clé que les photos |
+| `s3.amazonaws.com/elevation-tiles-prod` | Relief ([Terrain Tiles](https://registry.opendata.aws/terrain-tiles)) | Données ouvertes, sources à citer, sans garantie de service |
+
+Le serveur du site appelle aussi `maps.app.goo.gl` et `goo.gl/maps`, pour lire le lieu d'un lien court que l'utilisateur a collé.
+
+Les sources sont affichées sur la carte (« Powered by Esri ⓘ »). Ne les retirez pas.
 
 ## Langues
 

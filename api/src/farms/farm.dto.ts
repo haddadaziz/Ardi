@@ -1,5 +1,7 @@
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import { IsIn, IsString, Length, MaxLength, ValidateIf } from 'class-validator';
+import { IsPolygon, POLYGON_EXAMPLE } from '../common/geo/is-polygon.js';
+import type { Polygon } from '../common/geo/polygon.js';
 import { NormalizeSpaces } from '../common/validation/normalize.js';
 import {
   type Farm,
@@ -34,6 +36,16 @@ export class CreateFarmDto {
   @IsString()
   @MaxLength(200)
   description?: string | null;
+
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: true,
+    description: 'Contour GeoJSON du domaine, avec les règles des parcelles',
+    example: POLYGON_EXAMPLE,
+  })
+  @ValidateIf((farm: CreateFarmDto) => farm.outline !== undefined)
+  @IsPolygon()
+  outline?: Polygon;
 }
 
 export class UpdateFarmDto extends PartialType(CreateFarmDto, {
@@ -57,12 +69,35 @@ export class FarmDto {
   @ApiProperty({ type: String, nullable: true })
   description: string | null;
 
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: true,
+    nullable: true,
+    description: 'Vide tant que le gérant n’a pas délimité son domaine',
+    example: POLYGON_EXAMPLE,
+  })
+  outline: Polygon | null;
+
+  @ApiProperty({ type: Number, nullable: true, example: 24.5 })
+  areaHectares: number | null;
+
   @ApiProperty()
   createdAt: Date;
 
   static from(farm: Farm): FarmDto {
-    const { id, name, region, type, description, createdAt } = farm;
-    return { id, name, region, type, description, createdAt };
+    const { id, name, region, type, description, areaHectares, createdAt } =
+      farm;
+    return {
+      id,
+      name,
+      region,
+      type,
+      description,
+      // Checked by parsePolygon before it was stored.
+      outline: farm.outlineGeoJson as unknown as Polygon | null,
+      areaHectares,
+      createdAt,
+    };
   }
 }
 

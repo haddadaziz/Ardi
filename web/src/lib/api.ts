@@ -31,6 +31,9 @@ export type Farm = {
   region: Region;
   type: FarmType;
   description: string | null;
+  /** Empty until the manager draws it. */
+  outline: Polygon | null;
+  areaHectares: number | null;
 };
 
 export type Member = Pick<User, "id" | "fullName" | "email" | "role">;
@@ -44,8 +47,32 @@ export type Invitation = {
 export type ReceivedInvitation = {
   id: string;
   inviterName: string;
-  farm: Omit<Farm, "id">;
+  farm: Pick<Farm, "name" | "region" | "type" | "description">;
 };
+
+/** Longitude, then latitude, as in GeoJSON. */
+export type Position = [longitude: number, latitude: number];
+
+export type Polygon = { type: "Polygon"; coordinates: [Position[]] };
+
+export type SoilType = "TIRS" | "HAMRI" | "DEHS" | "RMEL" | "HARCH" | "BIAD";
+
+export type IrrigationSystem = "DRIP" | "SPRINKLER" | "GRAVITY" | "RAINFED";
+
+export type ActiveCrop = { code: string; sowingDate: string };
+
+export type Parcel = {
+  id: string;
+  name: string;
+  polygon: Polygon;
+  areaHectares: number;
+  soilType: SoilType;
+  irrigationSystem: IrrigationSystem;
+  isArchived: boolean;
+  crop: ActiveCrop | null;
+};
+
+export type Crop = { code: string; name: string; family: string };
 
 export type Tokens = {
   accessToken: string;

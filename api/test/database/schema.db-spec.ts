@@ -56,6 +56,7 @@ describe('Database schema', () => {
     });
     const crop = await prisma.crop.create({
       data: {
+        code: `CROP_${n}`,
         name: `Crop ${n}`,
         family: 'Poaceae',
         phMin: 6,

@@ -138,6 +138,49 @@ describe('Farms and invitations', () => {
       await call('patch', 'farms/mine', manager, { name: null }).expect(400);
     });
 
+    it('is outlined when it is created or later, with an area that Ardi calculates', async () => {
+      const [w, s, e, n] = [-9.236, 32.3, -9.234, 32.3018];
+      const outline = {
+        type: 'Polygon',
+        coordinates: [
+          [
+            [w, s],
+            [e, s],
+            [e, n],
+            [w, n],
+            [w, s],
+          ],
+        ],
+      };
+      const outlined = await managerWithFarm({ outline });
+      const { body: created } = await call('get', 'farms/mine', outlined);
+      expect(created.outline).toEqual(outline);
+      expect(created.areaHectares).toBeCloseTo(3.76, 1);
+
+      const manager = await managerWithFarm();
+      const { body: before } = await call('get', 'farms/mine', manager);
+      expect(before).toMatchObject({ outline: null, areaHectares: null });
+      await call('patch', 'farms/mine', manager, { outline }).expect(200);
+      // Another change leaves the outline as it is.
+      const { body: after } = await call('patch', 'farms/mine', manager, {
+        name: 'Domaine du puits',
+      }).expect(200);
+      expect(after).toMatchObject({
+        outline,
+        areaHectares: created.areaHectares,
+      });
+
+      for (const refused of [null, { type: 'Point', coordinates: [w, s] }]) {
+        const { body } = await call('patch', 'farms/mine', manager, {
+          outline: refused,
+        }).expect(400);
+        expect(body.fields[0].field).toBe('outline');
+      }
+      await call('patch', 'farms/mine', manager, { areaHectares: 5 }).expect(
+        400,
+      );
+    });
+
     it('is out of reach without a farm', async () => {
       const technician = await register('TECHNICIAN');
       await call('post', 'farms', technician, FARM).expect(403);

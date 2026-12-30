@@ -5,6 +5,7 @@ import { validateEnvironment } from './config/environment.js';
 import { FarmsModule } from './farms/farms.module.js';
 import { HealthModule } from './health/health.module.js';
 import { InvitationsModule } from './invitations/invitations.module.js';
+import { ParcelsModule } from './parcels/parcels.module.js';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { InvitationsModule } from './invitations/invitations.module.js';
     AuthModule,
     FarmsModule,
     InvitationsModule,
+    ParcelsModule,
     HealthModule,
   ],
 })

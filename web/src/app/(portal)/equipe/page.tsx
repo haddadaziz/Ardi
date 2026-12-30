@@ -1,14 +1,21 @@
+import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { AccountMenu } from "@/components/account-menu";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { MainNav } from "@/components/main-nav";
 import { Caption, PortalView } from "@/components/portal-view";
 import { TeamPanel } from "@/components/team/team-panel";
 import type { Farm, Invitation, Member } from "@/lib/api";
 import { readAsUser, requireMember } from "@/lib/session";
 
-/** The farm and its team, until the map of the parcels exists. */
-export default async function FarmPage() {
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("Team");
+  return { title: t("title") };
+}
+
+/** The farm and its team. */
+export default async function TeamPage() {
   const user = await requireMember();
   const isManager = user.role === "MANAGER";
   const [farm, members, invitations] = await Promise.all([
@@ -21,6 +28,7 @@ export default async function FarmPage() {
 
   return (
     <PortalView
+      scene={<MainNav />}
       showCaptionOnPhone
       caption={
         <Caption
