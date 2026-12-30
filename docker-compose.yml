@@ -52,6 +52,8 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Ajoutez JWT_ACCESS_SECRET dans .env, voir le README}
       WEB_ORIGIN: http://localhost:${WEB_PORT:-3000}
+      # Swagger est masqué en production, sauf demande explicite comme ici
+      API_DOCS: 'on'
     ports:
       - '127.0.0.1:${API_PORT:-3001}:3001'
     healthcheck:

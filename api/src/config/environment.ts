@@ -1,5 +1,6 @@
 import { plainToInstance } from 'class-transformer';
 import {
+  IsIn,
   IsInt,
   IsUrl,
   Matches,
@@ -27,6 +28,14 @@ export class Environment {
 
   @IsUrl({ require_tld: false, require_protocol: true })
   WEB_ORIGIN: string = 'http://localhost:3000';
+
+  /** Lines that a person reads, or JSON that a hosting service can search. */
+  @IsIn(['text', 'json'])
+  LOG_FORMAT: 'text' | 'json' = 'text';
+
+  /** Swagger. Off in production, unless it is asked for. */
+  @IsIn(['on', 'off'])
+  API_DOCS: 'on' | 'off' = process.env.NODE_ENV === 'production' ? 'off' : 'on';
 }
 
 /** Stops the API at startup, with a clear message, when a variable is missing or invalid. */

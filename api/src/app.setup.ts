@@ -5,12 +5,14 @@ import helmet from 'helmet';
 import { ErrorResponseDto } from './common/errors/error-response.dto.js';
 import { HttpExceptionFilter } from './common/errors/http-exception.filter.js';
 import { ValidationException } from './common/errors/validation.exception.js';
+import { logRequests } from './common/logging/log-requests.js';
 import type { Environment } from './config/environment.js';
 
 /** Global configuration, shared by the real application and the e2e tests. */
 export function setupApp(app: INestApplication): void {
   const config = app.get<ConfigService<Environment, true>>(ConfigService);
 
+  app.use(logRequests);
   app.use(helmet());
   app.enableCors({
     origin: config.get('WEB_ORIGIN', { infer: true }),
@@ -27,7 +29,7 @@ export function setupApp(app: INestApplication): void {
   );
   app.useGlobalFilters(new HttpExceptionFilter());
   app.enableShutdownHooks();
-  setupSwagger(app);
+  if (config.get('API_DOCS', { infer: true }) === 'on') setupSwagger(app);
 }
 
 function setupSwagger(app: INestApplication): void {
