@@ -115,10 +115,14 @@ function Sheet({ item }: { item: StockItemDetail }) {
           <p className="mt-1 text-pretty">{t("noMovement")}</p>
         ) : (
           <Rows
-            rows={movements.map((movement) => (
+            rows={movements.map((movement, index) => (
               <MovementRow key={movement.id} movement={movement} unit={unit}>
                 {isManager && movement.id === undoableId && (
                   <div className="basis-full">
+                    {/* Not the first line when it was written down after its day. */}
+                    {index > 0 && (
+                      <p className="text-sm text-muted">{t("lastRecorded")}</p>
+                    )}
                     <Remove
                       isSmall
                       label={t("undo")}
