@@ -1,3 +1,4 @@
+import type { ProfitabilityDto } from '../src/analytics/profitability.dto.js';
 import type { INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
@@ -228,6 +229,33 @@ describe('Feeding, breeding and production of the herds', () => {
         monthCost: 0,
         distributions: [],
       });
+    });
+
+    it('counts the feed once in the costs of the farm, as livestock', async () => {
+      const { manager, hens, feed } = await createFarm();
+      const read = async () => {
+        const { body } = await call(
+          'get',
+          'analytics/profitability',
+          manager,
+        ).expect(200);
+        return (body as ProfitabilityDto).otherCosts;
+      };
+      const { body: task } = await distribute(
+        manager,
+        hens,
+        feed,
+        36,
+        0,
+        3,
+      ).expect(201);
+      expect(await read()).toEqual({
+        livestock: 144,
+        losses: 0,
+        unassigned: 0,
+      });
+      await call('post', `tasks/${task.id}/reopen`, manager).expect(200);
+      expect(await read()).toEqual({ livestock: 0, losses: 0, unassigned: 0 });
     });
 
     it('refuses what the stock or the herd does not have', async () => {

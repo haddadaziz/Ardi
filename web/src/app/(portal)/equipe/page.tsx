@@ -30,7 +30,7 @@ export default async function TeamPage() {
 
   return (
     <PortalView
-      scene={<MainNav tasks={tasks} stock={stock} />}
+      scene={<MainNav user={user} tasks={tasks} stock={stock} />}
       showCaptionOnPhone
       caption={
         <Caption

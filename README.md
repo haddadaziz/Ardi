@@ -104,6 +104,7 @@ docker compose run --rm --build demo
 | Naissances attendues | Louiza (MA 0507) dans une semaine, et 12 brebis |
 | Baisse de la ponte et du lait | Pondeuses, et Laitières |
 | Croissance et indice de consommation | Poulets de chair |
+| Marges, coûts et eau sur deux campagnes | Rentabilité : la campagne précédente montre une orge à perte |
 
 - **Vos comptes ne changent pas** : la commande n'écrit que dans la ferme de `gerant@demo.ardi.test`. Un test le vérifie.
 - **Relancer la commande** remet cette ferme à neuf et efface ce qui y a été ajouté. Les dates partent du jour où elle est lancée : relancez-la avant une présentation, sinon les délais sont terminés. Les lots reçoivent de nouveaux codes.
@@ -417,6 +418,19 @@ Pour scanner avec un téléphone pendant le développement, le téléphone et l'
 4. Ouvrez le QR code d'un lot sur l'ordinateur, puis scannez-le.
 
 Remettez `WEB_HOST=127.0.0.1` ensuite : sinon, le site reste ouvert à tout le Wi-Fi.
+
+## Rentabilité
+
+| Route | Effet |
+| --- | --- |
+| `GET /api/analytics/profitability` | Coûts, recettes et marge des cultures sur la campagne en cours, ou une autre avec `?season=2025-2026`. **Réservé au gérant** |
+
+- **Marge nette** = recettes − (intrants + main-d'œuvre), par parcelle, par culture et pour toutes les cultures. Rien n'est enregistré : tout est recalculé à chaque lecture, donc un prix corrigé compte tout de suite. Les règles sont dans `api/src/analytics/profitability.ts`.
+- **Coûts** : ceux des interventions terminées, au prix de sortie du stock.
+- **Recettes** : les lots au prix de vente, ou au prix estimé avant la vente. Un lot sans prix manque aux recettes, et le site le signale.
+- **Campagne** : de septembre à août. Une culture annuelle compte en entier dans la campagne de sa dernière récolte, pour ne pas séparer ses coûts de ses recettes. Sans récolte, elle reste dans la campagne en cours, puis dans celle où elle se termine. Un verger et la luzerne comptent chaque dépense et chaque récolte à sa date.
+- **Coût de revient au kilo** : pour l'ensemble des cultures, il laisse de côté celles qui n'ont encore rien donné.
+- **Dépenses non comptées** : l'élevage, les pertes de stock et les sorties sans intervention sont affichés à part, car ils ne concernent aucune culture. La marge des troupeaux viendra avec leurs recettes.
 
 ## Météo
 
