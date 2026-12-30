@@ -2,7 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import type { ParcelSoil, SoilAdvice, Task } from "@/lib/api";
+import type {
+  Animal,
+  HerdDetail,
+  ParcelSoil,
+  SoilAdvice,
+  Task,
+} from "@/lib/api";
 import { type FormState, toFormState } from "@/lib/form-state";
 import { callAsUser } from "@/lib/session";
 
@@ -39,9 +45,25 @@ function readWork(form: FormData) {
           },
     waterVolumeM3: readNumber(form, "waterVolumeM3"),
     darDays: readNumber(form, "darDays"),
+    durationDays: readNumber(form, "durationDays"),
+    dosage: read(form, "dosage"),
+    withdrawal: form.has("meatDays")
+      ? {
+          meatDays: readNumber(form, "meatDays"),
+          milkDays: readNumber(form, "milkDays"),
+          eggDays: readNumber(form, "eggDays"),
+        }
+      : undefined,
+    animalIds:
+      form.get("treated") === "SOME" ? form.getAll("animalIds") : undefined,
     notes: read(form, "notes"),
   };
 }
+
+const readCompletion = (form: FormData) => ({
+  completedOn: form.get("completedOn"),
+  nextOn: read(form, "nextOn"),
+});
 
 export async function saveTask(
   _: FormState,
@@ -49,7 +71,9 @@ export async function saveTask(
 ): Promise<FormState> {
   const id = read(form, "id");
   const [target, targetId] = String(form.get("target")).split(":");
-  const result = await callAsUser<Task>(id ? taskPath(id) : "/tasks", {
+  const isDone = form.get("when") === "DONE";
+  const path = id ? taskPath(id) : isDone ? "/tasks/done" : "/tasks";
+  const result = await callAsUser<Task>(path, {
     method: id ? "PUT" : "POST",
     body: {
       ...readWork(form),
@@ -57,7 +81,9 @@ export async function saveTask(
       type: form.get("type"),
       [target === "herd" ? "herdId" : "parcelId"]: targetId,
       assignedToId: form.get("assignedToId"),
-      scheduledDate: form.get("scheduledDate"),
+      ...(isDone
+        ? readCompletion(form)
+        : { scheduledDate: form.get("scheduledDate") }),
     },
   });
   if (!result.ok) return toFormState(result.error);
@@ -71,7 +97,7 @@ export async function completeTask(
   const id = String(form.get("id"));
   const result = await callAsUser(taskPath(id, "/complete"), {
     method: "POST",
-    body: { ...readWork(form), completedOn: form.get("completedOn") },
+    body: { ...readWork(form), ...readCompletion(form) },
   });
   if (!result.ok) return toFormState(result.error);
   return open(`/interventions/${id}`);
@@ -91,6 +117,16 @@ export async function removeTask(id: string) {
   const result = await callAsUser(taskPath(id), { method: "DELETE" });
   if (!result.ok) return result.error.code;
   open("/interventions");
+}
+
+/** The animals of a herd that can be cared for. Empty for a batch. */
+export async function readActiveAnimals(herdId: string): Promise<Animal[]> {
+  const result = await callAsUser<HerdDetail>(
+    `/herds/${encodeURIComponent(herdId)}`,
+  );
+  return result.ok
+    ? result.data.animals.filter(({ status }) => status === "ACTIVE")
+    : [];
 }
 
 /** What the latest soil analysis advises for the crop in place. */

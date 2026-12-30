@@ -22,6 +22,7 @@ import type {
   Crop,
   Farm,
   Herd,
+  HerdHealth,
   Parcel,
   Position,
   StockItem,
@@ -46,6 +47,7 @@ type MapShellProps = {
   crops: Crop[];
   buildings: Building[];
   herds: Herd[];
+  health: HerdHealth[];
   stock: StockItem[];
   tasks: Task[];
   weather: Promise<Weather | null>;
@@ -61,6 +63,7 @@ export function MapShell({
   crops,
   buildings,
   herds,
+  health,
   stock,
   tasks,
   weather,
@@ -98,6 +101,7 @@ export function MapShell({
       crops,
       buildings,
       herds,
+      health,
       stock,
       tasks,
       weather,
@@ -122,6 +126,7 @@ export function MapShell({
       crops,
       buildings,
       herds,
+      health,
       stock,
       tasks,
       weather,

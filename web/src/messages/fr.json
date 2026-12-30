@@ -198,7 +198,11 @@
     "ISSUE_NOT_FOUND": "Ce signalement n'existe plus.",
     "HARVEST_NOT_FOUND": "Ce lot n'existe plus.",
     "NO_CROP_ON_DAY": "Aucune culture n'occupait la parcelle à cette date.",
-    "DOWNLOAD_FAILED": "L'image n'a pas pu être créée. Réessayez, ou imprimez l'étiquette."
+    "DOWNLOAD_FAILED": "L'image n'a pas pu être créée. Réessayez, ou imprimez l'étiquette.",
+    "WITHDRAWAL_ACTIVE": "Vente ou abattage impossible : le délai d'attente d'un soin n'est pas terminé à cette date.",
+    "NO_ANIMAL_ON_DAY": "Ce troupeau n'avait aucun animal à cette date.",
+    "ANIMAL_HAS_CARE": "Cet animal a reçu des soins : il reste dans le carnet sanitaire. Déclarez plutôt son départ.",
+    "DISEASE_NOT_FOUND": "Cette maladie n'est plus dans le carnet sanitaire."
   },
   "Error": {
     "title": "Le service ne répond pas",
@@ -697,7 +701,9 @@
       "hint": "Il n'existe plus, ou il appartient à une autre exploitation."
     },
     "tasks": "Travaux",
-    "seeTasks": "Voir et planifier"
+    "seeTasks": "Voir et planifier",
+    "health": "Santé",
+    "seeHealth": "Carnet sanitaire"
   },
   "BuildingForm": {
     "title": "Nouveau bâtiment",
@@ -820,6 +826,76 @@
       "taken": "Déjà utilisé",
       "mother": "Trop jeune",
       "isMother": "Cet animal a des petits : c'est une femelle."
+    }
+  },
+  "AnimalHealth": {
+    "title": "Carnet sanitaire",
+    "back": "Retour",
+    "empty": "Notez ici les vaccins, les traitements, les maladies et les visites du vétérinaire.",
+    "report": "Maladie",
+    "addCare": "Ajouter un soin",
+    "sick": "Malades en ce moment",
+    "planned": "À faire",
+    "done": "Soins faits",
+    "past": "Maladies terminées",
+    "wholeHerd": "Tout le troupeau",
+    "severityOf": "forme {severity, select, LOW {légère} MEDIUM {moyenne} other {grave}}",
+    "seen": "vu le {date}",
+    "dates": "{from} – {to}",
+    "treat": "Prévoir un traitement",
+    "treatTitle": "Traitement : {name}",
+    "resolve": "C'est guéri",
+    "correct": "Modifier",
+    "blocked": "Délai d'attente en cours",
+    "until": {
+      "MEAT": "Viande et animaux : pas de vente avant le {day}",
+      "MILK": "Lait : pas de vente avant le {day}",
+      "EGG": "Œufs : pas de vente avant le {day}"
+    },
+    "withheld": "Délai d'attente : {products, select, MEAT {animaux} MILK {lait} EGG {œufs} MEAT_MILK {animaux et lait} other {animaux et œufs}}",
+    "careOn": "{title}, le {day}",
+    "mortalityShort": "Mortalité anormale",
+    "mortality": "Mortalité anormale : {count, plural, one {# mort} other {# morts}} en 7 jours",
+    "mortalityHint": "Soit {rate} du troupeau. Isolez les malades et appelez votre vétérinaire.",
+    "brokenExit": "{movement} du {day} ({who}) pendant un délai d'attente, qui se termine le {endDate}. Le soin a été enregistré après."
+  },
+  "DiseaseForm": {
+    "title": "Signaler une maladie",
+    "editTitle": "Modifier la maladie",
+    "animal": "Animal malade",
+    "wholeHerd": "Tout le troupeau",
+    "name": "Maladie ou signe",
+    "severity": "Gravité",
+    "observedOn": "Vu le",
+    "resolvedOn": "Guéri le",
+    "notes": "Note",
+    "optional": "Facultatif",
+    "cancel": "Annuler",
+    "create": "Signaler",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "remove": "Supprimer",
+    "removeQuestion": "Supprimer cette maladie du carnet ?",
+    "removeHint": "Pour une erreur de saisie seulement. Sinon, indiquez la date de guérison.",
+    "errors": {
+      "animal": "Absent ce jour-là",
+      "name": "2 caractères minimum",
+      "date": "Invalide",
+      "resolvedOn": "Après le premier jour"
+    },
+    "placeholders": {
+      "CATTLE": "Mammite",
+      "CAMEL": "Gale",
+      "SHEEP": "Piétin",
+      "GOAT": "Diarrhée",
+      "POULTRY": "Coccidiose"
+    },
+    "known": {
+      "CATTLE": "Mammite, Boiterie, Diarrhée, Fièvre aphteuse, Dermatose nodulaire, Theilériose, Pneumonie, Métrite, Météorisation",
+      "CAMEL": "Gale, Trypanosomose, Variole cameline, Diarrhée, Mammite, Pneumonie",
+      "SHEEP": "Piétin, Gale, Clavelée, Peste des petits ruminants, Entérotoxémie, Diarrhée, Parasites internes, Mammite, Pneumonie",
+      "GOAT": "Peste des petits ruminants, Diarrhée, Parasites internes, Gale, Mammite, Pneumonie, Entérotoxémie",
+      "POULTRY": "Coccidiose, Newcastle, Gumboro, Bronchite infectieuse, Colibacillose, Salmonellose, Poux rouges, Picage"
     }
   },
   "Stock": {
@@ -983,7 +1059,10 @@
       "HARVEST": "Récolte",
       "FEEDING": "Alimentation",
       "CLEANING": "Nettoyage du bâtiment",
-      "OTHER": "Autre travail"
+      "OTHER": "Autre travail",
+      "VACCINATION": "Vaccination",
+      "VET_TREATMENT": "Traitement vétérinaire",
+      "VET_VISIT": "Visite du vétérinaire"
     },
     "statuses": {
       "TODO": "À faire",
@@ -1008,8 +1087,8 @@
     "days": "{count, plural, one {# jour} other {# jours}}",
     "harvestFrom": "Récolte possible dès le",
     "notes": "Note",
-    "planned": "Intrants prévus",
-    "used": "Intrants utilisés",
+    "planned": "{isCare, select, true {Produits prévus} other {Intrants prévus}}",
+    "used": "{isCare, select, true {Produits utilisés} other {Intrants utilisés}}",
     "perHectare": "{quantity} / ha",
     "missingStock": "Il n'en reste que {quantity} en stock.",
     "noStock": "Il n'y en a plus en stock.",
@@ -1030,7 +1109,18 @@
     "missingHint": "Elle n'existe plus, ou elle appartient à une autre exploitation.",
     "historyOf": "{name}, du plus récent au plus ancien",
     "noHistory": "Aucune intervention pour l'instant.",
-    "declareLot": "Déclarer le lot récolté"
+    "declareLot": "Déclarer le lot récolté",
+    "treated": "Animaux soignés",
+    "dosage": "Dose",
+    "duration": "Durée du traitement",
+    "withdrawal": "Délai d'attente",
+    "reminder": "Prochain rappel",
+    "sellFrom": "Vente possible dès le {day}",
+    "products": {
+      "MEAT": "Viande : {count, plural, =0 {aucun} one {# jour} other {# jours}}",
+      "MILK": "Lait : {count, plural, =0 {aucun} one {# jour} other {# jours}}",
+      "EGG": "Œufs : {count, plural, =0 {aucun} one {# jour} other {# jours}}"
+    }
   },
   "TaskForm": {
     "title": "Nouvelle intervention",
@@ -1055,7 +1145,6 @@
     "addInput": "Ajouter un article du stock",
     "removeInput": "Retirer {name}",
     "noItem": "Aucun article du stock ne convient à ce travail.",
-    "noPhyto": "Le produit doit d'abord être ajouté dans les stocks, catégorie Produits phytosanitaires.",
     "inStock": "{quantity} en stock",
     "after": "reste {quantity}",
     "perHectare": "{quantity} / ha",
@@ -1090,7 +1179,42 @@
       "tooMuch": "{quantity} au maximum",
       "price": "Invalide",
       "inputs": "Ces articles ne conviennent pas à ce travail.",
-      "phyto": "Choisissez au moins un produit phytosanitaire."
+      "products": {
+        "PHYTO": "Choisissez au moins un produit phytosanitaire.",
+        "VETERINARY": "Choisissez au moins un produit vétérinaire."
+      },
+      "animals": "Choisissez au moins un animal présent ce jour-là.",
+      "nextOn": "Après le jour du soin"
+    },
+    "noProduct": {
+      "PHYTO": "Le produit doit d'abord être ajouté dans les stocks, catégorie Produits phytosanitaires.",
+      "VETERINARY": "Le produit doit d'abord être ajouté dans les stocks, catégorie Produits vétérinaires."
+    },
+    "when": "Ce soin est",
+    "toDo": "À faire",
+    "alreadyDone": "Déjà fait",
+    "products": "Produits",
+    "vaccineHint": "Laissez vide si le vétérinaire a apporté le vaccin.",
+    "dosage": "Dose",
+    "dosagePlaceholder": "1 mL pour 10 kg",
+    "duration": "Durée",
+    "withdrawal": "Délais d'attente",
+    "withdrawalHint": "Écrits sur la notice ou l'ordonnance, comptés après la dernière dose. 0 s'il n'y en a pas. Avec plusieurs produits, prenez le plus long.",
+    "meatDays": "Viande",
+    "milkDays": "Lait",
+    "eggDays": "Œufs",
+    "treated": "Animaux soignés",
+    "wholeHerd": "Tout le troupeau",
+    "someAnimals": "Certains",
+    "nextOn": "Prochain rappel",
+    "nextOnHint": "Facultatif, ajouté au calendrier",
+    "vaccineTitle": "Vaccin : {disease}",
+    "vaccines": {
+      "CATTLE": "Fièvre aphteuse, Dermatose nodulaire, Entérotoxémie, Rage",
+      "CAMEL": "Variole cameline, Entérotoxémie, Rage",
+      "SHEEP": "Peste des petits ruminants, Clavelée, Entérotoxémie, Fièvre catarrhale ovine",
+      "GOAT": "Peste des petits ruminants, Entérotoxémie",
+      "POULTRY": "Newcastle, Gumboro, Bronchite infectieuse, Marek, Variole aviaire, Influenza aviaire"
     }
   },
   "Health": {

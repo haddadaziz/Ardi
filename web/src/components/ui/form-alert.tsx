@@ -38,6 +38,10 @@ const knownCodes = [
   "ISSUE_NOT_FOUND",
   "HARVEST_NOT_FOUND",
   "NO_CROP_ON_DAY",
+  "WITHDRAWAL_ACTIVE",
+  "NO_ANIMAL_ON_DAY",
+  "ANIMAL_HAS_CARE",
+  "DISEASE_NOT_FOUND",
 ] as const;
 
 /** The error of a whole form. Its place exists from the start, so that it is read aloud. */
