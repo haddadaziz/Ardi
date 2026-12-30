@@ -11,6 +11,7 @@ import { PageHeading } from "@/components/page-heading";
 import { Button, buttonStyle } from "@/components/ui/button";
 import { FormAlert } from "@/components/ui/form-alert";
 import type { Parcel } from "@/lib/api";
+import { useShowDay } from "@/components/livestock/use-show-day";
 import { HealthBadge } from "@/components/health/health-badge";
 import { AlertBanner } from "@/components/rotation/rotation-alert";
 import { MiniStrip } from "@/components/rotation/season-strip";
@@ -45,6 +46,7 @@ function Sheet({ parcel }: { parcel: Parcel }) {
   const format = useFormatter();
   const cropName = useCropName();
   const tTasks = useTranslations("Tasks");
+  const showDay = useShowDay();
   const { user, tasks } = useFarmMap();
   const { is3D } = useViewMode();
   const {
@@ -129,6 +131,16 @@ function Sheet({ parcel }: { parcel: Parcel }) {
             {taskCount > 0
               ? tTasks("summary", { count: taskCount })
               : t("seeTasks")}
+          </Link>
+        </Fact>
+        <Fact label={t("harvests")}>
+          <Link
+            href={`/parcelles/${id}/recoltes`}
+            className={`-my-2.5 inline-flex min-h-11 items-center underline-offset-4 hover:underline ${parcel.dar ? "text-alert" : "text-lime"}`}
+          >
+            {parcel.dar
+              ? t("harvestFrom", { day: showDay(parcel.dar.endDate) })
+              : t("seeHarvests")}
           </Link>
         </Fact>
         <Fact label={t("irrigation")}>{tIrrigation(irrigationSystem)}</Fact>

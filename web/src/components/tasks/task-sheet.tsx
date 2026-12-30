@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
 import { moveTask, removeTask } from "@/app/task-actions";
+import { DarNotice } from "@/components/harvests/parts";
 import { Fact, linkStyle, Remove } from "@/components/livestock/parts";
 import { useShowDay } from "@/components/livestock/use-show-day";
 import { useFarmMap } from "@/components/map/map-context";
@@ -42,9 +43,8 @@ function Sheet({ task }: { task: Task }) {
   const { completedOn, scheduledDate, labor, notes, inputs } = task;
   const { waterVolumeM3, darDays, darEndDate, laborCost, totalCost } = task;
   useShowPlace(task);
-  const isArchived = parcels.some(
-    ({ id, isArchived }) => isArchived && id === parcelId,
-  );
+  const parcel = parcels.find(({ id }) => id === parcelId);
+  const isArchived = parcel?.isArchived ?? false;
 
   return (
     <article className="animate-rise space-y-3 px-5">
@@ -77,6 +77,9 @@ function Sheet({ task }: { task: Task }) {
         )}
       </div>
       {isOpen(task) && <TaskWeather id={id} />}
+      {isOpen(task) && type === "HARVEST" && parcel?.dar && (
+        <DarNotice dar={parcel.dar} />
+      )}
       <dl className="divide-y divide-line border-y border-line">
         <Fact label={t("where")}>
           <Link
@@ -168,6 +171,14 @@ function Sheet({ task }: { task: Task }) {
             {showMoney(totalCost)}
           </span>
         </p>
+      )}
+      {status === "COMPLETED" && type === "HARVEST" && !isArchived && (
+        <Link
+          href={`/recoltes/nouvelle?parcelle=${parcelId}&date=${completedOn}`}
+          className={buttonStyle("primary")}
+        >
+          {t("declareLot")}
+        </Link>
       )}
       <Actions task={task} isArchived={isArchived} />
     </article>

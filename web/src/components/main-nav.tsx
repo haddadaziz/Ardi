@@ -25,6 +25,12 @@ const pages = [
     icon: "M8 3v4M16 3v4M4 10h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM9 15l2 2 4-4",
   },
   {
+    key: "harvests",
+    href: "/recoltes",
+    isOpen: (path: string) => path.startsWith("/recoltes"),
+    icon: "M4 10h16l-1.6 9.2a1 1 0 0 1-1 .8H6.6a1 1 0 0 1-1-.8L4 10zM7.5 10L12 4l4.5 6M9.5 13.5v3M14.5 13.5v3",
+  },
+  {
     key: "livestock",
     href: "/elevage",
     isOpen: (path: string) => path.startsWith("/elevage"),
@@ -72,7 +78,7 @@ export function MainNav({
       <div className="flex max-lg:hidden">
         <Logo className="h-8 [&>span]:text-[1.9rem]/8" />
       </div>
-      <ul className="flex gap-1 max-lg:mx-auto max-lg:max-w-md max-lg:px-4 max-lg:py-2">
+      <ul className="flex gap-1 max-lg:mx-auto max-lg:max-w-md max-lg:gap-0 max-lg:px-2 max-lg:py-2">
         {pages.map(({ key, href, isOpen, icon }) => {
           const alert = alerts[key]?.count ? alerts[key] : null;
           return (
@@ -80,7 +86,7 @@ export function MainNav({
               <Link
                 href={href}
                 aria-current={isOpen(path) ? "page" : undefined}
-                className="flex items-center gap-2 rounded-xl px-3.5 font-semibold transition-colors duration-200 hover:bg-surface aria-[current=page]:bg-lime aria-[current=page]:text-ground max-lg:h-13 max-lg:flex-col max-lg:justify-center max-lg:gap-0.5 max-lg:px-1 max-lg:text-xs lg:h-11"
+                className="flex items-center gap-2 rounded-xl px-3.5 font-semibold transition-colors duration-200 hover:bg-surface aria-[current=page]:bg-lime aria-[current=page]:text-ground max-lg:h-13 max-lg:flex-col max-lg:justify-center max-lg:gap-0.5 max-lg:px-0 max-lg:text-[0.6875rem] lg:h-11"
               >
                 <span className="relative">
                   <Icon path={icon} />
