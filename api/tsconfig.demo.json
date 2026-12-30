@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./dist-demo",
+    "incremental": false,
+    "declaration": false
+  },
+  "include": ["src", "demo"],
+  "exclude": ["node_modules", "**/*spec.ts"]
+}

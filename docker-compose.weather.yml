@@ -1,0 +1,19 @@
+# Remplace Open-Meteo par une semaine inventée, pour montrer les alertes météo.
+# Toutes les exploitations de ce poste la voient, jusqu'au retour aux vraies prévisions.
+# Voir « Ferme de démonstration » dans le README.
+services:
+  demo-weather:
+    build:
+      context: ./api
+      target: demo
+    command: ['node', 'demo/weather-server.ts']
+    environment:
+      DEMO_WEATHER_PORT: 3002
+
+  api:
+    depends_on:
+      demo-weather:
+        condition: service_started
+    environment:
+      OPEN_METEO_URL: http://demo-weather:3002
+      OPEN_METEO_API_KEY: ''

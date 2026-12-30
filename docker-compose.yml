@@ -29,6 +29,23 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
 
+  # Crée la ferme de démonstration, ou la remet à neuf. Jamais lancé tout seul :
+  # docker compose run --rm --build demo
+  demo:
+    profiles: [demo]
+    build:
+      context: ./api
+      target: demo
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Ajoutez JWT_ACCESS_SECRET dans .env, voir le README}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+
   # Pour voir les tables dans le navigateur
   adminer:
     image: adminer:5
