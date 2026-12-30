@@ -13,6 +13,11 @@ import type { HerdHealthDto } from '../src/animal-health/animal-health.dto.js';
 import type { SessionDto } from '../src/auth/dto/session.dto.js';
 import { PrismaService } from '../src/database/prisma.service.js';
 import type { HarvestLotDto } from '../src/harvests/harvest.dto.js';
+import type { BreedingDto } from '../src/livestock/breeding.dto.js';
+import type { HerdFeedingDto } from '../src/livestock/feeding.dto.js';
+import type { HerdDto } from '../src/livestock/herd.dto.js';
+import type { HerdProductionDto } from '../src/livestock/production.dto.js';
+import type { HerdGrowthDto } from '../src/livestock/weighing.dto.js';
 import type { ParcelDto } from '../src/parcels/parcel.dto.js';
 import { today } from '../src/parcels/season.js';
 import type { StockItemDto } from '../src/stock/stock.dto.js';
@@ -117,6 +122,10 @@ describe('Demonstration farm', () => {
       movements: await prisma.herdMovement.count(ofHerd),
       grazings: await prisma.grazing.count(ofHerd),
       diseases: await prisma.animalDisease.count(ofHerd),
+      rationLines: await prisma.rationLine.count(ofHerd),
+      breedings: await prisma.breeding.count(ofHerd),
+      productions: await prisma.production.count(ofHerd),
+      weighings: await prisma.weighing.count(ofHerd),
       tasks: await prisma.task.count(inFarm),
       taskInputs: await prisma.taskInput.count(ofTask),
       taskAnimals: await prisma.taskAnimal.count(ofTask),
@@ -221,6 +230,33 @@ describe('Demonstration farm', () => {
     );
     expect(products.toSorted()).toEqual(['EGG', 'MEAT', 'MEAT', 'MILK']);
     expect(herds.filter(({ mortality }) => mortality)).toHaveLength(1);
+    const named = await read<HerdDto[]>('herds', manager);
+    const pathOf = (name: string) =>
+      `herds/${named.find((herd) => herd.name === name)!.id}`;
+    const feeding = await read<HerdFeedingDto>(
+      `${pathOf('Pondeuses')}/feeding`,
+      manager,
+    );
+    expect(feeding.ration[0].daysLeft).toBe(6);
+    expect(feeding.distributions).toHaveLength(2);
+    const eggs = await read<HerdProductionDto>(
+      `${pathOf('Pondeuses')}/productions`,
+      manager,
+    );
+    expect(eggs.week!.perAnimal).toBeLessThan(eggs.weekBefore!.perAnimal);
+    expect(eggs.days[0].withheld).toBeGreaterThan(0);
+    const growth = await read<HerdGrowthDto>(
+      `${pathOf('Poulets de chair')}/weighings`,
+      manager,
+    );
+    expect(growth.conversion?.ratio).toBeCloseTo(1.7, 0);
+    const births = await read<BreedingDto[]>('breedings', manager);
+    expect(births.map(({ animalName }) => animalName)).toEqual([
+      'Louiza',
+      null,
+      'Rahma',
+      'Zina',
+    ]);
     const buildings = await read<{ headcount: number; capacity: number }[]>(
       'buildings',
       manager,
