@@ -1,5 +1,13 @@
 import { plainToInstance } from 'class-transformer';
-import { IsInt, IsUrl, Matches, Max, Min, validateSync } from 'class-validator';
+import {
+  IsInt,
+  IsUrl,
+  Matches,
+  Max,
+  Min,
+  MinLength,
+  validateSync,
+} from 'class-validator';
 
 export class Environment {
   @IsInt()
@@ -11,6 +19,11 @@ export class Environment {
     message: 'DATABASE_URL must be a PostgreSQL connection string',
   })
   DATABASE_URL: string;
+
+  @MinLength(32, {
+    message: 'JWT_ACCESS_SECRET must have at least 32 characters',
+  })
+  JWT_ACCESS_SECRET: string;
 
   @IsUrl({ require_tld: false, require_protocol: true })
   WEB_ORIGIN: string = 'http://localhost:3000';

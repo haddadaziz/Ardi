@@ -37,6 +37,7 @@ function setupSwagger(app: INestApplication): void {
       "API de pilotage d'exploitations et de coopératives agricoles",
     )
     .setVersion('0.1.0')
+    .addBearerAuth()
     .build();
   SwaggerModule.setup(
     'api/docs',

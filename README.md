@@ -16,12 +16,21 @@ docker-compose.yml   PostgreSQL, API et site web
 
 Prérequis : [Docker Desktop](https://www.docker.com/products/docker-desktop/), démarré.
 
-```
+Dans PowerShell, à la racine du projet :
+
+```powershell
 copy .env.example .env
+Add-Content .env "`nJWT_ACCESS_SECRET=$((New-Guid).Guid)$((New-Guid).Guid)"
 docker compose up --build
 ```
 
-(`cp .env.example .env` sous macOS ou Linux.)
+La deuxième ligne crée la clé secrète qui signe les connexions, propre à chaque machine. Sous macOS ou Linux :
+
+```sh
+cp .env.example .env
+echo "JWT_ACCESS_SECRET=$(openssl rand -hex 32)" >> .env
+docker compose up --build
+```
 
 | Service | Adresse |
 | --- | --- |
@@ -75,6 +84,22 @@ Certaines règles sont écrites en SQL, car Prisma ne sait pas les exprimer (`..
 
 - Les entrées passent par des DTO `class-validator`. Un champ inconnu ou invalide donne une erreur 400.
 - Toutes les erreurs ont la même forme : `statusCode`, `code`, `message`, `path`, `timestamp`, et `fields` pour les champs refusés. Le site web traduit les `code` et les `rules`.
+
+## Comptes et rôles
+
+| Route | Effet |
+| --- | --- |
+| `POST /api/auth/register` | Crée un compte gérant ou technicien et ouvre une session |
+| `POST /api/auth/login` | Ouvre une session |
+| `POST /api/auth/refresh` | Échange le refresh token contre de nouveaux jetons |
+| `POST /api/auth/logout` | Ferme la session |
+| `GET /api/auth/me` | Profil de la personne connectée |
+
+- **Toute route demande une connexion**, sauf avec `@Public()`. `@Roles('MANAGER')` la limite à des rôles, et `@CurrentUser()` donne l'utilisateur, relu dans la base à chaque requête : un nouveau rôle ou une nouvelle exploitation compte tout de suite.
+- Les mots de passe sont hachés avec Argon2id. Après 10 essais en une minute sur un même e-mail, la connexion répond 429.
+- Le jeton d'accès (JWT) dure 15 minutes. Le refresh token dure 30 jours, ne sert qu'une fois, et seule son empreinte est stockée. S'il revient plus d'une minute après avoir servi, il a pu être volé : toutes les sessions du compte sont fermées.
+- Personne ne peut s'inscrire comme administrateur.
+- Le navigateur ne voit jamais les jetons : le serveur Next.js les garde dans des cookies `HttpOnly` et appelle l'API. `web/src/proxy.ts` renouvelle la session. Une page protégée commence par `await requireUser()`.
 
 ## Langues
 
