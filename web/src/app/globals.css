@@ -64,10 +64,6 @@
     --label-size: 1.9rem;
   }
 
-  .portal[data-page="accueil"] {
-    --closer: translate(8%, -12%);
-  }
-
   @media (width >= 64rem) {
     .portal[data-page] {
       --wide: none;
@@ -91,7 +87,6 @@
   }
 
   /* A manager sees the whole farm, a technician comes down to a parcel. */
-  .portal[data-page="accueil"] .camera,
   .portal:has(input[value="TECHNICIAN"]:checked) .camera {
     transform: var(--closer) scale(2.2);
   }
@@ -103,6 +98,30 @@
 
   .portal[data-page="inscription"] .portal-sky {
     height: 20dvh;
+  }
+
+  /* Grows with the name of the farm. */
+  .portal[data-page="accueil"] .portal-sky {
+    height: auto;
+    min-height: 34dvh;
+  }
+
+  .portal:is([data-page="bienvenue"], [data-page="exploitation"]) .portal-sky {
+    height: 27dvh;
+  }
+
+  /* The panel of the farm fills the window, and a long team scrolls in its list. */
+  @media (width >= 64rem) {
+    .portal[data-page="accueil"] {
+      height: 100dvh;
+      min-height: 36rem;
+    }
+
+    .team-list {
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--color-line) transparent;
+    }
   }
 
   .parcel-trace {
@@ -147,22 +166,168 @@
   /* The tour stops for the parcel under the pointer, or the one seen from close. */
   .camera:has(.parcel:hover) .parcel-tour:not(:hover) > .parcel-light,
   .camera:has(.parcel:hover) .parcel-tour:not(:hover) > .parcel-label,
-  .portal[data-page="accueil"] .parcel-tour > :is(.parcel-light, .parcel-label),
   .portal:has(input[value="TECHNICIAN"]:checked)
     .parcel-tour
     > :is(.parcel-light, .parcel-label) {
     animation: none;
   }
 
-  .portal[data-page="accueil"]
-    .parcel-focus
-    > :is(.parcel-light, .parcel-label),
   .portal:has(input[value="TECHNICIAN"]:checked)
     .parcel-focus
     > :is(.parcel-light, .parcel-label) {
     opacity: 1;
     font-size: calc(var(--label-size) * 0.65);
     transition: opacity 0.6s ease 0.7s;
+  }
+
+  /* The page of the farm: its team stands on the fields, and the example crops leave. */
+  .portal[data-page="accueil"] .parcel > :is(.parcel-light, .parcel-label),
+  .portal:has(.region-map) .parcel > :is(.parcel-light, .parcel-label) {
+    display: none;
+  }
+
+  .portal[data-page="accueil"] .cloud {
+    opacity: 0.35;
+  }
+
+  /* On a phone, the name of the farm takes their place. */
+  @media (width < 64rem) {
+    .pin {
+      display: none;
+    }
+  }
+
+  .pin-field {
+    fill: var(--color-lime);
+    fill-opacity: 0;
+    stroke: var(--color-lime);
+    stroke-width: 4;
+    stroke-linejoin: round;
+    stroke-opacity: 0;
+    transition:
+      fill-opacity 0.3s ease,
+      stroke-opacity 0.3s ease;
+  }
+
+  .pin[data-active="true"] .pin-field {
+    fill-opacity: 0.16;
+    stroke-opacity: 1;
+  }
+
+  .pin-mark {
+    transition: scale 0.3s var(--ease-out-soft);
+  }
+
+  .pin[data-active="true"] .pin-mark {
+    scale: 1.15;
+  }
+
+  .pin-disc,
+  .pin-tip {
+    fill: var(--color-lime);
+  }
+
+  .pin-initials {
+    font-size: 1.05rem;
+    font-weight: 700;
+    fill: var(--color-ground);
+  }
+
+  .pin[data-pending] {
+    & .pin-disc {
+      fill: var(--color-ground);
+      stroke: var(--color-lime);
+      stroke-width: 2.5;
+      stroke-dasharray: 6 5;
+    }
+
+    & .pin-tip {
+      display: none;
+    }
+
+    & .pin-initials {
+      fill: var(--color-lime);
+    }
+  }
+
+  .pin-name {
+    font-size: 1.125rem;
+    font-weight: 700;
+    fill: var(--color-ink);
+    paint-order: stroke;
+    stroke: rgb(15 23 18 / 0.75);
+    stroke-width: 5;
+    stroke-linejoin: round;
+  }
+
+  /* The map of the regions, over the darkened landscape. */
+  .landscape {
+    transition: filter 0.8s ease;
+  }
+
+  .portal:has(.region-map) .landscape {
+    filter: brightness(0.32) saturate(0.7);
+  }
+
+  .region-map {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 27dvh;
+    padding: 0.75rem 0 2rem;
+    overflow: hidden;
+    --zoom: 1;
+    --look-x: 380;
+    --look-y: 410;
+  }
+
+  .region-camera {
+    transform: translate(380px, 410px) scale(var(--zoom))
+      translate(calc(var(--look-x) * -1px), calc(var(--look-y) * -1px));
+    transition: transform 1.2s var(--ease-out-soft);
+  }
+
+  /* Too small to read on a phone: the map comes closer to the chosen region. */
+  .region-camera[data-focused="true"] {
+    --zoom: 1.9;
+    --look-x: var(--x);
+    --look-y: var(--y);
+  }
+
+  @media (width >= 64rem) {
+    .region-map {
+      top: 1.5rem;
+      bottom: 1.5rem;
+      inset-inline: 1.5rem 28rem;
+      height: auto;
+      padding: 0;
+      overflow: visible;
+    }
+
+    .region-camera[data-focused="true"] {
+      --zoom: 1;
+      --look-x: 380;
+      --look-y: 410;
+    }
+  }
+
+  .region-ground {
+    stroke: var(--color-ground);
+    stroke-width: 4;
+    stroke-linejoin: round;
+    transition: fill 0.35s ease;
+  }
+
+  .region[data-selected="true"] > .region-ground {
+    fill: var(--color-lime);
+  }
+
+  .region-choice {
+    cursor: pointer;
+  }
+
+  .region-choice:not([data-selected="true"]):hover > .region-ground {
+    fill: #5d9a4a;
+    transition-duration: 0.1s;
   }
 
   /* Shadows of clouds passing over the fields. */
@@ -198,6 +363,28 @@
       animation: tour 20s ease calc(3s + var(--turn) * 5s) infinite;
     }
 
+    .pin-mark {
+      animation: pin-drop 0.6s var(--ease-out-soft) backwards;
+    }
+
+    .pin-name {
+      animation: ground-appear 0.6s ease 0.9s backwards;
+    }
+
+    .region {
+      animation: ground-appear 0.6s ease calc(0.2s + var(--order) * 0.05s)
+        backwards;
+    }
+
+    .sprout-stem {
+      transform-origin: 32px 60px;
+      animation: sprout 0.5s var(--ease-out-soft) 0.15s backwards;
+    }
+
+    .sprout-leaf {
+      animation: unfold 0.5s var(--ease-out-soft) 0.5s backwards;
+    }
+
     .cloud {
       animation: drift 70s linear -14s infinite;
     }
@@ -212,6 +399,25 @@
 @keyframes ground-appear {
   from {
     opacity: 0;
+  }
+}
+
+@keyframes pin-drop {
+  from {
+    opacity: 0;
+    translate: 0 -5rem;
+  }
+}
+
+@keyframes sprout {
+  from {
+    scale: 1 0;
+  }
+}
+
+@keyframes unfold {
+  from {
+    scale: 0;
   }
 }
 

@@ -51,30 +51,121 @@
       "fullName": "Nom requis",
       "email": "Adresse e-mail invalide",
       "password": "{count} caractères minimum",
-      "passwordEmpty": "Mot de passe requis",
-      "INVALID_CREDENTIALS": "E-mail ou mot de passe incorrect.",
-      "TOO_MANY_REQUESTS": "Trop d'essais pour cet e-mail. Réessayez dans une minute.",
-      "API_UNREACHABLE": "Le service ne répond pas. Réessayez dans un instant.",
-      "UNKNOWN": "Une erreur est survenue. Réessayez dans un instant."
+      "passwordEmpty": "Mot de passe requis"
     }
   },
-  "Home": {
-    "greeting": "Bonjour, {name}",
-    "subtitle": "Bienvenue sur Ardi.",
-    "fullName": "Nom complet",
-    "email": "E-mail",
-    "role": "Rôle",
+  "Account": {
+    "open": "Mon compte",
     "roles": {
       "ADMIN": "Administrateur",
       "MANAGER": "Gérant",
       "TECHNICIAN": "Technicien"
     },
-    "next": {
-      "ADMIN": "La gestion de la plateforme arrivera ici.",
-      "MANAGER": "Bientôt ici : la création de votre exploitation.",
-      "TECHNICIAN": "Bientôt ici : les invitations des exploitations qui veulent travailler avec vous."
-    },
     "logout": "Se déconnecter"
+  },
+  "Welcome": {
+    "title": "Bienvenue",
+    "admin": "La gestion de la plateforme arrivera ici."
+  },
+  "Farm": {
+    "mapTitle": "Où se trouve votre exploitation ?",
+    "mapSubtitle": "Choisissez votre région sur la carte.",
+    "name": "Nom",
+    "namePlaceholder": "Domaine Idrissi",
+    "type": "Type",
+    "types": {
+      "INDIVIDUAL": "Individuelle",
+      "COOPERATIVE": "Coopérative"
+    },
+    "kinds": {
+      "INDIVIDUAL": "Exploitation individuelle",
+      "COOPERATIVE": "Coopérative"
+    },
+    "region": "Région",
+    "regionPlaceholder": "Choisir une région",
+    "description": "Description",
+    "descriptionPlaceholder": "Oliviers et agrumes",
+    "optional": "Facultatif",
+    "cancel": "Annuler",
+    "create": {
+      "title": "Votre exploitation",
+      "subtitle": "Vous pourrez tout modifier plus tard.",
+      "submit": "Créer l'exploitation",
+      "pending": "Création…"
+    },
+    "edit": {
+      "link": "Modifier l'exploitation",
+      "title": "Modifier l'exploitation",
+      "subtitle": "Toute l'équipe verra ces informations.",
+      "submit": "Enregistrer",
+      "pending": "Enregistrement…"
+    },
+    "errors": {
+      "name": "2 caractères minimum",
+      "region": "Région requise",
+      "description": "200 caractères maximum"
+    }
+  },
+  "Team": {
+    "title": "Équipe",
+    "summary": "{members, plural, one {# personne} other {# personnes}}{pending, plural, =0 {} one {, # invitation en attente} other {, # invitations en attente}}",
+    "you": "(vous)",
+    "roles": {
+      "ADMIN": "Administrateur",
+      "MANAGER": "Gérant",
+      "TECHNICIAN": "Technicien"
+    },
+    "invite": "Inviter un technicien",
+    "emailPlaceholder": "nom@exemple.com",
+    "send": "Inviter",
+    "howItWorks": "Le technicien verra l'invitation en se connectant avec cette adresse.",
+    "sent": "Invitation créée. Ardi n'envoie pas d'e-mail : copiez le lien et partagez-le.",
+    "pending": "En attente",
+    "rejected": "Refusée",
+    "copyLink": "Copier le lien",
+    "cancel": "Annuler",
+    "errors": {
+      "invalid": "E-mail invalide",
+      "alreadyInvited": "Déjà invité",
+      "alreadyMember": "Déjà membre"
+    }
+  },
+  "Received": {
+    "mapTitle": "Bientôt sur le terrain",
+    "mapSubtitle": "L'exploitation qui vous invite apparaîtra ici.",
+    "title": "Bonjour, {name}",
+    "summary": "{count, plural, =0 {Aucune invitation pour l'instant.} one {Une exploitation vous invite.} other {# exploitations vous invitent.}}",
+    "empty": "Donnez cette adresse à votre gérant. Son invitation s'affichera ici, sans recharger la page.",
+    "copyEmail": "Copier l'adresse",
+    "invitedBy": "Invité par {name}",
+    "accept": "Accepter",
+    "reject": "Refuser"
+  },
+  "Regions": {
+    "TANGER_TETOUAN_AL_HOCEIMA": "Tanger-Tétouan-Al Hoceïma",
+    "ORIENTAL": "L'Oriental",
+    "FES_MEKNES": "Fès-Meknès",
+    "RABAT_SALE_KENITRA": "Rabat-Salé-Kénitra",
+    "BENI_MELLAL_KHENIFRA": "Béni Mellal-Khénifra",
+    "CASABLANCA_SETTAT": "Casablanca-Settat",
+    "MARRAKECH_SAFI": "Marrakech-Safi",
+    "DRAA_TAFILALET": "Drâa-Tafilalet",
+    "SOUSS_MASSA": "Souss-Massa",
+    "GUELMIM_OUED_NOUN": "Guelmim-Oued Noun",
+    "LAAYOUNE_SAKIA_EL_HAMRA": "Laâyoune-Sakia El Hamra",
+    "DAKHLA_OUED_ED_DAHAB": "Dakhla-Oued Ed-Dahab"
+  },
+  "Copy": {
+    "copied": "Copié",
+    "failed": "Copie impossible"
+  },
+  "Errors": {
+    "INVALID_CREDENTIALS": "E-mail ou mot de passe incorrect.",
+    "TOO_MANY_REQUESTS": "Trop d'essais pour cet e-mail. Réessayez dans une minute.",
+    "API_UNREACHABLE": "Le service ne répond pas. Réessayez dans un instant.",
+    "INVITEE_UNAVAILABLE": "Cette personne a un compte gérant ou fait déjà partie d'une autre exploitation.",
+    "INVITATION_NOT_FOUND": "Cette invitation n'est plus disponible.",
+    "UNKNOWN": "Une erreur est survenue. Réessayez dans un instant."
   },
   "Error": {
     "title": "Le service ne répond pas",

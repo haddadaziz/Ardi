@@ -9,6 +9,44 @@ export type User = {
   createdAt: string;
 };
 
+export type Region =
+  | "TANGER_TETOUAN_AL_HOCEIMA"
+  | "ORIENTAL"
+  | "FES_MEKNES"
+  | "RABAT_SALE_KENITRA"
+  | "BENI_MELLAL_KHENIFRA"
+  | "CASABLANCA_SETTAT"
+  | "MARRAKECH_SAFI"
+  | "DRAA_TAFILALET"
+  | "SOUSS_MASSA"
+  | "GUELMIM_OUED_NOUN"
+  | "LAAYOUNE_SAKIA_EL_HAMRA"
+  | "DAKHLA_OUED_ED_DAHAB";
+
+export type FarmType = "INDIVIDUAL" | "COOPERATIVE";
+
+export type Farm = {
+  id: string;
+  name: string;
+  region: Region;
+  type: FarmType;
+  description: string | null;
+};
+
+export type Member = Pick<User, "id" | "fullName" | "email" | "role">;
+
+export type Invitation = {
+  id: string;
+  email: string;
+  status: "PENDING" | "ACCEPTED" | "REJECTED";
+};
+
+export type ReceivedInvitation = {
+  id: string;
+  inviterName: string;
+  farm: Omit<Farm, "id">;
+};
+
 export type Tokens = {
   accessToken: string;
   accessTokenExpiresAt: string;
@@ -22,9 +60,9 @@ export type ApiError = {
   fields?: { field: string; rules: string[] }[];
 };
 
-type Result<T> = { ok: true; data: T } | { ok: false; error: ApiError };
+export type Result<T> = { ok: true; data: T } | { ok: false; error: ApiError };
 
-type Options = { method?: string; body?: unknown; accessToken?: string };
+export type Options = { method?: string; body?: unknown; accessToken?: string };
 
 const apiUrl = process.env.API_URL ?? "http://localhost:3001";
 

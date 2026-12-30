@@ -101,6 +101,23 @@ Certaines règles sont écrites en SQL, car Prisma ne sait pas les exprimer (`..
 - Personne ne peut s'inscrire comme administrateur.
 - Le navigateur ne voit jamais les jetons : le serveur Next.js les garde dans des cookies `HttpOnly` et appelle l'API. `web/src/proxy.ts` renouvelle la session. Une page protégée commence par `await requireUser()`.
 
+## Exploitations et invitations
+
+| Route | Effet |
+| --- | --- |
+| `POST /api/farms` | Le gérant crée son exploitation, une seule par gérant |
+| `GET` et `PATCH /api/farms/mine` | Lit ou modifie sa propre exploitation |
+| `GET /api/farms/mine/members` | Équipe de l'exploitation |
+| `POST` et `GET /api/invitations` | Le gérant invite un technicien, et suit ses invitations |
+| `DELETE /api/invitations/:id` | Le gérant annule une invitation en attente |
+| `GET /api/invitations/received` | Le technicien voit les invitations à son adresse |
+| `POST /api/invitations/:id/accept` et `/reject` | Le technicien rejoint l'exploitation, ou refuse |
+
+- **Isolation entre exploitations** : `@FarmId()` donne l'exploitation de l'utilisateur connecté, ou répond 403 (`NO_FARM`). Toute requête métier doit filtrer avec cette valeur. Aucune route ne reçoit l'identifiant d'une exploitation, et une ressource d'une autre exploitation répond 404.
+- Une invitation reste interne : aucun e-mail n'est envoyé. Le technicien la voit en se connectant avec l'adresse invitée, même si son compte est créé après. Le gérant peut copier un lien d'inscription déjà rempli.
+- Un technicien appartient à une seule exploitation : en accepter une refuse les autres invitations.
+- Sur le site, une page de l'exploitation commence par `await requireMember()`, qui envoie vers `/bienvenue` un compte sans exploitation.
+
 ## Langues
 
 Les textes sont dans `web/src/messages/`. Le MVP est en français. L'arabe est prêt côté technique (sens de lecture, logo, police) : il reste à traduire `ar.json`, et un texte manquant s'affiche en français. Pour l'essayer, créez un cookie `locale` de valeur `ar`.
