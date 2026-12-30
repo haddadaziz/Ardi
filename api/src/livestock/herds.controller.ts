@@ -1,0 +1,271 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+} from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiConflictResponse,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNoContentResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
+import { FarmId } from '../auth/decorators/farm-id.decorator.js';
+import { Roles } from '../auth/decorators/roles.decorator.js';
+import { ErrorResponseDto } from '../common/errors/error-response.dto.js';
+import type { User } from '../generated/prisma/client.js';
+import { AnimalsService } from './animals.service.js';
+import {
+  AddAnimalDto,
+  CreateHerdDto,
+  EndGrazingDto,
+  HerdDetailDto,
+  HerdDto,
+  RecordMovementDto,
+  StartGrazingDto,
+  UpdateAnimalDto,
+  UpdateHerdDto,
+} from './herd.dto.js';
+import { HerdsService } from './herds.service.js';
+import { MovementsService } from './movements.service.js';
+
+@ApiTags('Élevage : troupeaux')
+@ApiBearerAuth()
+@ApiUnauthorizedResponse({ type: ErrorResponseDto })
+@ApiForbiddenResponse({ type: ErrorResponseDto })
+@Controller('herds')
+export class HerdsController {
+  constructor(private readonly herds: HerdsService) {}
+
+  @Get()
+  @ApiOperation({ summary: 'Troupeaux et bandes, avec leur effectif calculé' })
+  @ApiOkResponse({ type: [HerdDto] })
+  async findAll(@FarmId() farmId: string): Promise<HerdDto[]> {
+    const herds = await this.herds.findAll(farmId);
+    return herds.map((herd) => HerdDto.from(herd));
+  }
+
+  @Get(':id')
+  @ApiOperation({ summary: 'Animaux, mouvements et pâturages d’un troupeau' })
+  @ApiOkResponse({ type: HerdDetailDto })
+  @ApiNotFoundResponse({ type: ErrorResponseDto })
+  async find(
+    @FarmId() farmId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<HerdDetailDto> {
+    return HerdDetailDto.fromDetail(await this.herds.find(farmId, id));
+  }
+
+  @Roles('MANAGER')
+  @Post()
+  @ApiOperation({
+    summary: 'Crée un troupeau, avec ses animaux s’il s’agit d’un lot',
+  })
+  @ApiCreatedResponse({ type: HerdDetailDto })
+  @ApiBadRequestResponse({ type: ErrorResponseDto })
+  @ApiNotFoundResponse({ type: ErrorResponseDto })
+  async create(
+    @FarmId() farmId: string,
+    @Body() dto: CreateHerdDto,
+  ): Promise<HerdDetailDto> {
+    return HerdDetailDto.fromDetail(await this.herds.create(farmId, dto));
+  }
+
+  @Roles('MANAGER')
+  @Patch(':id')
+  @ApiOperation({ summary: 'Corrige un troupeau, ou le change de bâtiment' })
+  @ApiOkResponse({ type: HerdDetailDto })
+  @ApiBadRequestResponse({ type: ErrorResponseDto })
+  @ApiNotFoundResponse({ type: ErrorResponseDto })
+  async update(
+    @FarmId() farmId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateHerdDto,
+  ): Promise<HerdDetailDto> {
+    return HerdDetailDto.fromDetail(await this.herds.update(farmId, id, dto));
+  }
+
+  @Roles('MANAGER')
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Supprime un troupeau créé par erreur' })
+  @ApiNoContentResponse()
+  @ApiNotFoundResponse({ type: ErrorResponseDto })
+  @ApiConflictResponse({ type: ErrorResponseDto, description: 'HERD_IN_USE' })
+  remove(
+    @FarmId() farmId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    return this.herds.remove(farmId, id);
+  }
+}
+
+/** What happens in a herd. Each answer gives the whole herd, with its new headcount. */
+@ApiTags('Élevage : troupeaux')
+@ApiBearerAuth()
+@ApiUnauthorizedResponse({ type: ErrorResponseDto })
+@ApiForbiddenResponse({ type: ErrorResponseDto })
+@ApiNotFoundResponse({ type: ErrorResponseDto })
+@ApiBadRequestResponse({ type: ErrorResponseDto })
+@Controller('herds/:herdId')
+export class HerdLifeController {
+  constructor(
+    private readonly animals: AnimalsService,
+    private readonly movements: MovementsService,
+  ) {}
+
+  @Roles('MANAGER', 'TECHNICIAN')
+  @Post('animals')
+  @ApiOperation({
+    summary: 'Ajoute un animal, avec son arrivée',
+    description: 'Un technicien n’enregistre que les naissances.',
+  })
+  @ApiCreatedResponse({ type: HerdDetailDto })
+  @ApiConflictResponse({
+    type: ErrorResponseDto,
+    description: 'TAG_TAKEN ou HERD_IS_BATCH',
+  })
+  async addAnimal(
+    @FarmId() farmId: string,
+    @CurrentUser() { role }: User,
+    @Param('herdId', ParseUUIDPipe) herdId: string,
+    @Body() dto: AddAnimalDto,
+  ): Promise<HerdDetailDto> {
+    return HerdDetailDto.fromDetail(
+      await this.animals.add(farmId, herdId, role, dto),
+    );
+  }
+
+  @Roles('MANAGER')
+  @Put('animals/:id')
+  @ApiOperation({ summary: 'Corrige l’identité d’un animal' })
+  @ApiOkResponse({ type: HerdDetailDto })
+  @ApiConflictResponse({ type: ErrorResponseDto, description: 'TAG_TAKEN' })
+  async updateAnimal(
+    @FarmId() farmId: string,
+    @Param('herdId', ParseUUIDPipe) herdId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateAnimalDto,
+  ): Promise<HerdDetailDto> {
+    return HerdDetailDto.fromDetail(
+      await this.animals.update(farmId, herdId, id, dto),
+    );
+  }
+
+  @Roles('MANAGER')
+  @Delete('animals/:id')
+  @ApiOperation({ summary: 'Supprime un animal ajouté par erreur' })
+  @ApiOkResponse({ type: HerdDetailDto })
+  async removeAnimal(
+    @FarmId() farmId: string,
+    @Param('herdId', ParseUUIDPipe) herdId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<HerdDetailDto> {
+    return HerdDetailDto.fromDetail(
+      await this.animals.remove(farmId, herdId, id),
+    );
+  }
+
+  @Roles('MANAGER', 'TECHNICIAN')
+  @Post('movements')
+  @ApiOperation({
+    summary: 'Enregistre une arrivée, un départ ou un transfert',
+    description:
+      'Une quantité pour un lot, une liste d’animaux sinon. Un technicien n’enregistre que les naissances et les mortalités.',
+  })
+  @ApiCreatedResponse({ type: HerdDetailDto })
+  @ApiConflictResponse({
+    type: ErrorResponseDto,
+    description: 'NOT_ENOUGH_ANIMALS ou ANIMAL_GONE',
+  })
+  async recordMovement(
+    @FarmId() farmId: string,
+    @CurrentUser() { role }: User,
+    @Param('herdId', ParseUUIDPipe) herdId: string,
+    @Body() dto: RecordMovementDto,
+  ): Promise<HerdDetailDto> {
+    return HerdDetailDto.fromDetail(
+      await this.movements.record(farmId, herdId, role, dto),
+    );
+  }
+
+  @Roles('MANAGER')
+  @Delete('movements/:id')
+  @ApiOperation({ summary: 'Annule un mouvement saisi par erreur' })
+  @ApiOkResponse({ type: HerdDetailDto })
+  @ApiConflictResponse({
+    type: ErrorResponseDto,
+    description: 'NOT_ENOUGH_ANIMALS ou MOVEMENT_LOCKED',
+  })
+  async removeMovement(
+    @FarmId() farmId: string,
+    @Param('herdId', ParseUUIDPipe) herdId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<HerdDetailDto> {
+    return HerdDetailDto.fromDetail(
+      await this.movements.remove(farmId, herdId, id),
+    );
+  }
+
+  @Roles('MANAGER', 'TECHNICIAN')
+  @Post('grazings')
+  @ApiOperation({ summary: 'Mène le troupeau sur une parcelle' })
+  @ApiCreatedResponse({ type: HerdDetailDto })
+  @ApiConflictResponse({
+    type: ErrorResponseDto,
+    description: 'PARCEL_ARCHIVED',
+  })
+  async startGrazing(
+    @FarmId() farmId: string,
+    @Param('herdId', ParseUUIDPipe) herdId: string,
+    @Body() dto: StartGrazingDto,
+  ): Promise<HerdDetailDto> {
+    return HerdDetailDto.fromDetail(
+      await this.movements.startGrazing(farmId, herdId, dto),
+    );
+  }
+
+  @Roles('MANAGER', 'TECHNICIAN')
+  @Patch('grazings/:id')
+  @ApiOperation({ summary: 'Termine le pâturage en cours' })
+  @ApiOkResponse({ type: HerdDetailDto })
+  async endGrazing(
+    @FarmId() farmId: string,
+    @Param('herdId', ParseUUIDPipe) herdId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: EndGrazingDto,
+  ): Promise<HerdDetailDto> {
+    return HerdDetailDto.fromDetail(
+      await this.movements.endGrazing(farmId, herdId, id, dto),
+    );
+  }
+
+  @Roles('MANAGER')
+  @Delete('grazings/:id')
+  @ApiOperation({ summary: 'Retire un pâturage saisi par erreur' })
+  @ApiOkResponse({ type: HerdDetailDto })
+  async removeGrazing(
+    @FarmId() farmId: string,
+    @Param('herdId', ParseUUIDPipe) herdId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<HerdDetailDto> {
+    return HerdDetailDto.fromDetail(
+      await this.movements.removeGrazing(farmId, herdId, id),
+    );
+  }
+}

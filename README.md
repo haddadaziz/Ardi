@@ -75,7 +75,7 @@ Pour voir les tables dans le navigateur, ouvrez http://localhost:8080/?pgsql=db&
 | `npm run db:deploy` | Applique les migrations existantes |
 | `npm run db:studio` | Ouvre Prisma Studio, autre façon de voir et modifier les données |
 
-Certaines règles sont écrites en SQL, car Prisma ne sait pas les exprimer (`..._business_rules/migration.sql`) : stock jamais négatif, superficie positive, DAR obligatoire pour un traitement, une seule saison en cours par parcelle, une seule invitation en attente par e-mail. La base refuse aussi une tâche ou un lot rattaché à la parcelle d'une autre exploitation.
+Certaines règles sont écrites en SQL, car Prisma ne sait pas les exprimer (`..._business_rules/migration.sql`) : stock jamais négatif, superficie positive, DAR obligatoire pour un traitement, une seule saison en cours par parcelle, une seule invitation en attente par e-mail. Celles de l'élevage sont dans `..._livestock/migration.sql` : capacité positive, suivi imposé par l'espèce, un seul pâturage en cours par troupeau. La base refuse aussi une tâche ou un lot rattaché à la parcelle d'une autre exploitation.
 
 ## Vérifier le code
 
@@ -220,6 +220,27 @@ Le serveur du site appelle aussi `maps.app.goo.gl` et `goo.gl/maps`, pour lire l
 
 Les sources sont affichées sur la carte (« Powered by Esri ⓘ »). Ne les retirez pas.
 
+## Élevage
+
+| Route | Effet |
+| --- | --- |
+| `GET /api/buildings` | Bâtiments, avec leur nombre d'animaux |
+| `POST /api/buildings`, `PATCH` et `DELETE /api/buildings/:id` | Le gérant place, corrige ou retire un bâtiment |
+| `GET /api/herds` et `GET /api/herds/:id` | Troupeaux, puis le détail de l'un d'eux : animaux, mouvements et pâturages |
+| `POST /api/herds`, `PATCH` et `DELETE /api/herds/:id` | Le gérant crée, corrige ou supprime un troupeau |
+| `POST /api/herds/:id/animals` | Ajoute un animal. Un technicien n'ajoute que des naissances |
+| `PUT` et `DELETE /api/herds/:id/animals/:animalId` | Le gérant corrige un animal, ou retire une erreur de saisie |
+| `POST /api/herds/:id/movements` | Enregistre une arrivée, un départ ou un transfert. Un technicien ne déclare que les naissances et les mortalités |
+| `DELETE /api/herds/:id/movements/:movementId` | Le gérant annule un mouvement |
+| `POST /api/herds/:id/grazings`, `PATCH` et `DELETE /api/herds/:id/grazings/:grazingId` | Mène un troupeau sur une parcelle, termine ou retire ce pâturage |
+
+- **Effectif** : jamais enregistré, c'est la somme des mouvements (`api/src/livestock/headcount.ts`). Un mouvement qui le ferait passer sous zéro, même un jour passé, est refusé (409 `NOT_ENOUGH_ANIMALS`).
+- **Suivi** : un par un avec un numéro de boucle pour les bovins et les camelins, par bande pour les volailles, au choix pour les ovins et les caprins. Un numéro de boucle est unique dans l'exploitation.
+- **Transfert** : entre deux troupeaux de même espèce et de même suivi. Il écrit un mouvement de chaque côté, et l'annuler retire les deux.
+- **Capacité** : la dépasser donne une alerte, sans rien interdire.
+- **Pâturage** : un seul en cours par troupeau. En commencer un autre termine le précédent.
+- **Volailles** : au-delà de 500 par bande, le site rappelle les obligations de la loi 49-99.
+
 ## Langues
 
 Les textes sont dans `web/src/messages/`. Le MVP est en français. L'arabe est prêt côté technique (sens de lecture, logo, police) : il reste à traduire `ar.json`, et un texte manquant s'affiche en français. Pour l'essayer, créez un cookie `locale` de valeur `ar`.
@@ -230,7 +251,7 @@ Les diagrammes sont au format **draw.io**, un fichier par diagramme, à ouvrir s
 
 | Diagramme | Contenu |
 | --- | --- |
-| [Classes](docs/diagrams/ardi-diagramme-de-classe.drawio) | `User`, `RefreshToken`, `Farm`, `Invitation`, `Parcel`, `Crop`, `CropRotation`, `SoilAnalysis`, `Task`, `TaskInput`, `WeatherAlert`, `InputItem`, `StockMovement`, `HarvestLot` et les énumérations |
+| [Classes](docs/diagrams/ardi-diagramme-de-classe.drawio) | `User`, `RefreshToken`, `Farm`, `Invitation`, `Parcel`, `Crop`, `CropRotation`, `SoilAnalysis`, `Task`, `TaskInput`, `WeatherAlert`, `InputItem`, `StockMovement`, `HarvestLot`, `Building`, `Herd`, `Animal`, `HerdMovement`, `Grazing` et les énumérations |
 | [Cas d'utilisation](docs/diagrams/ardi-diagramme-de-cas-d-utilisation.drawio) | `Gérant`, `Technicien`, `Membre de l'exploitation`, `Administrateur Plateforme`, `Visiteur / Acheteur`, `API Open-Meteo` |
 | [Séquence](docs/diagrams/ardi-diagramme-de-sequence.drawio) | 2 pages : validation d'une tâche avec décrémentation atomique du stock (`prisma.$transaction`), puis déclaration d'une récolte avec contrôle DAR |
 | [Gantt](docs/diagrams/ardi-diagramme-de-gantt.drawio) | Planning du MVP sur 12 semaines (6 sprints) |

@@ -729,6 +729,117 @@
     pointer-events: none;
   }
 
+  /* A barn on the map, always above the names of the parcels. */
+  .building-pin {
+    z-index: 2;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .building-pin-box {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    height: 2.25rem;
+    padding-inline: 0.625rem;
+    border: 2px solid var(--color-lime);
+    border-radius: 1.125rem;
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    white-space: nowrap;
+    transition:
+      background-color 0.25s ease,
+      color 0.25s ease,
+      opacity 0.4s ease;
+
+    & > svg {
+      width: 1.125rem;
+      fill: none;
+      stroke: var(--color-lime);
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  }
+
+  .building-pin[data-full="true"] > .building-pin-box {
+    border-color: var(--color-alert);
+
+    & > svg {
+      stroke: var(--color-alert);
+    }
+  }
+
+  .building-pin-name {
+    display: none;
+  }
+
+  .building-pin:is(:hover, :focus-visible, [data-selected="true"]) {
+    z-index: 3;
+
+    & .building-pin-name {
+      display: block;
+    }
+  }
+
+  .building-pin:is(:hover, :focus-visible, [data-selected="true"])
+    > .building-pin-box {
+    border-color: var(--color-lime);
+    background: var(--color-lime);
+    color: var(--color-ground);
+
+    & > svg {
+      stroke: currentColor;
+    }
+  }
+
+  .building-pin:focus-visible > .building-pin-box {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  .is-drawing .building-pin {
+    pointer-events: none;
+    opacity: 0.5;
+  }
+
+  /* The building being placed: held with a finger, its center stays visible. */
+  .new-pin {
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 3px solid var(--color-lime);
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      var(--color-lime) 0 0.25rem,
+      rgb(15 23 18 / 0.45) calc(0.25rem + 1px)
+    );
+    box-shadow: 0 0 0 2px var(--color-ground);
+    cursor: grab;
+  }
+
+  /* How full a building is. */
+  .occupancy {
+    height: 0.375rem;
+    border-radius: 1rem;
+    background: var(--color-line);
+    overflow: hidden;
+
+    & > span {
+      display: block;
+      width: calc(min(1, var(--ratio)) * 100%);
+      height: 100%;
+      border-radius: inherit;
+      background: var(--color-lime);
+    }
+
+    &[data-full="true"] > span {
+      background: var(--color-alert);
+    }
+  }
+
   /* Shadows of clouds passing over the fields. */
   .cloud {
     position: absolute;

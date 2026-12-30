@@ -1,0 +1,169 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { isUniqueConstraintError } from '../database/errors.js';
+import { PrismaService } from '../database/prisma.service.js';
+import type { Herd, Prisma, UserRole } from '../generated/prisma/client.js';
+import { invalidField } from '../parcels/season-rules.js';
+import { isEntry } from './headcount.js';
+import type { AddAnimalDto, HerdDetail, UpdateAnimalDto } from './herd.dto.js';
+import { readHerd } from './herds.service.js';
+import { conflict, findHerd, lockLivestock } from './livestock-rules.js';
+import { requireRole } from './movements.service.js';
+
+/** The animals followed one by one, by their ear tag. */
+@Injectable()
+export class AnimalsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  add(
+    farmId: string,
+    herdId: string,
+    role: UserRole,
+    { entryType, entryDate, ...dto }: AddAnimalDto,
+  ): Promise<HerdDetail> {
+    requireRole(role, entryType);
+    return this.change(farmId, herdId, async (tx, herd) => {
+      if (herd.tracking === 'BATCH') {
+        throw conflict('HERD_IS_BATCH', 'This herd is counted as a batch');
+      }
+      const day = entryType === 'BIRTH' ? dto.birthDate : entryDate;
+      if (!day) {
+        throw invalidField(
+          entryType === 'BIRTH' ? 'birthDate' : 'entryDate',
+          'isDefined',
+          'The day when the animal arrived is missing',
+        );
+      }
+      if (dto.birthDate && dto.birthDate > day) {
+        throw invalidField(
+          'entryDate',
+          'isAfterBirth',
+          'entryDate must follow birthDate',
+        );
+      }
+      await requireMother(tx, herd, dto);
+      const { id } = await tx.animal.create({
+        data: { ...toRow(dto), farmId, herdId },
+      });
+      await tx.herdMovement.create({
+        data: {
+          herdId,
+          animalId: id,
+          type: entryType,
+          date: new Date(day),
+          quantity: 1,
+        },
+      });
+    });
+  }
+
+  update(
+    farmId: string,
+    herdId: string,
+    id: string,
+    dto: UpdateAnimalDto,
+  ): Promise<HerdDetail> {
+    return this.change(farmId, herdId, async (tx, herd) => {
+      const { movements, children } = await findAnimal(tx, herdId, id);
+      if (dto.sex === 'MALE' && children.length > 0) {
+        throw invalidField('sex', 'isMother', 'This animal is a mother');
+      }
+      const birth = dto.birthDate ? new Date(dto.birthDate) : null;
+      const entry = movements.find(({ type }) => isEntry(type))!;
+      const isBorn = entry.type === 'BIRTH';
+      const next = movements
+        .filter((movement) => !isBorn || movement !== entry)
+        .map(({ date }) => date.getTime());
+      if (birth ? birth.getTime() > Math.min(...next) : isBorn) {
+        throw invalidField(
+          'birthDate',
+          'isBeforeMovements',
+          'birthDate must come before the movements of the animal',
+        );
+      }
+      await requireMother(tx, herd, dto, id);
+      await tx.animal.update({ where: { id }, data: toRow(dto) });
+      if (isBorn) {
+        await tx.herdMovement.update({
+          where: { id: entry.id },
+          data: { date: birth! },
+        });
+      }
+    });
+  }
+
+  /** For an animal added by mistake: one that left the farm keeps its page instead. */
+  remove(farmId: string, herdId: string, id: string): Promise<HerdDetail> {
+    return this.change(farmId, herdId, async (tx) => {
+      await findAnimal(tx, herdId, id);
+      await tx.animal.delete({ where: { id } });
+    });
+  }
+
+  private async change(
+    farmId: string,
+    herdId: string,
+    write: (tx: Prisma.TransactionClient, herd: Herd) => Promise<void>,
+  ): Promise<HerdDetail> {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        await lockLivestock(tx, farmId);
+        await write(tx, await findHerd(tx, farmId, herdId));
+        return readHerd(tx, farmId, herdId);
+      });
+    } catch (error) {
+      if (isUniqueConstraintError(error)) {
+        throw conflict('TAG_TAKEN', 'Another animal has this tag number');
+      }
+      throw error;
+    }
+  }
+}
+
+const toRow = (dto: UpdateAnimalDto) => ({
+  tagNumber: dto.tagNumber,
+  nationalId: dto.nationalId ?? null,
+  name: dto.name ?? null,
+  breed: dto.breed ?? null,
+  sex: dto.sex,
+  birthDate: dto.birthDate ? new Date(dto.birthDate) : null,
+  motherId: dto.motherId ?? null,
+});
+
+async function findAnimal(
+  client: Prisma.TransactionClient,
+  herdId: string,
+  id: string,
+) {
+  const animal = await client.animal.findFirst({
+    where: { id, herdId },
+    include: { movements: true, children: { select: { id: true }, take: 1 } },
+  });
+  if (!animal) {
+    throw new NotFoundException({
+      code: 'ANIMAL_NOT_FOUND',
+      message: 'This animal does not exist',
+    });
+  }
+  return animal;
+}
+
+async function requireMother(
+  client: Prisma.TransactionClient,
+  { farmId, species }: Herd,
+  { motherId, birthDate }: UpdateAnimalDto,
+  childId?: string,
+): Promise<void> {
+  if (!motherId) return;
+  const mother = await client.animal.findFirst({
+    where: { id: motherId, farmId, sex: 'FEMALE', herd: { species } },
+  });
+  const isOlder =
+    !mother?.birthDate || !birthDate || mother.birthDate < new Date(birthDate);
+  if (!mother || mother.id === childId || !isOlder) {
+    throw invalidField(
+      'motherId',
+      'isMother',
+      'motherId must be an older female of the same species',
+    );
+  }
+}

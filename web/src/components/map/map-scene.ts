@@ -18,7 +18,9 @@ import {
   metresPerDegree,
   toMetres,
 } from "@/lib/geometry";
+import { type BuildingPin, BuildingPins } from "./building-pins";
 import type { Draft, DraftAction } from "./draft";
+import type { Placing } from "./map-context";
 import { OutlineEditor, type OutlineLabels } from "./outline-editor";
 import { ParcelLabels } from "./parcel-labels";
 import { PlaceNames } from "./place-names";
@@ -53,8 +55,11 @@ export type SceneOptions = {
   esriKey: string;
   /** What to show while the farm has neither outline nor parcel. */
   home: Bounds;
-  labels: OutlineLabels;
+  labels: OutlineLabels & { building: string };
   onSelect: (id: string) => void;
+  onSelectBuilding: (id: string) => void;
+  /** The building being placed goes there. */
+  onPlace: (position: Position) => void;
   onPoint: (id: string | null) => void;
   onDraft: (action: DraftAction) => void;
   onImageryFailed: () => void;
@@ -72,10 +77,12 @@ type View = { center: Position; zoom: number; bearing: number; pitch: number };
 export class MapScene {
   private readonly map: MapLibreMap;
   private readonly labels: ParcelLabels;
+  private readonly buildings: BuildingPins;
   private readonly editor: OutlineEditor;
   private readonly placeNames: PlaceNames;
   private readonly herePin: Marker;
   private readonly foundPin: Marker;
+  private readonly newPin: Marker;
   private readonly options: SceneOptions;
   private readonly isStill = matchMedia("(prefers-reduced-motion: reduce)")
     .matches;
@@ -87,6 +94,9 @@ export class MapScene {
   private pointedId: string | null = null;
   private is3D = false;
   private drawing: Draft["target"] | null = null;
+  private isPlacing = false;
+  /** A building, or the pasture of a herd. */
+  private focus: Position | null = null;
   private isChosenView = false;
   private padding: PaddingOptions = { top: 0, right: 0, bottom: 0, left: 0 };
   private hasSettledView = false;
@@ -111,11 +121,25 @@ export class MapScene {
       locale: { "Map.Title": options.labels.map },
     });
     this.map.touchZoomRotate.enable();
-    this.labels = new ParcelLabels(this.map, options.onSelect, options.onPoint);
+    this.buildings = new BuildingPins(this.map, options.onSelectBuilding);
+    this.labels = new ParcelLabels(
+      this.map,
+      options.onSelect,
+      options.onPoint,
+      () => this.buildings.boxes(),
+    );
     this.editor = new OutlineEditor(this.map, options.labels, options.onDraft);
     this.placeNames = new PlaceNames(this.map, options.esriKey, "around");
     this.herePin = createPin("here-pin", options.labels.here);
     this.foundPin = createPin("found-pin", options.labels.found);
+    this.newPin = createPin("new-pin", options.labels.building, true);
+    this.newPin.on("dragend", () => {
+      const { lng, lat } = this.newPin.getLngLat();
+      options.onPlace([lng, lat]);
+    });
+    this.map.on("click", ({ lngLat }) => {
+      if (this.isPlacing) options.onPlace([lngLat.lng, lngLat.lat]);
+    });
 
     this.map.on("style.load", () => {
       this.waiting?.forEach((run) => run());
@@ -130,6 +154,7 @@ export class MapScene {
     this.placeNames.destroy();
     this.editor.destroy();
     this.labels.destroy();
+    this.buildings.destroy();
     this.map.remove();
   }
 
@@ -177,6 +202,38 @@ export class MapScene {
     });
   }
 
+  setBuildings(pins: BuildingPin[], selectedId: string | null) {
+    this.whenReady(() => {
+      this.buildings.show(pins, selectedId);
+      this.labels.requestFit();
+    });
+  }
+
+  /** While a building is placed, a touch on the map moves it. */
+  setPlacing(placing: Placing | null) {
+    this.whenReady(() => {
+      const hasChanged = this.isPlacing !== (placing !== null);
+      if (placing?.at) this.newPin.setLngLat(placing.at).addTo(this.map);
+      else this.newPin.remove();
+      if (!hasChanged) return;
+      this.isPlacing = placing !== null;
+      this.labels.setMuted(this.isDrawing);
+      void this.placeNames.show(this.isDrawing);
+      this.map.getCanvas().style.cursor = this.isPlacing ? "crosshair" : "";
+      this.paintStates();
+      this.leave();
+      if (!placing) {
+        this.foundPin.remove();
+        if (this.hasSettledView) this.goToView();
+        return;
+      }
+      const view = placing.at ? this.closeTo(placing.at) : this.overview();
+      if (this.hasSettledView) this.fly(view, 900);
+      else this.map.jumpTo({ ...view, padding: this.padding });
+      this.hasSettledView = true;
+    });
+  }
+
   /** Colours each parcel by the state of its soil, or not. */
   setSoilShown(isShown: boolean) {
     this.whenReady(() => {
@@ -189,14 +246,23 @@ export class MapScene {
   }
 
   /** Opens a parcel, or the whole farm, from above or in 3D. */
-  show(selectedId: string | null, is3D: boolean, isChosenView: boolean) {
+  show(
+    selectedId: string | null,
+    is3D: boolean,
+    isChosenView: boolean,
+    focus: Position | null,
+  ) {
     this.whenReady(() => {
       const isFirst = !this.hasSettledView;
-      const isSame = this.selectedId === selectedId && this.is3D === is3D;
+      const isSame =
+        this.selectedId === selectedId &&
+        this.is3D === is3D &&
+        String(this.focus) === String(focus);
       if (isSame && !isFirst) return;
       this.selectedId = selectedId;
       this.is3D = is3D;
       this.isChosenView = isChosenView;
+      this.focus = focus;
       this.paintStates();
       this.leave();
       if (this.isDrawing) return;
@@ -205,7 +271,7 @@ export class MapScene {
       if (isFirst)
         this.map.jumpTo({ ...this.overview(), padding: this.padding });
       this.hasSettledView = true;
-      if (selectedId || !isFirst) this.goToView();
+      if (selectedId || focus || !isFirst) this.goToView();
     });
   }
 
@@ -258,7 +324,7 @@ export class MapScene {
   // ---------------------------------------------------------------- Camera
 
   private get isDrawing(): boolean {
-    return this.drawing !== null;
+    return this.drawing !== null || this.isPlacing;
   }
 
   private get selected(): Parcel | undefined {
@@ -268,7 +334,8 @@ export class MapScene {
   private goToView(duration?: number) {
     const parcel = this.selected;
     if (!parcel) {
-      this.fly(this.overview(), duration);
+      const { focus } = this;
+      this.fly(focus ? this.closeTo(focus) : this.overview(), duration);
       return;
     }
     const corners = cornersOf(parcel.polygon);
@@ -389,7 +456,16 @@ export class MapScene {
     // The parcels too: some farms have a field away from the others.
     const corners = this.parcels.flatMap(({ polygon }) => cornersOf(polygon));
     if (this.farm) corners.push(...cornersOf(this.farm));
+    if (corners.length === 0 && this.buildings.places.length > 0) {
+      const view = this.viewOf(this.buildings.places);
+      return { ...view, zoom: Math.min(view.zoom, 17) };
+    }
     return this.viewOf(corners.length > 0 ? corners : this.options.home);
+  }
+
+  /** Close enough to recognize a building, with the fields around it. */
+  private closeTo(center: Position): View {
+    return { center, zoom: 17.5, bearing: 0, pitch: 0 };
   }
 
   private currentView(): View {
@@ -592,11 +668,15 @@ export class MapScene {
   }
 }
 
-function createPin(className: string, label: string): Marker {
+function createPin(
+  className: string,
+  label: string,
+  draggable = false,
+): Marker {
   const element = document.createElement("div");
   element.className = className;
   element.title = label;
-  return new Marker({ element, anchor: "center" });
+  return new Marker({ element, draggable, anchor: "center" });
 }
 
 const WORLD: Position[] = [
