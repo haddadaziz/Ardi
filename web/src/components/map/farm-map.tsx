@@ -11,12 +11,13 @@ import {
   useRef,
   useState,
 } from "react";
-import type { Parcel, Position } from "@/lib/api";
+import type { Parcel, Polygon, Position } from "@/lib/api";
 import { type Bounds, findProblem } from "@/lib/geometry";
 import { useCropName } from "@/components/parcels/use-crop-name";
 import type { Draft, DraftAction } from "./draft";
 import { MapControls } from "./map-controls";
 import { MapScene } from "./map-scene";
+import type { MyPosition } from "./use-my-position";
 import { useViewMode } from "./use-view-mode";
 
 export type FarmMapHandle = { goTo: (target: Position | Bounds) => void };
@@ -27,6 +28,9 @@ type FarmMapProps = {
   panel: RefObject<HTMLElement | null>;
   esriKey: string;
   home: Bounds;
+  /** The whole farm, once its manager has drawn it. */
+  outline: Polygon | null;
+  here: MyPosition | null;
   parcels: Parcel[];
   selectedId: string | null;
   draft: Draft | null;
@@ -39,6 +43,7 @@ type FarmMapProps = {
 /** Gives the state of the page to the scene, which moves from one to the next. */
 export default function FarmMap(props: FarmMapProps) {
   const { ref, panel, parcels, selectedId, draft, pointedId, esriKey } = props;
+  const { outline, here } = props;
   const t = useTranslations("Map");
   const tDraw = useTranslations("Draw");
   const tParcels = useTranslations("Parcels");
@@ -66,6 +71,8 @@ export default function FarmMap(props: FarmMapProps) {
           map: t("canvas"),
           corner: (number) => tDraw("corner", { number }),
           middle: (number) => tDraw("middle", { number }),
+          here: tDraw("here"),
+          found: tDraw("found"),
         },
         onSelect: (id) => latest.current.onSelect(id),
         onPoint: (id) => latest.current.onPoint(id),
@@ -140,6 +147,9 @@ export default function FarmMap(props: FarmMapProps) {
       ),
     [parcels, format, tParcels, cropName],
   );
+  // Before the parcels and the views, which are framed by the farm.
+  useEffect(() => scene.current?.setFarm(outline), [outline]);
+  useEffect(() => scene.current?.setHere(here), [here]);
   useEffect(
     () => scene.current?.setParcels(parcels, labels),
     [parcels, labels],

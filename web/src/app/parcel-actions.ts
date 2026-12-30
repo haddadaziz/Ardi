@@ -2,8 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import type { Parcel, Position } from "@/lib/api";
+import type { Parcel } from "@/lib/api";
 import { type FormState, toFormState } from "@/lib/form-state";
+import { readOutline } from "@/lib/outline-form";
 import { callAsUser } from "@/lib/session";
 
 export async function createParcel(_: FormState, form: FormData) {
@@ -24,7 +25,7 @@ async function saveParcel(
     method,
     body: {
       name: form.get("name"),
-      polygon: toPolygon(form.get("corners")),
+      polygon: readOutline(form.get("corners")),
       soilType: form.get("soilType"),
       irrigationSystem: form.get("irrigationSystem"),
       crop: crop ? { code: crop, sowingDate: form.get("sowingDate") } : null,
@@ -55,13 +56,3 @@ export async function restoreParcel(id: string) {
 }
 
 const parcelPath = (id: string) => `/parcels/${encodeURIComponent(id)}`;
-
-/** Closes the outline. The API checks everything else. */
-function toPolygon(corners: FormDataEntryValue | null) {
-  try {
-    const positions = JSON.parse(String(corners)) as Position[];
-    return { type: "Polygon", coordinates: [[...positions, positions[0]]] };
-  } catch {
-    return null;
-  }
-}

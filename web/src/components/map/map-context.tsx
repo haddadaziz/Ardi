@@ -4,6 +4,7 @@ import { createContext, type Dispatch, useContext } from "react";
 import type { Bounds } from "@/lib/geometry";
 import type { Crop, Farm, Parcel, Position, User } from "@/lib/api";
 import type { Draft, DraftAction } from "./draft";
+import type { MyPosition } from "./use-my-position";
 
 type MapContextValue = {
   user: User;
@@ -16,6 +17,10 @@ type MapContextValue = {
   pointedId: string | null;
   point: (id: string | null) => void;
   goTo: (target: Position | Bounds) => void;
+  /** Where the person stands, once they asked for it. */
+  here: MyPosition | null;
+  startLocating: () => Promise<MyPosition | null>;
+  stopLocating: () => void;
   /** Empty when the satellite photos are not configured. */
   esriKey: string;
 };

@@ -151,9 +151,12 @@ Les en-têtes de sécurité du site sont dans `web/next.config.ts`.
 | `GET /api/parcels` et `GET /api/parcels/:id` | Parcelles de l'exploitation, archivées comprises |
 | `POST` et `PATCH /api/parcels/:id` | Le gérant crée ou corrige une parcelle |
 | `POST /api/parcels/:id/archive` et `/restore` | Le gérant archive une parcelle, ou la remet sur la carte |
+| `PATCH /api/farms/mine` avec `outline` | Le gérant délimite son domaine, ou corrige son contour |
 | `GET /api/crops` | Cultures connues d'Ardi, remplies par une migration |
 
-- **Contour** : un polygone GeoJSON fermé, sans trou, sans côtés qui se croisent, de 200 coins au maximum. L'API le vérifie (`api/src/parcels/polygon.ts`) et calcule la superficie sur l'ellipsoïde du GPS. Le site refait ce calcul pour l'afficher pendant le dessin, mais seule la valeur de l'API est enregistrée.
+- **Contour** : un polygone GeoJSON fermé, sans trou, sans côtés qui se croisent, de 200 coins au maximum. L'API le vérifie (`api/src/common/geo/polygon.ts`) et calcule la superficie sur l'ellipsoïde du GPS. Le site refait ce calcul pour l'afficher pendant le dessin, mais seule la valeur de l'API est enregistrée.
+- **Domaine** : le gérant le délimite juste après avoir créé son exploitation, sur `/domaine`. Une exploitation sans contour reste utilisable, et la carte propose de l'ajouter. Les parcelles se dessinent ensuite sur le domaine. Une parcelle qui en dépasse est signalée sans être refusée, car certaines exploitations ont des terres séparées.
+- **Retrouver sa ferme** : par la position GPS (avec l'ajout d'un coin là où l'on se trouve), par un village, par des coordonnées ou par un lien Google Maps. Les noms des lieux et des routes s'affichent pendant le dessin. Sur un téléphone, la position GPS exige HTTPS.
 - **Culture en place** : c'est la saison (`crop_rotations`) sans date de fin. Modifier la parcelle corrige cette saison, sans en ajouter une autre.
 - **Archivage** : rien n'est supprimé. Une parcelle archivée ne se modifie plus (409 `PARCEL_ARCHIVED`).
 - **Valeurs agronomiques** (`crops`) : ordres de grandeur, à faire vérifier par un agronome avant d'en tirer des conseils.
@@ -176,7 +179,10 @@ Le navigateur appelle ces hôtes, à autoriser dans une future Content-Security-
 | --- | --- | --- |
 | `ibasemaps-api.arcgis.com` | Photos satellite | 2 millions de tuiles gratuites par mois, usage commercial permis, mention « Powered by Esri » obligatoire |
 | `geocode-api.arcgis.com` | Recherche d'un lieu | 20 000 recherches gratuites par mois, résultats à ne pas enregistrer |
+| `basemapstyles-api.arcgis.com`, `basemaps-api.arcgis.com`, `ibasemaps-api.arcgis.com` et `cdn.arcgis.com` | Noms des lieux et des routes, pendant le dessin seulement | Leurs tuiles s'ajoutent à la consommation, même droit de la clé que les photos |
 | `s3.amazonaws.com/elevation-tiles-prod` | Relief ([Terrain Tiles](https://registry.opendata.aws/terrain-tiles)) | Données ouvertes, sources à citer, sans garantie de service |
+
+Le serveur du site appelle aussi `maps.app.goo.gl` et `goo.gl/maps`, pour lire le lieu d'un lien court que l'utilisateur a collé.
 
 Les sources sont affichées sur la carte (« Powered by Esri ⓘ »). Ne les retirez pas.
 

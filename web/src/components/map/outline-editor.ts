@@ -13,6 +13,8 @@ export type OutlineLabels = {
   map: string;
   corner: (number: number) => string;
   middle: (number: number) => string;
+  here: string;
+  found: string;
 };
 
 /** Draws the outline on the map, and turns touches into changes of the draft. */

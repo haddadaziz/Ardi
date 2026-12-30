@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { hectaresOf, type Polygon } from '../common/geo/polygon.js';
 import { isForeignKeyError } from '../database/errors.js';
 import { PrismaService } from '../database/prisma.service.js';
 import type { Crop, Prisma } from '../generated/prisma/client.js';
@@ -13,7 +14,6 @@ import type {
   ParcelWithCrop,
   UpdateParcelDto,
 } from './parcel.dto.js';
-import { hectaresOf, type Polygon } from './polygon.js';
 import { seasonOf } from './season.js';
 
 const withCurrentCrop = {

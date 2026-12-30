@@ -10,7 +10,8 @@ const pages = [
   {
     key: "map",
     href: "/",
-    isOpen: (path: string) => path === "/" || path.startsWith("/parcelles"),
+    isOpen: (path: string) =>
+      ["/", "/domaine"].includes(path) || path.startsWith("/parcelles"),
     icon: "M9 4L3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4zM9 4v13.5M15 6.5V20",
   },
   {

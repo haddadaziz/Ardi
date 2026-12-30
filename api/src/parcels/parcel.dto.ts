@@ -4,7 +4,7 @@ import {
   ApiSchema,
   PartialType,
 } from '@nestjs/swagger';
-import { Transform, Type } from 'class-transformer';
+import { Type } from 'class-transformer';
 import {
   IsEnum,
   IsIn,
@@ -16,6 +16,8 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import { IsPolygon, POLYGON_EXAMPLE } from '../common/geo/is-polygon.js';
+import type { Polygon } from '../common/geo/polygon.js';
 import { NormalizeSpaces } from '../common/validation/normalize.js';
 import {
   type Crop,
@@ -24,39 +26,7 @@ import {
   type Parcel,
 } from '../generated/prisma/client.js';
 import { isSowingDate, toDay } from './season.js';
-import { parsePolygon, type Polygon } from './polygon.js';
 import { SOIL_TYPES } from './soil-types.js';
-
-const POLYGON_EXAMPLE = {
-  type: 'Polygon',
-  coordinates: [
-    [
-      [-9.2364, 32.2994],
-      [-9.2341, 32.2994],
-      [-9.2341, 32.3012],
-      [-9.2364, 32.3012],
-      [-9.2364, 32.2994],
-    ],
-  ],
-};
-
-/** Replaces the outline by its stored form. One that is not valid becomes null, and is refused. */
-const IsPolygon = () => (target: object, propertyName: string) => {
-  Transform(({ value }: { value: unknown }) => parsePolygon(value))(
-    target,
-    propertyName,
-  );
-  registerDecorator({
-    name: 'isPolygon',
-    target: target.constructor,
-    propertyName,
-    validator: {
-      validate: (value: unknown) => value != null,
-      defaultMessage: () =>
-        'polygon must be a closed GeoJSON polygon, without holes or crossing sides',
-    },
-  });
-};
 
 const IsSowingDate = () => (target: object, propertyName: string) =>
   registerDecorator({

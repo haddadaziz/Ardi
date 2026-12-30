@@ -228,7 +228,12 @@
       "title": "Parcelles archivées",
       "subtitle": "Leur historique est conservé.",
       "empty": "Aucune parcelle archivée."
-    }
+    },
+    "summaryOfFarm": "{count, plural, one {# parcelle} other {# parcelles}}, {area} sur {farmArea} ha",
+    "boundTitle": "Délimitez votre domaine",
+    "boundHint": "Tracez son contour une fois. Vos parcelles se dessineront ensuite à l'intérieur.",
+    "bound": "Délimiter le domaine",
+    "changeBounds": "Contour du domaine"
   },
   "Draw": {
     "title": "Dessiner une parcelle",
@@ -247,13 +252,23 @@
     "corner": "Coin {number}",
     "middle": "Ajouter un coin après le coin {number}",
     "search": "Aller à un lieu",
-    "searchPlaceholder": "Village, douar ou 32.30, -9.23",
+    "searchPlaceholder": "Village ou lien Google Maps",
     "searchCoordinates": "Coordonnées, par exemple 32.30, -9.23",
     "go": "Chercher",
-    "locate": "Aller à ma position",
+    "locate": "Je suis sur place",
     "noPlace": "Aucun lieu trouvé",
     "searchFailed": "Recherche indisponible",
-    "locateFailed": "Position indisponible"
+    "locateFailed": "Position indisponible",
+    "startInFarm": "Touchez chaque coin de la parcelle, dans votre domaine.",
+    "wholeFarm": "Prendre tout le domaine",
+    "outsideFarm": "Attention, ce contour dépasse votre domaine.",
+    "shareHint": "Quelqu'un est sur place ? Ouvrez sa position WhatsApp dans Google Maps, puis collez le lien ici.",
+    "noLink": "Ce lien ne donne pas de lieu. Essayez avec les coordonnées ou le village.",
+    "cornerHere": "Ajouter un coin où je suis",
+    "accuracy": "Position précise à {metres} m",
+    "notPrecise": "Position trop imprécise ({metres} m). Sortez à découvert, ou touchez la carte.",
+    "here": "Votre position",
+    "found": "Lieu trouvé"
   },
   "ParcelForm": {
     "createTitle": "Nouvelle parcelle",
@@ -314,5 +329,12 @@
     "ALMOND": "Amandier",
     "GRAPEVINE": "Vigne",
     "DATE_PALM": "Palmier dattier"
+  },
+  "Domain": {
+    "title": "Votre domaine",
+    "start": "Retrouvez votre ferme, puis touchez chaque coin de votre terrain.",
+    "save": "Enregistrer le domaine",
+    "saving": "Enregistrement…",
+    "refused": "Contour refusé : vérifiez que ses côtés ne se croisent pas."
   }
 }

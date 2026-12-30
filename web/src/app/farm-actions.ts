@@ -1,13 +1,14 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { Farm, Invitation } from "@/lib/api";
 import { type FormState, toFormState } from "@/lib/form-state";
+import { readOutline } from "@/lib/outline-form";
 import { callAsUser } from "@/lib/session";
 
 export async function createFarm(_: FormState, form: FormData) {
-  return saveFarm("POST", "/farms", form, "/");
+  return saveFarm("POST", "/farms", form, "/domaine");
 }
 
 export async function updateFarm(_: FormState, form: FormData) {
@@ -33,7 +34,22 @@ async function saveFarm(
   if (!result.ok && result.error.code !== "FARM_ALREADY_CREATED") {
     return toFormState(result.error);
   }
+  revalidatePath("/", "layout");
   redirect(nextPage);
+}
+
+export async function saveOutline(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const result = await callAsUser<Farm>("/farms/mine", {
+    method: "PATCH",
+    body: { outline: readOutline(form.get("corners")) },
+  });
+  if (!result.ok) return toFormState(result.error);
+  // The layout holds the farm of the map.
+  revalidatePath("/", "layout");
+  redirect("/");
 }
 
 export async function inviteTechnician(

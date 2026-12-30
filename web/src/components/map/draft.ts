@@ -3,6 +3,8 @@ import { MAX_CORNERS } from "@/lib/geometry";
 
 /** The outline being drawn. Once closed, its corners can still move. */
 export type Draft = {
+  /** What it delimits. */
+  target: "farm" | "parcel";
   corners: Position[];
   isClosed: boolean;
   /** The corner chosen to be removed. */
@@ -10,7 +12,7 @@ export type Draft = {
 };
 
 export type DraftAction =
-  | { type: "start"; corners?: Position[] }
+  | { type: "start"; target: Draft["target"]; corners?: Position[] }
   | { type: "stop" }
   | { type: "add"; position: Position }
   | { type: "insert"; index: number; position: Position }
@@ -27,7 +29,12 @@ export function reduceDraft(
 ): Draft | null {
   if (action.type === "start") {
     const corners = action.corners ?? [];
-    return { corners, isClosed: corners.length > 0, activeCorner: null };
+    return {
+      target: action.target,
+      corners,
+      isClosed: corners.length > 0,
+      activeCorner: null,
+    };
   }
   if (action.type === "stop" || !draft) return null;
   const { corners, isClosed } = draft;

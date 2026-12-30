@@ -1,22 +1,21 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useFormatter, useTranslations } from "next-intl";
-import { useEffect, useEffectEvent, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useState } from "react";
 import { createParcel, updateParcel } from "@/app/parcel-actions";
-import { type Draft, MIN_CORNERS } from "@/components/map/draft";
-import { closeStyle, Icon } from "@/components/map/map-controls";
+import { DrawingSteps } from "@/components/drawing/drawing-steps";
+import { OutlineHeader } from "@/components/drawing/outline-header";
+import { useDrawing } from "@/components/drawing/use-drawing";
+import type { Draft } from "@/components/map/draft";
 import { useFarmMap } from "@/components/map/map-context";
-import { PageHeading } from "@/components/page-heading";
 import { Button } from "@/components/ui/button";
 import { Field, SelectField } from "@/components/ui/field";
 import { FormAlert } from "@/components/ui/form-alert";
 import { useForm } from "@/components/ui/use-form";
 import type { IrrigationSystem, Parcel, SoilType } from "@/lib/api";
-import { cornersOf, findProblem, hectaresOf } from "@/lib/geometry";
+import { cornersOf, findProblem, isBeyond } from "@/lib/geometry";
 import { MissingParcel } from "./parcel-sheet";
-import { PlaceSearch } from "./place-search";
 import { useCropName } from "./use-crop-name";
 
 const soils: SoilType[] = ["TIRS", "HAMRI", "DEHS", "RMEL", "HARCH", "BIAD"];
@@ -37,113 +36,43 @@ export function EditParcel({ id }: { id: string }) {
 
 /** First the outline on the map, then the form. Both can still change until the end. */
 export function ParcelEditor({ parcel }: { parcel?: Parcel }) {
-  const { draft, changeDraft } = useFarmMap();
-  const router = useRouter();
-
-  const start = useEffectEvent(() =>
-    changeDraft({
-      type: "start",
-      corners: parcel && cornersOf(parcel.polygon),
-    }),
-  );
-  useEffect(() => {
-    start();
-    return () => changeDraft({ type: "stop" });
-  }, [changeDraft]);
-
-  const handleKey = useEffectEvent((event: KeyboardEvent) => {
-    if (!draft || isTyping(event.target)) return;
-    const { corners, isClosed, activeCorner } = draft;
-    if (event.key === "Escape") {
-      if (activeCorner !== null) changeDraft({ type: "choose", index: null });
-      else router.push(parcel ? `/parcelles/${parcel.id}` : "/");
-    } else if (event.key === "Backspace" || event.key === "Delete") {
-      const index = isClosed ? activeCorner : corners.length - 1;
-      if (index !== null) changeDraft({ type: "remove", index });
-    } else if (
-      event.key === "Enter" &&
-      !isClosed &&
-      event.target === document.body
-    ) {
-      changeDraft({ type: "close" });
-    }
-  });
-  useEffect(() => {
-    const listener = (event: KeyboardEvent) => handleKey(event);
-    document.addEventListener("keydown", listener);
-    return () => document.removeEventListener("keydown", listener);
-  }, []);
-
-  if (!draft) return null;
-  return draft.isClosed ? (
-    <ParcelForm draft={draft} parcel={parcel} />
-  ) : (
-    <DrawingSteps draft={draft} />
-  );
-}
-
-const isTyping = (target: EventTarget | null) =>
-  target instanceof HTMLInputElement || target instanceof HTMLSelectElement;
-
-function DrawingSteps({ draft }: { draft: Draft }) {
   const t = useTranslations("Draw");
-  const { changeDraft } = useFarmMap();
-  const { corners } = draft;
-  const problem = findProblem(corners, false);
-  const missing = MIN_CORNERS - corners.length;
-  const help =
-    corners.length === 0
-      ? t("start")
-      : missing > 0
-        ? t("more", { count: missing })
-        : t("ready");
-
-  return (
-    <div className="animate-rise space-y-4 px-5">
-      <div className="flex items-start justify-between gap-3">
-        <PageHeading title={t("title")} subtitle={help} />
-        <CancelLink href="/" />
-      </div>
-      {corners.length === 0 ? <PlaceSearch /> : <AreaCounter draft={draft} />}
-      {problem && (
-        <p role="alert" className="animate-reveal text-alert">
-          {t(problem)}
-        </p>
-      )}
-      {corners.length > 0 && (
-        <div className="grid grid-cols-2 gap-3">
-          <Button
-            variant="outline"
-            onClick={() =>
-              changeDraft({ type: "remove", index: corners.length - 1 })
-            }
-          >
-            {t("undo")}
-          </Button>
-          <Button
-            onClick={() => changeDraft({ type: "close" })}
-            disabled={missing > 0 || problem !== null}
-            className="disabled:cursor-default disabled:opacity-40"
-          >
-            {t("finish")}
-          </Button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function AreaCounter({ draft }: { draft: Draft }) {
-  const t = useTranslations("Parcels");
-  const format = useFormatter();
-  const area = format.number(hectaresOf(draft.corners), {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+  const { farm, parcels, changeDraft } = useFarmMap();
+  const router = useRouter();
+  const exit = parcel ? `/parcelles/${parcel.id}` : "/";
+  const draft = useDrawing({
+    target: "parcel",
+    polygon: parcel?.polygon,
+    onCancel: () => router.push(exit),
   });
+  if (!draft) return null;
+  if (draft.isClosed) return <ParcelForm draft={draft} parcel={parcel} />;
+
+  const { outline } = farm;
   return (
-    <p className="text-4xl font-bold tracking-tight text-lime tabular-nums rtl:tracking-normal">
-      {t("area", { area })}
-    </p>
+    <DrawingSteps
+      draft={draft}
+      title={t("title")}
+      start={t(outline ? "startInFarm" : "start")}
+      exit="/"
+      // The map is already on the farm, where the parcels are.
+      hasSearch={!outline}
+    >
+      {outline && parcels.length === 0 && (
+        <Button
+          variant="outline"
+          onClick={() =>
+            changeDraft({
+              type: "start",
+              target: "parcel",
+              corners: cornersOf(outline),
+            })
+          }
+        >
+          {t("wholeFarm")}
+        </Button>
+      )}
+    </DrawingSteps>
   );
 }
 
@@ -153,14 +82,16 @@ function ParcelForm({ draft, parcel }: { draft: Draft; parcel?: Parcel }) {
   const tSoils = useTranslations("SoilTypes");
   const tIrrigation = useTranslations("Irrigation");
   const cropName = useCropName();
-  const { crops, changeDraft } = useFarmMap();
+  const { crops, farm } = useFarmMap();
   const { state, isPending, fieldErrors, formProps } = useForm(
     parcel ? updateParcel : createParcel,
   );
   const [crop, setCrop] = useState(parcel?.crop?.code ?? "");
-  const { corners, activeCorner } = draft;
+  const { corners } = draft;
   const problem = findProblem(corners, true);
-  const canRemove = activeCorner !== null && corners.length > MIN_CORNERS;
+  // Only said: a farm can have a field away from the others.
+  const isOutside =
+    farm.outline !== null && isBeyond(corners, cornersOf(farm.outline));
   const submitLabel = parcel
     ? isPending
       ? "saving"
@@ -171,33 +102,12 @@ function ParcelForm({ draft, parcel }: { draft: Draft; parcel?: Parcel }) {
 
   return (
     <div className="animate-rise px-5">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-2xl font-semibold tracking-tight rtl:tracking-normal">
-          {t(parcel ? "editTitle" : "createTitle")}
-        </h2>
-        <CancelLink href={parcel ? `/parcelles/${parcel.id}` : "/"} />
-      </div>
-      <div className="flex items-center justify-between gap-3">
-        <AreaCounter draft={draft} />
-        {canRemove ? (
-          <SmallButton
-            onClick={() => changeDraft({ type: "remove", index: activeCorner })}
-          >
-            {tDraw("removeCorner")}
-          </SmallButton>
-        ) : (
-          <SmallButton onClick={() => changeDraft({ type: "start" })}>
-            {tDraw("redraw")}
-          </SmallButton>
-        )}
-      </div>
-      <p
-        role={problem ? "alert" : undefined}
-        className={`text-sm text-pretty ${problem ? "text-alert" : "text-muted max-lg:hidden"}`}
-      >
-        {tDraw(problem ?? "adjust")}
-      </p>
-
+      <OutlineHeader
+        draft={draft}
+        title={t(parcel ? "editTitle" : "createTitle")}
+        exit={parcel ? `/parcelles/${parcel.id}` : "/"}
+        warning={isOutside ? tDraw("outsideFarm") : undefined}
+      />
       <form {...formProps} className="mt-3 space-y-3">
         {parcel && <input type="hidden" name="id" value={parcel.id} />}
         <input type="hidden" name="corners" value={JSON.stringify(corners)} />
@@ -298,31 +208,5 @@ function ParcelForm({ draft, parcel }: { draft: Draft; parcel?: Parcel }) {
         </Button>
       </form>
     </div>
-  );
-}
-
-function SmallButton(props: { onClick: () => void; children: string }) {
-  return (
-    <button
-      type="button"
-      onClick={props.onClick}
-      className="min-h-9 cursor-pointer rounded-xl text-sm font-semibold text-lime underline-offset-4 hover:underline"
-    >
-      {props.children}
-    </button>
-  );
-}
-
-function CancelLink({ href }: { href: string }) {
-  const t = useTranslations("Draw");
-  return (
-    <Link
-      href={href}
-      aria-label={t("cancel")}
-      title={t("cancel")}
-      className={closeStyle}
-    >
-      <Icon path="M6 6l12 12M18 6L6 18" />
-    </Link>
   );
 }

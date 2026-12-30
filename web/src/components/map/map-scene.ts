@@ -1,12 +1,13 @@
 import {
   type GeoJSONSource,
   Map as MapLibreMap,
+  Marker,
   type PaddingOptions,
   type RasterDEMSourceSpecification,
   setWorkerUrl,
   type StyleSpecification,
 } from "maplibre-gl";
-import type { Parcel, Position } from "@/lib/api";
+import type { Parcel, Polygon, Position } from "@/lib/api";
 import {
   type Bounds,
   boundsOfPoints,
@@ -19,7 +20,9 @@ import {
 import type { Draft, DraftAction } from "./draft";
 import { OutlineEditor, type OutlineLabels } from "./outline-editor";
 import { ParcelLabels } from "./parcel-labels";
+import { PlaceNames } from "./place-names";
 import type { PlantLayer } from "./plants";
+import type { MyPosition } from "./use-my-position";
 
 setWorkerUrl(
   new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href,
@@ -47,7 +50,7 @@ const SLOW_FRAME = 90;
 
 export type SceneOptions = {
   esriKey: string;
-  /** What to show while the farm has no parcel. */
+  /** What to show while the farm has neither outline nor parcel. */
   home: Bounds;
   labels: OutlineLabels;
   onSelect: (id: string) => void;
@@ -69,16 +72,20 @@ export class MapScene {
   private readonly map: MapLibreMap;
   private readonly labels: ParcelLabels;
   private readonly editor: OutlineEditor;
+  private readonly placeNames: PlaceNames;
+  private readonly herePin: Marker;
+  private readonly foundPin: Marker;
   private readonly options: SceneOptions;
   private readonly isStill = matchMedia("(prefers-reduced-motion: reduce)")
     .matches;
   private waiting: (() => void)[] | null = [];
 
+  private farm: Polygon | null = null;
   private parcels: Parcel[] = [];
   private selectedId: string | null = null;
   private pointedId: string | null = null;
   private is3D = false;
-  private isDrawing = false;
+  private drawing: Draft["target"] | null = null;
   private isChosenView = false;
   private padding: PaddingOptions = { top: 0, right: 0, bottom: 0, left: 0 };
   private hasSettledView = false;
@@ -105,6 +112,9 @@ export class MapScene {
     this.map.touchZoomRotate.enable();
     this.labels = new ParcelLabels(this.map, options.onSelect, options.onPoint);
     this.editor = new OutlineEditor(this.map, options.labels, options.onDraft);
+    this.placeNames = new PlaceNames(this.map, options.esriKey, "around");
+    this.herePin = createPin("here-pin", options.labels.here);
+    this.foundPin = createPin("found-pin", options.labels.found);
 
     this.map.on("style.load", () => {
       this.waiting?.forEach((run) => run());
@@ -116,6 +126,7 @@ export class MapScene {
 
   destroy() {
     this.visit.abort();
+    this.placeNames.destroy();
     this.editor.destroy();
     this.labels.destroy();
     this.map.remove();
@@ -131,6 +142,22 @@ export class MapScene {
     this.whenReady(() => {
       if (this.hasSettledView && !this.isDrawing) this.goToView(700);
     });
+  }
+
+  setFarm(outline: Polygon | null) {
+    this.farm = outline;
+    this.whenReady(() => {
+      this.source("farm").setData(outline ?? EMPTY);
+      this.paintStates();
+      if (this.hasSettledView && !this.isDrawing && !this.selected)
+        this.goToView();
+    });
+  }
+
+  /** Follows the person who walks around the field. */
+  setHere(here: MyPosition | null) {
+    if (here) this.herePin.setLngLat(here.at).addTo(this.map);
+    else this.herePin.remove();
   }
 
   setParcels(parcels: Parcel[], labels: Map<string, ParcelLabel>) {
@@ -186,12 +213,14 @@ export class MapScene {
 
   setDraft(draft: Draft | null, hasProblem: boolean) {
     this.whenReady(() => {
-      const isDrawing = draft !== null;
-      if (isDrawing !== this.isDrawing) {
-        this.isDrawing = isDrawing;
-        this.labels.setMuted(isDrawing);
+      const drawing = draft?.target ?? null;
+      if (drawing !== this.drawing) {
+        this.drawing = drawing;
+        this.labels.setMuted(this.isDrawing);
+        void this.placeNames.show(this.isDrawing);
         this.paintStates();
-        if (isDrawing) this.startDrawing(draft);
+        if (!draft) this.foundPin.remove();
+        if (draft) this.startDrawing(draft);
         else if (this.hasSettledView) this.goToView();
       }
       this.editor.show(draft, hasProblem);
@@ -208,11 +237,17 @@ export class MapScene {
       const view = isBounds
         ? this.viewOf(target as Bounds)
         : { center: target as Position, zoom: 16.5, bearing: 0, pitch: 0 };
+      if (isBounds) this.foundPin.remove();
+      else this.foundPin.setLngLat(target as Position).addTo(this.map);
       this.fly({ ...view, zoom: Math.min(view.zoom, 16.5) });
     });
   }
 
   // ---------------------------------------------------------------- Camera
+
+  private get isDrawing(): boolean {
+    return this.drawing !== null;
+  }
 
   private get selected(): Parcel | undefined {
     return this.parcels.find(({ id }) => id === this.selectedId);
@@ -328,6 +363,8 @@ export class MapScene {
     this.leave();
     if (draft.corners.length > 0) {
       this.fly(this.viewOf(draft.corners), 900);
+    } else if (this.farm && this.hasSettledView) {
+      this.fly(this.overview(), 900);
     } else if (this.parcels.length > 0 && this.hasSettledView) {
       this.fly({ ...this.currentView(), bearing: 0, pitch: 0 }, 900);
     } else {
@@ -337,9 +374,10 @@ export class MapScene {
   }
 
   private overview(): View {
-    if (this.parcels.length === 0) return this.viewOf(this.options.home);
+    // The parcels too: some farms have a field away from the others.
     const corners = this.parcels.flatMap(({ polygon }) => cornersOf(polygon));
-    return this.viewOf(corners);
+    if (this.farm) corners.push(...cornersOf(this.farm));
+    return this.viewOf(corners.length > 0 ? corners : this.options.home);
   }
 
   private currentView(): View {
@@ -473,15 +511,26 @@ export class MapScene {
     }
     this.labels.mark(this.selectedId, this.pointedId);
 
-    // The rest of the land gets darker around the open parcel.
+    // The rest of the land gets darker around the open parcel, or around the farm.
     const parcel = this.isDrawing ? undefined : this.selected;
-    if (parcel) {
+    const isRedrawn = this.drawing === "farm";
+    const lit = parcel?.polygon ?? (isRedrawn ? null : this.farm);
+    if (lit) {
       this.source("around").setData({
         type: "Polygon",
-        coordinates: [WORLD, parcel.polygon.coordinates[0]],
+        coordinates: [WORLD, lit.coordinates[0]],
       });
     }
-    this.map.setPaintProperty("around", "fill-opacity", parcel ? 0.42 : 0);
+    this.map.setPaintProperty(
+      "around",
+      "fill-opacity",
+      parcel ? 0.42 : lit ? 0.3 : 0,
+    );
+    this.map.setPaintProperty(
+      "farm-line",
+      "line-opacity",
+      isRedrawn ? 0 : parcel ? 0.35 : 0.9,
+    );
   }
 
   // ----------------------------------------------------------------- Tiles
@@ -506,7 +555,7 @@ export class MapScene {
     });
   }
 
-  private source(id: "parcels" | "around") {
+  private source(id: "farm" | "parcels" | "around") {
     return this.map.getSource(id) as GeoJSONSource;
   }
 
@@ -529,6 +578,13 @@ export class MapScene {
       signal.addEventListener("abort", done);
     });
   }
+}
+
+function createPin(className: string, label: string): Marker {
+  const element = document.createElement("div");
+  element.className = className;
+  element.title = label;
+  return new Marker({ element, anchor: "center" });
 }
 
 const WORLD: Position[] = [
@@ -574,6 +630,7 @@ function createStyle(esriKey: string): StyleSpecification {
             },
           }
         : { shades: relief }),
+      farm: { type: "geojson", data: EMPTY },
       parcels: { type: "geojson", data: EMPTY, promoteId: "id" },
       around: { type: "geojson", data: EMPTY },
       ...OutlineEditor.sources,
@@ -611,6 +668,17 @@ function createStyle(esriKey: string): StyleSpecification {
           "fill-opacity": 0,
           "fill-opacity-transition": { duration: 900, delay: 0 },
           "fill-antialias": false,
+        },
+      },
+      {
+        id: "farm-line",
+        type: "line",
+        source: "farm",
+        layout: { "line-join": "round" },
+        paint: {
+          "line-color": LIME,
+          "line-width": 2.5,
+          "line-dasharray": [3, 2],
         },
       },
       {

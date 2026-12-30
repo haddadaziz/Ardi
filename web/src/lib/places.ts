@@ -1,4 +1,3 @@
-import type { Position } from "./api";
 import type { Bounds } from "./geometry";
 
 export type Place = { name: string; bounds: Bounds };
@@ -42,14 +41,4 @@ export async function findPlaces(
       [extent.xmax, extent.ymax],
     ],
   }));
-}
-
-/** Latitude then longitude, as phones and Google Maps give them. */
-export function readCoordinates(text: string): Position | null {
-  const match = /^(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)$/.exec(text);
-  if (!match) return null;
-  const [latitude, longitude] = [Number(match[1]), Number(match[2])];
-  return Math.abs(latitude) <= 85 && Math.abs(longitude) <= 180
-    ? [longitude, latitude]
-    : null;
 }

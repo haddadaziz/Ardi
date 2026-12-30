@@ -10,6 +10,9 @@ import { cornersOf } from "@/lib/geometry";
 import { OutlineIcon } from "./outline-icon";
 import { useCropName } from "./use-crop-name";
 
+const linkStyle =
+  "inline-flex min-h-9 items-center text-sm font-semibold text-muted underline-offset-4 hover:text-ink hover:underline";
+
 /** The farm at a glance: pointing at a parcel lights it up on the map. */
 export function ParcelList() {
   const t = useTranslations("Parcels");
@@ -20,19 +23,32 @@ export function ParcelList() {
   const archivedCount = parcels.length - active.length;
   const total = active.reduce((sum, { areaHectares }) => sum + areaHectares, 0);
   const isEmpty = active.length === 0;
+  // The first thing to do: the parcels are then drawn inside.
+  const isUnbounded = isManager && isEmpty && !farm.outline;
 
   return (
     <div className="flex min-h-0 animate-rise flex-col gap-4">
       <div className="px-5">
         <PageHeading
-          title={isEmpty ? t("emptyTitle") : farm.name}
+          title={
+            isUnbounded
+              ? t("boundTitle")
+              : isEmpty
+                ? t("emptyTitle")
+                : farm.name
+          }
           subtitle={
-            isEmpty
-              ? t(isManager ? "emptyManager" : "emptyTechnician")
-              : t("summary", {
-                  count: active.length,
-                  area: format.number(total, { maximumFractionDigits: 1 }),
-                })
+            isUnbounded
+              ? t("boundHint")
+              : isEmpty
+                ? t(isManager ? "emptyManager" : "emptyTechnician")
+                : t(farm.areaHectares ? "summaryOfFarm" : "summary", {
+                    count: active.length,
+                    area: format.number(total, { maximumFractionDigits: 1 }),
+                    farmArea: format.number(farm.areaHectares ?? 0, {
+                      maximumFractionDigits: 1,
+                    }),
+                  })
           }
         />
       </div>
@@ -48,20 +64,25 @@ export function ParcelList() {
       {(isManager || archivedCount > 0) && (
         <div className="space-y-1 px-5">
           {isManager && (
-            <Link href="/parcelles/nouvelle" className={buttonStyle("primary")}>
-              {t("draw")}
+            <Link
+              href={isUnbounded ? "/domaine" : "/parcelles/nouvelle"}
+              className={buttonStyle("primary")}
+            >
+              {t(isUnbounded ? "bound" : "draw")}
             </Link>
           )}
-          {archivedCount > 0 && (
-            <p className="text-center">
-              <Link
-                href="/parcelles/archives"
-                className="inline-flex min-h-9 items-center text-sm font-semibold text-muted underline-offset-4 hover:text-ink hover:underline"
-              >
+          <p className="flex flex-wrap justify-center gap-x-5">
+            {isManager && !isUnbounded && (
+              <Link href="/domaine" className={linkStyle}>
+                {t(farm.outline ? "changeBounds" : "bound")}
+              </Link>
+            )}
+            {archivedCount > 0 && (
+              <Link href="/parcelles/archives" className={linkStyle}>
                 {t("archivedLink", { count: archivedCount })}
               </Link>
-            </p>
-          )}
+            )}
+          </p>
         </div>
       )}
     </div>

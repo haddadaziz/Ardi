@@ -79,13 +79,17 @@ model RefreshToken {
 }
 
 model Farm {
-  id          String   @id @default(uuid()) @db.Uuid
-  ownerId     String   @unique @map("owner_id") @db.Uuid
-  name        String
-  region      String
-  description String?
-  type        FarmType
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  id             String   @id @default(uuid()) @db.Uuid
+  ownerId        String   @unique @map("owner_id") @db.Uuid
+  name           String
+  region         String
+  description    String?
+  type           FarmType
+  /// GeoJSON geometry of type Polygon. Empty until the manager draws it.
+  outlineGeoJson Json?    @map("outline_geojson")
+  /// SQL: > 0, and present with the outline only.
+  areaHectares   Float?   @map("area_hectares")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   owner       User         @relation("FarmOwner", fields: [ownerId], references: [id], onDelete: Restrict)
   members     User[]       @relation("FarmMembers")

@@ -1,4 +1,4 @@
-import type { Position } from "./api";
+import type { Polygon, Position } from "./api";
 
 export const MAX_CORNERS = 200;
 const MIN_HECTARES = 0.001;
@@ -104,7 +104,7 @@ export const centerOfBounds = ([
 ]: Bounds): Position => [(west + east) / 2, (south + north) / 2];
 
 /** The corners of a stored outline, without the first one repeated at the end. */
-export const cornersOf = (polygon: { coordinates: [Position[]] }) =>
+export const cornersOf = (polygon: Polygon) =>
   polygon.coordinates[0].slice(0, -1);
 
 /** Corners in metres around a point: x to the east, y to the north. */
@@ -148,7 +148,7 @@ export function labelPointOf(corners: Position[]): Position {
   return best?.point ?? corners[0];
 }
 
-/** Distance to the nearest side for a point inside the outline, 0 outside. */
+/** Distance to the nearest side: positive inside the outline, negative outside. */
 export function depthInside([x, y]: Position, corners: Position[]): number {
   let isInside = false;
   let nearest = Infinity;
@@ -167,5 +167,16 @@ export function depthInside([x, y]: Position, corners: Position[]): number {
       Math.hypot(x - x1 - along * dx, y - y1 - along * dy),
     );
   });
-  return isInside ? nearest : 0;
+  return isInside ? nearest : -nearest;
+}
+
+/** Metres left to a hand that follows the edge of the farm. */
+const EDGE_TOLERANCE = 15;
+
+export function isBeyond(corners: Position[], outline: Position[]): boolean {
+  const origin = outline[0];
+  const limits = toMetres(outline, origin);
+  return toMetres(corners, origin).some(
+    (corner) => depthInside(corner, limits) < -EDGE_TOLERANCE,
+  );
 }

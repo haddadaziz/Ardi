@@ -20,6 +20,7 @@ import type { Bounds } from "@/lib/geometry";
 import { reduceDraft } from "./draft";
 import type { FarmMapHandle } from "./farm-map";
 import { MapContext } from "./map-context";
+import { useMyPosition } from "./use-my-position";
 
 /** Loaded apart: the other pages do without the code of the map. */
 const FarmMap = dynamic(() => import("./farm-map"), { ssr: false });
@@ -47,6 +48,7 @@ export function MapShell({
   const { id: selectedId = null } = useParams<{ id?: string }>();
   const [draft, changeDraft] = useReducer(reduceDraft, null);
   const [pointedId, point] = useState<string | null>(null);
+  const { here, startLocating, stopLocating } = useMyPosition();
   const map = useRef<FarmMapHandle>(null);
   const panel = useRef<HTMLElement>(null);
 
@@ -65,9 +67,24 @@ export function MapShell({
       pointedId,
       point,
       goTo,
+      here,
+      startLocating,
+      stopLocating,
       esriKey,
     }),
-    [user, farm, parcels, crops, draft, pointedId, goTo, esriKey],
+    [
+      user,
+      farm,
+      parcels,
+      crops,
+      draft,
+      pointedId,
+      goTo,
+      here,
+      startLocating,
+      stopLocating,
+      esriKey,
+    ],
   );
   // An archived parcel only comes back on the map while its page is open.
   const shown = useMemo(
@@ -87,6 +104,8 @@ export function MapShell({
             panel={panel}
             esriKey={esriKey}
             home={home}
+            outline={farm.outline}
+            here={here}
             parcels={shown}
             selectedId={selectedId}
             draft={draft}

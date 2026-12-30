@@ -78,7 +78,7 @@ export function MapControls(props: MapControlsProps) {
           </summary>
           <p dir="ltr" className="mt-1 max-w-64 text-pretty">
             {props.hasImagery &&
-              "Esri, Vantor, Earthstar Geographics, and the GIS User Community. "}
+              "Esri, Vantor, Earthstar Geographics, TomTom, Garmin, FAO, NOAA, USGS, © OpenStreetMap contributors, and the GIS User Community. "}
             Terrain Tiles: Mapzen, SRTM and GMTED2010 courtesy of the U.S.
             Geological Survey, ETOPO1 courtesy of NOAA. MapLibre.
           </p>
