@@ -9,5 +9,5 @@ Les diagrammes UML complets au format **draw.io** sont disponibles dans :
 
 Il contient 3 onglets importables directement sur [app.diagrams.net](https://app.diagrams.net) :
 1. **Diagramme de Classes UML** (`User`, `Farm`, `Invitation`, `Parcel`, `CropRotation`, `SoilAnalysis`, `Task`, `WeatherAlert`, `InputItem`, `StockMovement`, `HarvestLot`)
-2. **Diagramme de Cas d'Utilisation** (`Gérant`, `Technicien`, `Administrateur Plateforme`, `Acheteur / Public QR Code`)
+2. **Diagramme de Cas d'Utilisation** (`Gérant`, `Technicien`, `Membre de l'exploitation`, `Administrateur Plateforme`, `Visiteur / Acheteur`, `API Open-Meteo`)
 3. **Diagramme de Séquence** (Validation d'une tâche, décrémentation atomique du stock via `prisma.$transaction` et contrôle DAR)
