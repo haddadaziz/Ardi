@@ -463,6 +463,39 @@ export type HarvestLot = {
   brokenDar: Dar | null;
 };
 
+/** Dirhams, unless the name tells another unit. */
+export type ProfitTotals = {
+  revenue: number;
+  /** The part of the revenue that comes from estimated prices. */
+  estimatedRevenue: number;
+  inputCost: number;
+  laborCost: number;
+  /** The revenue, less the two costs. */
+  margin: number;
+  harvestedKg: number;
+  /** Empty until something is harvested. */
+  costPerKg: number | null;
+  waterM3: number;
+  /** Lots without any price, which the revenue misses. */
+  unpricedLots: number;
+};
+
+/** Read by the manager only. */
+export type Profitability = {
+  /** Such as "2026-2027". */
+  season: string;
+  /** Those to look at, the latest first. */
+  seasons: string[];
+  /** Its cost per kilo leaves out the crops not harvested yet. */
+  total: ProfitTotals;
+  /** The best margin first, like the crops. */
+  parcels: (ProfitTotals & { parcelId: string; cropCodes: string[] })[];
+  /** Without a code: the works done on a bare parcel. */
+  crops: (ProfitTotals & { cropCode: string | null; parcelIds: string[] })[];
+  /** What no margin counts. */
+  otherCosts: { livestock: number; losses: number; unassigned: number };
+};
+
 /** What anyone sees by scanning the QR code of a lot. */
 export type PublicLot = Pick<
   HarvestLot,
