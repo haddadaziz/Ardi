@@ -76,12 +76,12 @@ describe('Harvests', () => {
   }
 
   /** A farm with a technician, a parcel of tomatoes and a fungicide in stock. */
-  async function createFarm() {
+  async function createFarm(type = 'INDIVIDUAL') {
     const manager = await register('MANAGER');
     await call('post', 'farms', manager, {
       name: 'Domaine Idrissi',
       region: 'MARRAKECH_SAFI',
-      type: 'INDIVIDUAL',
+      type,
     }).expect(201);
     const technician = await register('TECHNICIAN');
     const invitation = await call('post', 'invitations', manager, {
@@ -364,6 +364,105 @@ describe('Harvests', () => {
         farm.manager,
       );
       expect(body.brokenDar).toMatchObject({ taskId });
+    });
+  });
+
+  describe('public page', () => {
+    const scan = (code: string) =>
+      request(app.getHttpServer()).get(`/api/public/lots/${code}`);
+
+    const work = async (type: string, completedOn: string) => {
+      const { body } = await call('post', 'tasks', farm.manager, {
+        title: 'Avec Youssef',
+        type,
+        parcelId: farm.parcelId,
+        assignedToId: farm.technician.user.id,
+        scheduledDate: completedOn,
+        inputs: [],
+      }).expect(201);
+      const path = `tasks/${body.id}/complete`;
+      await call('post', path, farm.manager, {
+        completedOn,
+        inputs: [],
+      }).expect(200);
+    };
+
+    it('tells the history of the lot, and nothing else', async () => {
+      await work('IRRIGATION', dayIn(-40));
+      await work('IRRIGATION', dayIn(-20));
+      await work('OTHER', dayIn(-15));
+      await treat(dayIn(-10), 7);
+      const { body: lot } = await declare({
+        harvestDate: dayIn(-1),
+        estimatedPricePerKg: 3.2,
+        actualPricePerKg: 4,
+      }).expect(201);
+      // After the harvest: it is not about this lot.
+      await work('IRRIGATION', dayIn(0));
+      const { body } = await scan(lot.lotCode.toLowerCase()).expect(200);
+      // Exact, so that a private field added later makes this test fail.
+      expect(body).toEqual({
+        lotCode: lot.lotCode,
+        cropCode: 'TOMATO',
+        harvestDate: dayIn(-1),
+        qualityGrade: 'A',
+        region: 'MARRAKECH_SAFI',
+        cooperative: null,
+        isDarRespected: true,
+        treatment: { treatedOn: dayIn(-10), endDate: dayIn(-3) },
+        steps: [
+          { type: 'SOWING', count: 1, from: dayIn(-120), to: dayIn(-120) },
+          { type: 'IRRIGATION', count: 2, from: dayIn(-40), to: dayIn(-20) },
+          {
+            type: 'PHYTO_TREATMENT',
+            count: 1,
+            from: dayIn(-10),
+            to: dayIn(-10),
+          },
+        ],
+      });
+    });
+
+    it('gives the name of a cooperative only', async () => {
+      farm = await createFarm('COOPERATIVE');
+      const { body: lot } = await declare().expect(201);
+      const { body } = await scan(lot.lotCode).expect(200);
+      expect(body).toMatchObject({
+        cooperative: 'Domaine Idrissi',
+        treatment: null,
+      });
+    });
+
+    it('says when the interval was not respected', async () => {
+      const { body: lot } = await declare().expect(201);
+      await treat(dayIn(-2), 7);
+      const { body } = await scan(lot.lotCode).expect(200);
+      expect(body).toMatchObject({
+        isDarRespected: false,
+        treatment: { treatedOn: dayIn(-2), endDate: dayIn(5) },
+      });
+    });
+
+    it('does not show the planting of an orchard, nor its older years', async () => {
+      await call('patch', `parcels/${farm.parcelId}`, farm.manager, {
+        crop: { code: 'OLIVE', sowingDate: dayIn(-2000) },
+      }).expect(200);
+      await work('IRRIGATION', dayIn(-400));
+      await work('WEEDING', dayIn(-30));
+      const { body: lot } = await declare().expect(201);
+      const { body } = await scan(lot.lotCode).expect(200);
+      expect(body.steps).toEqual([
+        { type: 'WEEDING', count: 1, from: dayIn(-30), to: dayIn(-30) },
+      ]);
+    });
+
+    it('answers 404 to a code that does not exist, or no longer', async () => {
+      const { body: lot } = await declare().expect(201);
+      await call('delete', `harvests/${lot.id}`, farm.manager).expect(204);
+      for (const code of [lot.lotCode, 'ARDI-2222-2222', '%00', lot.id]) {
+        const { body } = await scan(code).expect(404);
+        expect(body.code).toBe('LOT_NOT_FOUND');
+      }
     });
   });
 });

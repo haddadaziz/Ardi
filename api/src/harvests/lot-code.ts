@@ -14,3 +14,9 @@ const drawGroup = () =>
  * guess the others. The database refuses the same code twice.
  */
 export const drawLotCode = (): string => `ARDI-${drawGroup()}-${drawGroup()}`;
+
+/** What someone typed or scanned, or null when no lot can have this code. */
+export function readLotCode(text: string): string | null {
+  const code = text.trim().toUpperCase();
+  return /^[A-Z0-9]+(-[A-Z0-9]+)*$/.test(code) ? code : null;
+}

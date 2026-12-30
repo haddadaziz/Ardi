@@ -197,11 +197,12 @@
     "HERD_HAS_TASKS": "Des interventions portent sur ce troupeau. Il ne peut pas être supprimé.",
     "ISSUE_NOT_FOUND": "Ce signalement n'existe plus.",
     "HARVEST_NOT_FOUND": "Ce lot n'existe plus.",
-    "NO_CROP_ON_DAY": "Aucune culture n'occupait la parcelle à cette date."
+    "NO_CROP_ON_DAY": "Aucune culture n'occupait la parcelle à cette date.",
+    "DOWNLOAD_FAILED": "L'image n'a pas pu être créée. Réessayez, ou imprimez l'étiquette."
   },
   "Error": {
     "title": "Le service ne répond pas",
-    "subtitle": "Votre session est conservée. Réessayez dans un instant.",
+    "subtitle": "Rien n'est perdu. Réessayez dans un instant.",
     "retry": "Réessayer"
   },
   "Nav": {
@@ -1179,11 +1180,12 @@
     "edit": "Modifier",
     "remove": "Supprimer",
     "removeQuestion": "Supprimer ce lot ?",
-    "removeHint": "Pour une erreur de saisie seulement. Son code ne servira plus.",
+    "removeHint": "Pour une erreur de saisie seulement. Son code et son QR code ne serviront plus.",
     "notice": "Récolte interdite avant le {day}",
     "noticeReason": "« {title} », fait le {treatedOn}, impose un délai avant récolte de {count, plural, one {# jour} other {# jours}}.",
     "missing": "Lot introuvable",
-    "missingHint": "Il n'existe plus, ou il appartient à une autre exploitation."
+    "missingHint": "Il n'existe plus, ou il appartient à une autre exploitation.",
+    "qr": "QR code et fiche publique"
   },
   "HarvestForm": {
     "title": "Déclarer une récolte",
@@ -1282,5 +1284,66 @@
     "updated": "Lu à {time}.",
     "source": "Prévisions : <link>Open-Meteo.com</link>, licence CC BY 4.0. Les conseils sont des repères, à adapter à votre terrain.",
     "cropStage": "Culture {stage}"
+  },
+  "LotQr": {
+    "title": "QR code du lot",
+    "back": "Retour au lot",
+    "image": "QR code du lot {code}",
+    "open": "Voir la fiche publique",
+    "copy": "Copier le lien",
+    "download": "Télécharger l'image",
+    "print": "Imprimer",
+    "labels": "{count, plural, one {# étiquette} other {# étiquettes}}",
+    "harvested": "Récolté le {day}",
+    "brokenDar": "La fiche publique dira que le délai avant récolte n'a pas été respecté.",
+    "local": "Ce QR code ne s'ouvre que sur cet ordinateur : réglez l'adresse du site (SITE_URL) avant d'imprimer."
+  },
+  "PublicLot": {
+    "title": "Traçabilité d'un lot",
+    "country": "Maroc",
+    "harvested": "Récolté le",
+    "quality": "Qualité",
+    "code": "Numéro de lot",
+    "respected": "DAR respecté",
+    "notRespected": "DAR non respecté",
+    "noTreatment": "Aucun traitement phytosanitaire enregistré.",
+    "treated": "Traitement le {treatedOn}, récolte permise dès le {endDate}.",
+    "tooEarly": "Traitement le {treatedOn}, récolte permise seulement dès le {endDate}.",
+    "explain": "Le délai avant récolte (DAR) est le temps à attendre après un traitement avant de récolter.",
+    "history": "Son histoire",
+    "period": "Du {from} au {to}",
+    "harvest": "Récolte",
+    "steps": {
+      "SOWING": "Semis ou plantation",
+      "FERTILIZATION": "{count, plural, one {Fertilisation} other {# fertilisations}}",
+      "IRRIGATION": "{count, plural, one {Irrigation} other {# irrigations}}",
+      "WEEDING": "{count, plural, one {Désherbage} other {# désherbages}}",
+      "PHYTO_TREATMENT": "{count, plural, one {Traitement phytosanitaire} other {# traitements phytosanitaires}}"
+    },
+    "source": "Informations enregistrées dans Ardi par l'exploitation.",
+    "missing": "Lot introuvable",
+    "missingHint": "Vérifiez le code écrit sous le QR code. Ce lot a peut-être été supprimé par l'exploitation."
+  },
+  "Products": {
+    "SOFT_WHEAT": "Blé tendre",
+    "DURUM_WHEAT": "Blé dur",
+    "BARLEY": "Orge",
+    "CORN": "Maïs",
+    "ALFALFA": "Luzerne",
+    "FABA_BEAN": "Fèves",
+    "CHICKPEA": "Pois chiches",
+    "LENTIL": "Lentilles",
+    "TOMATO": "Tomates",
+    "PEPPER": "Poivrons",
+    "POTATO": "Pommes de terre",
+    "ONION": "Oignons",
+    "MELON": "Melons",
+    "SUGAR_BEET": "Betteraves à sucre",
+    "STRAWBERRY": "Fraises",
+    "OLIVE": "Olives",
+    "CITRUS": "Agrumes",
+    "ALMOND": "Amandes",
+    "GRAPEVINE": "Raisin",
+    "DATE_PALM": "Dattes"
   }
 }

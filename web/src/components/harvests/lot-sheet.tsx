@@ -10,6 +10,7 @@ import { useCropName } from "@/components/parcels/use-crop-name";
 import { RotationHeader } from "@/components/rotation/rotation-header";
 import { useAmounts } from "@/components/stock/use-amounts";
 import { useShowPlace } from "@/components/tasks/task-sheet";
+import { buttonStyle } from "@/components/ui/button";
 import type { HarvestLot } from "@/lib/api";
 import { BrokenDarNotice, MissingLot } from "./parts";
 
@@ -86,6 +87,9 @@ function Sheet({ lot }: { lot: HarvestLot }) {
           </span>
         </p>
       )}
+      <Link href={`/recoltes/${id}/qr`} className={buttonStyle("primary")}>
+        {t("qr")}
+      </Link>
       {user.role === "MANAGER" && !isArchived && (
         <Remove
           isSmall

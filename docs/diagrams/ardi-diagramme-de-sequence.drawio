@@ -238,7 +238,7 @@
         <mxCell id="msg4-14" value="10. 409 Conflict (date de fin du DAR)" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#dc2626;fontColor=#dc2626;endArrow=open;dashed=1;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry"><mxPoint x="950" y="791" as="sourcePoint" /><mxPoint x="400" y="791" as="targetPoint" /></mxGeometry>
         </mxCell>
-        <mxCell id="msg4-15" value="11. Créer HarvestLot (lotCode unique, qrCodeUrl)" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#15803d;fontColor=#15803d;endArrow=block;endFill=1;" edge="1" parent="1">
+        <mxCell id="msg4-15" value="11. Créer HarvestLot (lotCode unique)" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#15803d;fontColor=#15803d;endArrow=block;endFill=1;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry"><mxPoint x="950" y="869" as="sourcePoint" /><mxPoint x="1340" y="869" as="targetPoint" /></mxGeometry>
         </mxCell>
         <mxCell id="msg4-16" value="12. Lot créé" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#15803d;fontColor=#15803d;endArrow=open;dashed=1;" edge="1" parent="1">

@@ -100,7 +100,7 @@
         <mxCell id="cls-harvest" value="HarvestLot (Lot &amp; QR Code)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=28;collapsible=0;fillColor=#fce7f3;strokeColor=#db2777;fontColor=#831843;fontSize=13;" vertex="1" parent="1">
           <mxGeometry x="800" y="1076" width="260" height="234" as="geometry" />
         </mxCell>
-        <mxCell id="cls-harvest-attrs" value="+ id: UUID&#xa;+ farmId: UUID&#xa;+ parcelId: UUID&#xa;+ cropRotationId: UUID&#xa;+ lotCode: string {unique}&#xa;+ harvestDate: DateTime&#xa;+ quantityKg: Decimal&#xa;+ qualityGrade: QualityGrade&#xa;+ estimatedPricePerKg?: Decimal&#xa;+ actualPricePerKg?: Decimal&#xa;+ qrCodeUrl?: string" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-harvest">
+        <mxCell id="cls-harvest-attrs" value="+ id: UUID&#xa;+ farmId: UUID&#xa;+ parcelId: UUID&#xa;+ cropRotationId: UUID&#xa;+ lotCode: string {unique}&#xa;+ harvestDate: DateTime&#xa;+ quantityKg: Decimal&#xa;+ qualityGrade: QualityGrade&#xa;+ estimatedPricePerKg?: Decimal&#xa;+ actualPricePerKg?: Decimal" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-harvest">
           <mxGeometry x="1" y="28" width="258" height="161" as="geometry" />
         </mxCell>
         <mxCell id="cls-harvest-sep" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#db2777;" vertex="1" parent="cls-harvest">

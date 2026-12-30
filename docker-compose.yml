@@ -77,8 +77,10 @@ services:
       API_URL: http://api:3001
       # Images satellite de la carte, voir le README
       ESRI_API_KEY: ${ESRI_API_KEY:-}
+      # Adresse écrite dans les QR codes, voir le README
+      SITE_URL: ${SITE_URL:-http://localhost:${WEB_PORT:-3000}}
     ports:
-      - '127.0.0.1:${WEB_PORT:-3000}:3000'
+      - '${WEB_HOST:-127.0.0.1}:${WEB_PORT:-3000}:3000'
 
 volumes:
   db-data:

@@ -103,7 +103,6 @@ describe('Database schema', () => {
       quantityKg: 1000,
       qualityGrade: 'A' as const,
       estimatedPricePerKg: 3,
-      qrCodeUrl: `http://localhost/lots/${n}`,
     };
     return { owner, farm, parcel, crop, season, item, task, lot };
   }
