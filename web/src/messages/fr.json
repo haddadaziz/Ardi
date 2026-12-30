@@ -30,10 +30,6 @@
       "MANAGER": "Gérant",
       "TECHNICIAN": "Technicien"
     },
-    "roleHints": {
-      "MANAGER": "Je pilote une exploitation.",
-      "TECHNICIAN": "J'interviens sur les parcelles."
-    },
     "login": {
       "title": "Connexion",
       "subtitle": "Retrouvez vos parcelles et vos interventions.",
@@ -44,19 +40,19 @@
     },
     "register": {
       "title": "Créer un compte",
-      "subtitle": "Quelques secondes suffisent pour commencer.",
+      "subtitle": "Prêt en quelques secondes.",
       "submit": "Créer mon compte",
       "pending": "Création du compte…",
       "question": "Déjà un compte ?",
       "otherPage": "Se connecter"
     },
     "errors": {
-      "fullName": "Entrez votre nom complet.",
-      "email": "Entrez une adresse e-mail valide, comme nom@exemple.com.",
-      "password": "Choisissez un mot de passe d'au moins {count} caractères.",
-      "passwordEmpty": "Entrez votre mot de passe.",
+      "emailTaken": "E-mail déjà utilisé",
+      "fullName": "Nom requis",
+      "email": "Adresse e-mail invalide",
+      "password": "{count} caractères minimum",
+      "passwordEmpty": "Mot de passe requis",
       "INVALID_CREDENTIALS": "E-mail ou mot de passe incorrect.",
-      "EMAIL_TAKEN": "Un compte utilise déjà cet e-mail. Connectez-vous, ou choisissez une autre adresse.",
       "TOO_MANY_REQUESTS": "Trop d'essais pour cet e-mail. Réessayez dans une minute.",
       "API_UNREACHABLE": "Le service ne répond pas. Réessayez dans un instant.",
       "UNKNOWN": "Une erreur est survenue. Réessayez dans un instant."

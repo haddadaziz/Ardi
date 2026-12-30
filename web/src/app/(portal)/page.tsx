@@ -15,7 +15,7 @@ export default async function HomePage() {
   ];
 
   return (
-    <div className="animate-rise">
+    <div className="animate-rise lg:my-auto">
       <PageHeading
         title={t("greeting", { name: fullName.split(" ")[0] })}
         subtitle={t("subtitle")}

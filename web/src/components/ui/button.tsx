@@ -22,7 +22,7 @@ export function Button({
       {...props}
       aria-disabled={pending}
       onClick={pending ? (event) => event.preventDefault() : props.onClick}
-      className={`flex min-h-13 w-full cursor-pointer items-center justify-center gap-3 rounded-2xl px-5 font-bold transition duration-200 active:scale-[0.98] aria-disabled:cursor-progress ${variants[variant]} ${className}`}
+      className={`flex min-h-control w-full cursor-pointer items-center justify-center gap-3 rounded-2xl px-5 font-bold transition duration-200 active:scale-[0.98] aria-disabled:cursor-progress ${variants[variant]} ${className}`}
     >
       {pending && (
         <span

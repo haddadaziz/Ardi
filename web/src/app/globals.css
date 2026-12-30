@@ -17,6 +17,10 @@
   --color-muted: #aab5ab;
   --color-alert: #ffb38a;
 
+  /* Controls follow the height of the window, so that a form fits without scrolling. */
+  --spacing-control: clamp(2.625rem, 6.2dvh, 3.25rem);
+  --spacing-gap: clamp(0.625rem, 2.1dvh, 1.25rem);
+
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --animate-reveal: reveal 0.3s var(--ease-out-soft) backwards;
   --animate-rise: rise 0.7s var(--ease-out-soft)
@@ -93,12 +97,12 @@
   }
 
   .portal-sky {
-    height: 36dvh;
+    height: 34dvh;
     transition: height 0.8s var(--ease-out-soft);
   }
 
   .portal[data-page="inscription"] .portal-sky {
-    height: 22dvh;
+    height: 20dvh;
   }
 
   .parcel-trace {

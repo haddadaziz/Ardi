@@ -7,25 +7,22 @@ export function RoleField() {
   const t = useTranslations("Auth");
 
   return (
-    <fieldset>
-      <legend className="mb-2 font-semibold">{t("role")}</legend>
+    <fieldset className="relative">
+      <legend className="mb-1 font-semibold">{t("role")}</legend>
       <div className="grid grid-cols-2 gap-3">
         {roles.map((role) => (
           <label
             key={role}
-            className="relative flex cursor-pointer flex-col rounded-2xl border border-field bg-surface p-4 transition duration-200 hover:border-muted active:scale-[0.98] has-checked:border-lime has-checked:bg-lime/10 has-focus-visible:ring-3 has-focus-visible:ring-lime/20"
+            className="flex h-control cursor-pointer items-center justify-center rounded-2xl border border-field bg-surface font-semibold text-muted transition duration-200 hover:border-muted active:scale-[0.98] has-checked:border-lime has-checked:bg-lime/10 has-checked:text-ink has-focus-visible:ring-3 has-focus-visible:ring-lime/20"
           >
             <input
               type="radio"
               name="role"
               value={role}
               defaultChecked={role === "MANAGER"}
-              className="peer sr-only"
+              className="sr-only"
             />
-            <span className="font-semibold">{t(`roles.${role}`)}</span>
-            <span className="mt-0.5 text-sm text-muted">
-              {t(`roleHints.${role}`)}
-            </span>
+            {t(`roles.${role}`)}
           </label>
         ))}
       </div>

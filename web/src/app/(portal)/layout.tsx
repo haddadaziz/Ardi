@@ -23,9 +23,9 @@ export default function PortalLayout({ children }: LayoutProps<"/">) {
         </p>
       </div>
 
-      <section className="-mt-6 flex grow flex-col justify-center rounded-t-3xl border border-line bg-ground px-6 pt-7 pb-10 max-lg:justify-start max-lg:border-x-0 max-lg:border-b-0 sm:px-8 lg:mt-0 lg:w-107 lg:shrink-0 lg:grow-0 lg:rounded-3xl lg:py-8">
-        <div className="mx-auto w-full max-w-md">
-          <Logo className="mb-10 h-12 max-lg:hidden" />
+      <section className="-mt-6 flex grow flex-col rounded-t-3xl border border-line bg-ground px-6 py-6 max-lg:border-x-0 max-lg:border-b-0 sm:px-8 lg:mt-0 lg:w-107 lg:shrink-0 lg:grow-0 lg:rounded-3xl lg:py-[clamp(1.25rem,3.5dvh,2rem)]">
+        <div className="mx-auto flex w-full max-w-md grow flex-col">
+          <Logo className="mb-gap h-11 max-lg:hidden" />
           {children}
         </div>
       </section>

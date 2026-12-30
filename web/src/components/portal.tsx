@@ -15,7 +15,7 @@ export function Portal({ children }: { children: ReactNode }) {
   return (
     <main
       data-page={page}
-      className="portal relative isolate flex min-h-dvh flex-col lg:flex-row lg:items-stretch lg:justify-between lg:p-5"
+      className="portal relative isolate flex min-h-dvh flex-col lg:flex-row lg:items-stretch lg:justify-between lg:p-[clamp(0.75rem,2.2dvh,1.25rem)]"
     >
       {children}
     </main>

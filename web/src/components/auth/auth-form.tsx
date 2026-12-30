@@ -1,7 +1,6 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import {
   type FormEvent,
   startTransition,
@@ -10,7 +9,12 @@ import {
   useRef,
   useState,
 } from "react";
-import { type FormState, login, register } from "@/app/actions";
+import {
+  type FieldErrors,
+  type FormState,
+  login,
+  register,
+} from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { PasswordField } from "./password-field";
@@ -19,28 +23,24 @@ import { RoleField } from "./role-field";
 const MIN_PASSWORD_LENGTH = 8;
 const knownErrors = [
   "INVALID_CREDENTIALS",
-  "EMAIL_TAKEN",
   "TOO_MANY_REQUESTS",
   "API_UNREACHABLE",
 ] as const;
 
-const modes = {
-  login: { action: login, otherPage: "/inscription" },
-  register: { action: register, otherPage: "/connexion" },
-};
+const actions = { login, register };
 
-export function AuthForm({ mode }: { mode: keyof typeof modes }) {
+export function AuthForm({ mode }: { mode: keyof typeof actions }) {
   const t = useTranslations("Auth");
-  const { action, otherPage } = modes[mode];
   const isRegister = mode === "register";
-  const [state, submit, isPending] = useActionState<FormState, FormData>(action, {
-    invalidFields: [],
-  });
-  const { invalidFields, check, clearCorrected, checkAll } = useInvalidFields(state);
+  const [state, submit, isPending] = useActionState<FormState, FormData>(
+    actions[mode],
+    { fieldErrors: {} },
+  );
+  const { fieldErrors, check, clearCorrected, checkAll } = useFieldErrors(state);
   const form = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    if (state.invalidFields.length > 0) focusFirstInvalid(form.current);
+    if (Object.keys(state.fieldErrors).length > 0) focusFirstInvalid(form.current);
   }, [state]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -53,7 +53,8 @@ export function AuthForm({ mode }: { mode: keyof typeof modes }) {
   }
 
   const errorOf = (field: "fullName" | "email" | "password") => {
-    if (!invalidFields.includes(field)) return undefined;
+    if (!fieldErrors[field]) return undefined;
+    if (fieldErrors[field] === "taken") return t("errors.emailTaken");
     return field === "password" && !isRegister
       ? t("errors.passwordEmpty")
       : t(`errors.${field}`, { count: MIN_PASSWORD_LENGTH });
@@ -65,12 +66,9 @@ export function AuthForm({ mode }: { mode: keyof typeof modes }) {
       action={submit}
       onSubmit={handleSubmit}
       onInput={(event) => clearCorrected(event.target)}
-      onBlur={(event) => {
-        // Not when the submit button is pressed: a new message would move it away.
-        if (event.relatedTarget instanceof HTMLInputElement) check(event.target);
-      }}
+      onBlur={(event) => check(event.target)}
       noValidate
-      className="mt-6 space-y-5"
+      className="mt-gap space-y-gap"
     >
       {isRegister && (
         <>
@@ -103,7 +101,7 @@ export function AuthForm({ mode }: { mode: keyof typeof modes }) {
         error={errorOf("password")}
       />
 
-      <div role="alert">
+      <div role="alert" className="empty:hidden">
         {state.errorCode && !isPending && (
           <p className="animate-reveal rounded-2xl border border-alert/40 bg-alert/10 px-4 py-3 text-alert">
             {t(
@@ -116,27 +114,17 @@ export function AuthForm({ mode }: { mode: keyof typeof modes }) {
       <Button type="submit" pending={isPending}>
         {t(isPending ? `${mode}.pending` : `${mode}.submit`)}
       </Button>
-
-      <p className="text-muted">
-        {t(`${mode}.question`)}{" "}
-        <Link
-          href={otherPage}
-          className="font-semibold whitespace-nowrap text-lime underline-offset-4 hover:underline"
-        >
-          {t(`${mode}.otherPage`)}
-        </Link>
-      </p>
     </form>
   );
 }
 
 /** Checked by the browser when leaving a field and on submit, then by the API. */
-function useInvalidFields(state: FormState) {
-  const [invalidFields, setInvalidFields] = useState<string[]>([]);
+function useFieldErrors(state: FormState) {
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [checkedState, setCheckedState] = useState(state);
   if (state !== checkedState) {
     setCheckedState(state);
-    setInvalidFields(state.invalidFields);
+    setFieldErrors(state.fieldErrors);
   }
 
   function check(target: EventTarget) {
@@ -144,25 +132,31 @@ function useInvalidFields(state: FormState) {
     if (!(target instanceof HTMLInputElement) || !target.value) return;
     if (target.validity.valid) return;
     const { name } = target;
-    setInvalidFields((fields) => [...new Set([...fields, name])]);
+    setFieldErrors((errors) => ({ ...errors, [name]: "invalid" }));
   }
 
   function clearCorrected(target: EventTarget) {
     if (!(target instanceof HTMLInputElement) || !target.validity.valid) return;
     const { name } = target;
-    setInvalidFields((fields) => fields.filter((field) => field !== name));
+    setFieldErrors((errors) => {
+      const others = { ...errors };
+      delete others[name];
+      return others;
+    });
   }
 
   function checkAll(form: HTMLFormElement): boolean {
     const invalid = [
       ...form.querySelectorAll<HTMLInputElement>("input:invalid"),
     ];
-    setInvalidFields(invalid.map(({ name }) => name));
+    setFieldErrors(
+      Object.fromEntries(invalid.map(({ name }) => [name, "invalid"])),
+    );
     invalid[0]?.focus();
     return invalid.length === 0;
   }
 
-  return { invalidFields, check, clearCorrected, checkAll };
+  return { fieldErrors, check, clearCorrected, checkAll };
 }
 
 function focusFirstInvalid(form: HTMLFormElement | null) {

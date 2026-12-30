@@ -8,7 +8,7 @@ export default function PortalError({ retry }: { retry: () => void }) {
   const t = useTranslations("Error");
 
   return (
-    <div role="alert" className="animate-rise">
+    <div role="alert" className="animate-rise lg:my-auto">
       <PageHeading title={t("title")} subtitle={t("subtitle")} />
       <Button onClick={retry} className="mt-6">
         {t("retry")}
