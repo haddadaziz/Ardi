@@ -1,0 +1,682 @@
+import type { INestApplicationContext, Type } from '@nestjs/common';
+import { DiseasesService } from '../src/animal-health/diseases.service.js';
+import type { LotWithCrop } from '../src/harvests/harvest.dto.js';
+import { HarvestsService } from '../src/harvests/harvests.service.js';
+import { AnimalsService } from '../src/livestock/animals.service.js';
+import { BuildingsService } from '../src/livestock/buildings.service.js';
+import type { AddAnimalDto } from '../src/livestock/herd.dto.js';
+import { HerdsService } from '../src/livestock/herds.service.js';
+import { MovementsService } from '../src/livestock/movements.service.js';
+import { IssuesService } from '../src/parcels/issues.service.js';
+import { ParcelsService } from '../src/parcels/parcels.service.js';
+import { SeasonsService } from '../src/parcels/seasons.service.js';
+import { today, toDay } from '../src/parcels/season.js';
+import { SoilService } from '../src/parcels/soil.service.js';
+import type { CreateStockItemDto } from '../src/stock/stock.dto.js';
+import { StockService } from '../src/stock/stock.service.js';
+import type { RecordTaskDto, SaveTaskDto } from '../src/tasks/task.dto.js';
+import { TasksService } from '../src/tasks/tasks.service.js';
+import { type DemoTeam, prepareTeam } from './accounts.js';
+import * as places from './places.js';
+
+const NAME = 'Coopérative Al Amal (démonstration)';
+const DAY = 86_400_000;
+
+/** Everything is dated from today: the periods that run would otherwise be over. */
+const dayIn = (days: number) =>
+  toDay(new Date(Date.parse(today()) + days * DAY));
+const daysAgo = (days: number) => dayIn(-days);
+
+/**
+ * Fills the demonstration farm through the services of the API, so each rule applies as
+ * it does on the website: stock, costs, pre-harvest intervals, withdrawal periods.
+ *
+ * To complete it with a new feature: add a step here, and its tables to emptyFarm if
+ * they do not go away with a parcel, a herd or a task.
+ */
+export async function createDemoFarm(
+  app: INestApplicationContext,
+  password: string,
+): Promise<{ name: string; lotCode: string }> {
+  const team = await prepareTeam(app, password, {
+    name: NAME,
+    description:
+      'Exploitation inventée pour essayer Ardi : cultures, élevage, stocks et récoltes.',
+    outline: places.FARM,
+  });
+  const farm = open(app, team);
+  const parcels = await addParcels(farm);
+  const items = await addStock(farm);
+  const herds = await addLivestock(farm);
+  const lotCode = await workOnParcels(farm, parcels, items);
+  await careForHerds(farm, herds, items);
+  await planWorks(farm, parcels, herds, items);
+  return { name: NAME, lotCode };
+}
+
+type DemoFarm = ReturnType<typeof open>;
+
+/** The services, with the team that uses them. */
+function open(app: INestApplicationContext, team: DemoTeam) {
+  const get = <T>(service: Type<T>): T => app.get(service, { strict: false });
+  return {
+    ...team,
+    parcels: get(ParcelsService),
+    seasons: get(SeasonsService),
+    soil: get(SoilService),
+    issues: get(IssuesService),
+    stock: get(StockService),
+    tasks: get(TasksService),
+    harvests: get(HarvestsService),
+    buildings: get(BuildingsService),
+    herds: get(HerdsService),
+    animals: get(AnimalsService),
+    movements: get(MovementsService),
+    diseases: get(DiseasesService),
+  };
+}
+
+type Ids<T extends (...args: never[]) => Promise<unknown>> = Awaited<
+  ReturnType<T>
+>;
+
+/** Six parcels: monoculture, crops of one family, poor soil, and one where all is well. */
+async function addParcels({ farmId, parcels, seasons, soil }: DemoFarm) {
+  const wheat = await parcels.create(farmId, {
+    name: 'Bir Nord',
+    polygon: places.NORTH_WELL,
+    soilType: 'TIRS',
+    irrigationSystem: 'RAINFED',
+    crop: { code: 'SOFT_WHEAT', sowingDate: daysAgo(45) },
+  });
+  // Third year of wheat in a row: the monoculture alert.
+  for (const [sown, ended] of [
+    [410, 200],
+    [775, 565],
+  ]) {
+    await seasons.addPast(farmId, wheat.id, {
+      code: 'SOFT_WHEAT',
+      sowingDate: daysAgo(sown),
+      endDate: daysAgo(ended),
+    });
+  }
+
+  const tomato = await parcels.create(farmId, {
+    name: 'Jnan du puits',
+    polygon: places.GARDEN,
+    soilType: 'HAMRI',
+    irrigationSystem: 'DRIP',
+    crop: { code: 'TOMATO', sowingDate: daysAgo(125) },
+  });
+  await seasons.addPast(farmId, tomato.id, {
+    code: 'FABA_BEAN',
+    sowingDate: daysAgo(400),
+    endDate: daysAgo(250),
+  });
+
+  const potato = await parcels.create(farmId, {
+    name: 'Les Buttes',
+    polygon: places.HILLOCKS,
+    soilType: 'RMEL',
+    irrigationSystem: 'SPRINKLER',
+    crop: { code: 'POTATO', sowingDate: daysAgo(65) },
+  });
+  // Another crop, but of the same family.
+  await seasons.addPast(farmId, potato.id, {
+    code: 'PEPPER',
+    sowingDate: daysAgo(270),
+    endDate: daysAgo(120),
+  });
+
+  const bean = await parcels.create(farmId, {
+    name: 'Grande pièce',
+    polygon: places.GREAT_FIELD,
+    soilType: 'HAMRI',
+    irrigationSystem: 'RAINFED',
+    crop: { code: 'FABA_BEAN', sowingDate: daysAgo(55) },
+  });
+  await seasons.addPast(farmId, bean.id, {
+    code: 'BARLEY',
+    sowingDate: daysAgo(400),
+    endDate: daysAgo(210),
+  });
+
+  const alfalfa = await parcels.create(farmId, {
+    name: 'Prairie',
+    polygon: places.MEADOW,
+    soilType: 'DEHS',
+    irrigationSystem: 'GRAVITY',
+    crop: { code: 'ALFALFA', sowingDate: daysAgo(290) },
+  });
+  const olive = await parcels.create(farmId, {
+    name: 'Oliveraie',
+    polygon: places.OLIVE_GROVE,
+    soilType: 'BIAD',
+    irrigationSystem: 'DRIP',
+    crop: { code: 'OLIVE', sowingDate: '2009-02-15' },
+  });
+
+  const analyse = (
+    parcelId: string,
+    day: number,
+    [ph, nitrogenN, phosphorusP, potassiumK, organicMatter, salinityEC]: [
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+    ],
+  ) =>
+    soil.add(farmId, parcelId, {
+      analysisDate: daysAgo(day),
+      ph,
+      nitrogenN,
+      phosphorusP,
+      potassiumK,
+      organicMatter,
+      salinityEC,
+      salinityMethod: 'SATURATED_PASTE',
+    });
+  await analyse(wheat.id, 70, [7.4, 11, 14, 260, 1.6, 1.2]);
+  await analyse(tomato.id, 480, [7.6, 12, 12, 190, 1.1, 2.1]);
+  await analyse(tomato.id, 140, [7, 26, 24, 280, 1.8, 1.9]);
+  // Too salty for potatoes, and poor in organic matter.
+  await analyse(potato.id, 80, [7.1, 14, 16, 210, 0.9, 3.8]);
+  await analyse(bean.id, 75, [7.2, 6, 24, 270, 2.3, 1.1]);
+  await analyse(olive.id, 200, [8, 14, 19, 250, 1.5, 1.4]);
+
+  return {
+    wheat: wheat.id,
+    tomato: tomato.id,
+    potato: potato.id,
+    bean: bean.id,
+    alfalfa: alfalfa.id,
+    olive: olive.id,
+  };
+}
+
+/** What is there at the beginning. The works below use it, down to a few alerts. */
+async function addStock({ farmId, manager, stock }: DemoFarm) {
+  const add = async (
+    name: string,
+    category: CreateStockItemDto['category'],
+    unit: CreateStockItemDto['unit'],
+    quantity: number,
+    unitCost: number,
+    lowStockThreshold: number,
+  ) => {
+    const { item } = await stock.create(manager, farmId, {
+      name,
+      category,
+      unit,
+      lowStockThreshold,
+      entry: { quantity, unitCost, date: daysAgo(420) },
+    });
+    return item.id;
+  };
+  return {
+    wheatSeed: await add('Semence de blé tendre', 'SEED', 'KG', 400, 6.5, 0),
+    beanSeed: await add('Semence de fève', 'SEED', 'KG', 80, 14, 0),
+    potatoSeed: await add('Plants de pomme de terre', 'SEED', 'KG', 1200, 9, 0),
+    dap: await add('DAP 18-46', 'FERTILIZER', 'KG', 600, 7.8, 100),
+    urea: await add('Urée 46 %', 'FERTILIZER', 'KG', 300, 5.2, 100),
+    fungicide: await add('Fongicide mildiou', 'PHYTO', 'LITER', 12, 185, 2),
+    insecticide: await add('Insecticide', 'PHYTO', 'LITER', 5, 240, 1),
+    feed: await add('Aliment pondeuses', 'FEED', 'KG', 1500, 4.6, 500),
+    barley: await add('Orge en grain', 'FEED', 'KG', 900, 3.9, 200),
+    vaccine: await add('Vaccin Newcastle', 'VETERINARY', 'UNIT', 600, 0.9, 200),
+    antibiotic: await add(
+      'Antibiotique injectable',
+      'VETERINARY',
+      'UNIT',
+      10,
+      85,
+      3,
+    ),
+    powder: await add(
+      'Antibiotique en eau de boisson',
+      'VETERINARY',
+      'KG',
+      6,
+      320,
+      1,
+    ),
+    crates: await add('Caisses de récolte', 'OTHER', 'UNIT', 250, 18, 50),
+  };
+}
+
+/** Cows followed one by one, sheep above the capacity of their building, and hens. */
+async function addLivestock(farm: DemoFarm) {
+  const { farmId, manager, buildings, herds, animals, movements } = farm;
+  const cowshed = await buildings.create(farmId, {
+    name: 'Étable du puits',
+    type: 'COWSHED',
+    longitude: -7.953016,
+    latitude: 31.556985,
+    capacity: 12,
+  });
+  const sheepfold = await buildings.create(farmId, {
+    name: 'Bergerie',
+    type: 'SHEEPFOLD',
+    longitude: -7.953652,
+    latitude: 31.555221,
+    capacity: 40,
+  });
+  const henhouse = await buildings.create(farmId, {
+    name: 'Poulailler sud',
+    type: 'POULTRY_HOUSE',
+    longitude: -7.951955,
+    latitude: 31.554479,
+    capacity: 650,
+  });
+
+  const cows = await herds.create(farmId, {
+    name: 'Laitières',
+    species: 'CATTLE',
+    tracking: 'INDIVIDUAL',
+    breed: 'Holstein',
+    buildingId: cowshed.id,
+  });
+  const addCow = async (
+    tagNumber: string,
+    name: string,
+    age: number,
+    values: Partial<AddAnimalDto> = {},
+  ) => {
+    const { animals: all } = await animals.add(
+      farmId,
+      cows.herd.id,
+      manager.role,
+      {
+        tagNumber,
+        name,
+        breed: 'Holstein',
+        sex: 'FEMALE',
+        birthDate: daysAgo(age),
+        entryType: 'INITIAL',
+        entryDate: daysAgo(400),
+        ...values,
+      },
+    );
+    return all.find((animal) => animal.tagNumber === tagNumber)!.id;
+  };
+  const yasmine = await addCow('MA 0412', 'Yasmine', 2300);
+  const warda = await addCow('MA 0415', 'Warda', 2150);
+  await addCow('MA 0420', 'Nejma', 1900);
+  await addCow('MA 0502', 'Zina', 1500);
+  await addCow('MA 0507', 'Louiza', 1420);
+  await addCow('MA 0611', 'Rahma', 900);
+  const born = { entryType: 'BIRTH', entryDate: undefined } as const;
+  await addCow('MA 0703', 'Amira', 95, { ...born, motherId: warda });
+  const calf = await addCow('MA 0698', 'Atlas', 210, {
+    ...born,
+    sex: 'MALE',
+    motherId: yasmine,
+  });
+  await movements.record(farmId, cows.herd.id, manager.role, {
+    type: 'SALE',
+    date: daysAgo(18),
+    animalIds: [calf],
+    notes: 'Vendu au souk',
+  });
+
+  const sheep = await herds.create(farmId, {
+    name: 'Brebis Sardi',
+    species: 'SHEEP',
+    tracking: 'BATCH',
+    breed: 'Sardi',
+    origin: 'Souk de Settat',
+    buildingId: sheepfold.id,
+    entry: { type: 'PURCHASE', date: daysAgo(330), quantity: 34 },
+  });
+  const hens = await herds.create(farmId, {
+    name: 'Pondeuses',
+    species: 'POULTRY',
+    tracking: 'BATCH',
+    breed: 'Isa Brown',
+    origin: 'Couvoir de Marrakech',
+    buildingId: henhouse.id,
+    entry: { type: 'PURCHASE', date: daysAgo(150), quantity: 600 },
+  });
+  const count = (
+    herdId: string,
+    type: 'BIRTH' | 'SALE' | 'DEATH',
+    day: number,
+    quantity: number,
+    notes?: string,
+  ) =>
+    movements.record(farmId, herdId, manager.role, {
+      type,
+      date: daysAgo(day),
+      quantity,
+      notes,
+    });
+  await count(sheep.herd.id, 'BIRTH', 60, 17);
+  await count(sheep.herd.id, 'SALE', 10, 5, 'Agneaux vendus au souk');
+  await count(hens.herd.id, 'DEATH', 80, 4);
+  // More than 3 % in a week: the abnormal mortality.
+  await count(hens.herd.id, 'DEATH', 4, 9);
+  await count(hens.herd.id, 'DEATH', 2, 14, 'Toux et baisse de la ponte');
+
+  return {
+    cows: cows.herd.id,
+    sheep: sheep.herd.id,
+    hens: hens.herd.id,
+    warda,
+  };
+}
+
+/** The past works, in their order, then the lots. Gives the code of one to show. */
+async function workOnParcels(
+  farm: DemoFarm,
+  parcels: Ids<typeof addParcels>,
+  items: Ids<typeof addStock>,
+): Promise<string> {
+  const { farmId, manager, technician, issues, stock, harvests } = farm;
+  const done = recorder(farm);
+  const harvest = (
+    parcelId: string,
+    day: number,
+    quantityKg: number,
+    qualityGrade: LotWithCrop['qualityGrade'],
+    prices: { estimatedPricePerKg?: number; actualPricePerKg?: number },
+  ) =>
+    harvests.create(manager, farmId, parcelId, {
+      harvestDate: daysAgo(day),
+      quantityKg,
+      qualityGrade,
+      ...prices,
+    });
+  const days = (quantity: number) =>
+    ({ quantity, unit: 'DAY', unitCost: 100 }) as const;
+
+  const { wheat, tomato, potato, bean, alfalfa, olive } = parcels;
+  await done(410, wheat, 'SOWING', 'Semis du blé', {
+    inputs: [{ itemId: items.wheatSeed, quantity: 150 }],
+    labor: days(2),
+  });
+  await done(330, wheat, 'FERTILIZATION', 'Urée au tallage', {
+    inputs: [{ itemId: items.urea, quantity: 110 }],
+    labor: days(1),
+  });
+  await done(200, wheat, 'HARVEST', 'Moisson du blé', { labor: days(3) });
+  await harvest(wheat, 200, 2650, 'B', { actualPricePerKg: 3.1 });
+
+  await done(125, tomato, 'SOWING', 'Plantation des tomates', {
+    labor: days(6),
+  });
+  await done(100, tomato, 'FERTILIZATION', 'Engrais de fond', {
+    inputs: [{ itemId: items.dap, quantity: 90 }],
+    labor: days(1),
+  });
+  await done(90, tomato, 'WEEDING', 'Désherbage à la main', {
+    labor: { quantity: 14, unit: 'HOUR', unitCost: 15 },
+  });
+  for (const [day, waterVolumeM3] of [
+    [85, 95],
+    [60, 90],
+    [35, 80],
+    [12, 70],
+  ]) {
+    await done(day, tomato, 'IRRIGATION', 'Goutte-à-goutte', {
+      waterVolumeM3,
+      labor: { quantity: 2, unit: 'HOUR', unitCost: 15 },
+    });
+  }
+
+  await done(65, potato, 'SOWING', 'Plantation des pommes de terre', {
+    inputs: [
+      { itemId: items.potatoSeed, quantity: 1150 },
+      { itemId: items.dap, quantity: 120 },
+    ],
+    labor: days(5),
+  });
+  await done(40, potato, 'IRRIGATION', 'Aspersion après la levée', {
+    waterVolumeM3: 160,
+  });
+  await done(55, bean, 'SOWING', 'Semis des fèves', {
+    inputs: [{ itemId: items.beanSeed, quantity: 70 }],
+    labor: days(2),
+  });
+  await done(45, wheat, 'SOWING', 'Semis du blé', {
+    inputs: [
+      { itemId: items.wheatSeed, quantity: 150 },
+      { itemId: items.dap, quantity: 130 },
+    ],
+    labor: days(2),
+  });
+  await done(30, alfalfa, 'IRRIGATION', 'Tour d’eau de la séguia', {
+    waterVolumeM3: 420,
+    labor: { quantity: 5, unit: 'HOUR', unitCost: 15 },
+  });
+
+  // The orchard: treated in time, then harvested once the interval is over.
+  await done(75, olive, 'PHYTO_TREATMENT', 'Contre la mouche de l’olive', {
+    inputs: [{ itemId: items.insecticide, quantity: 1.2 }],
+    darDays: 21,
+    labor: days(1),
+  });
+  await done(38, olive, 'HARVEST', 'Cueillette des olives', {
+    inputs: [{ itemId: items.crates, quantity: 40 }],
+    labor: days(12),
+  });
+  await harvest(olive, 38, 1380, 'A', { actualPricePerKg: 8.5 });
+  await harvest(olive, 25, 740, 'B', { estimatedPricePerKg: 7 });
+
+  await harvest(tomato, 28, 1850, 'A', { actualPricePerKg: 4.2 });
+  await harvest(tomato, 16, 2300, 'B', { actualPricePerKg: 3.4 });
+  // Written down after the lot of day 16: its page now says that the DAR is not respected.
+  await done(19, tomato, 'PHYTO_TREATMENT', 'Contre l’oïdium', {
+    inputs: [{ itemId: items.fungicide, quantity: 0.8 }],
+    darDays: 7,
+    labor: days(1),
+    notes: 'Noté en retard, après la récolte.',
+  });
+  const { lotCode } = await harvest(tomato, 6, 2050, 'A', {
+    estimatedPricePerKg: 4.5,
+  });
+  // The interval that runs today: no harvest on this parcel for five more days.
+  await done(2, tomato, 'PHYTO_TREATMENT', 'Contre le mildiou', {
+    inputs: [{ itemId: items.fungicide, quantity: 1 }],
+    darDays: 7,
+    labor: days(1),
+  });
+
+  await issues.add(technician.id, farmId, tomato, {
+    kind: 'DISEASE',
+    name: 'Oïdium',
+    severity: 'MEDIUM',
+    observedOn: daysAgo(21),
+    resolvedOn: daysAgo(9),
+  });
+  await issues.add(technician.id, farmId, potato, {
+    kind: 'DISEASE',
+    name: 'Mildiou',
+    severity: 'HIGH',
+    observedOn: daysAgo(1),
+    notes: 'Taches brunes sur un tiers des plants, près du chemin.',
+  });
+  await issues.add(manager.id, farmId, wheat, {
+    kind: 'PEST',
+    name: 'Pucerons',
+    severity: 'LOW',
+    observedOn: daysAgo(5),
+  });
+
+  await stock.record(manager, farmId, items.fungicide, {
+    reason: 'PURCHASE',
+    date: daysAgo(1),
+    quantity: 3,
+    unitCost: 198,
+  });
+  await stock.record(technician, farmId, items.crates, {
+    reason: 'LOSS',
+    date: daysAgo(1),
+    quantity: 12,
+    notes: 'Caisses cassées',
+  });
+  return lotCode;
+}
+
+/**
+ * The health record. These withdrawal periods are examples made to be seen in Ardi, not
+ * veterinary values.
+ */
+async function careForHerds(
+  farm: DemoFarm,
+  { cows, sheep, hens, warda }: Ids<typeof addLivestock>,
+  items: Ids<typeof addStock>,
+): Promise<void> {
+  const { farmId, manager, technician, diseases, stock } = farm;
+  const done = recorder(farm, 'herdId');
+
+  await done(120, hens, 'VACCINATION', 'Vaccin : Newcastle', {
+    inputs: [{ itemId: items.vaccine, quantity: 600 }],
+    withdrawal: { meatDays: 0, eggDays: 0 },
+    nextOn: dayIn(6),
+  });
+  // Over for the lambs sold since.
+  await done(45, sheep, 'VACCINATION', 'Vaccin : Entérotoxémie', {
+    withdrawal: { meatDays: 21, milkDays: 0 },
+    nextOn: dayIn(12),
+  });
+  await done(20, cows, 'VET_VISIT', 'Visite du vétérinaire', {
+    notes: 'Contrôle des gestations, rien à signaler.',
+  });
+
+  await diseases.add(technician.id, farmId, cows, {
+    animalId: warda,
+    name: 'Mammite',
+    severity: 'MEDIUM',
+    observedOn: daysAgo(3),
+  });
+  // One cow only: the milk and the sale of the others stay free.
+  await done(2, cows, 'VET_TREATMENT', 'Antibiotique contre la mammite', {
+    animalIds: [warda],
+    inputs: [{ itemId: items.antibiotic, quantity: 3 }],
+    dosage: '1 injection par jour',
+    durationDays: 3,
+    withdrawal: { meatDays: 14, milkDays: 5 },
+  });
+  await diseases.add(technician.id, farmId, hens, {
+    name: 'Bronchite infectieuse',
+    severity: 'HIGH',
+    observedOn: daysAgo(4),
+    notes: 'Le vétérinaire est prévenu.',
+  });
+  // The whole batch: neither eggs nor hens can be sold.
+  await done(1, hens, 'VET_TREATMENT', 'Antibiotique dans l’eau de boisson', {
+    inputs: [{ itemId: items.powder, quantity: 2.5 }],
+    dosage: '1 g par litre d’eau',
+    durationDays: 5,
+    withdrawal: { meatDays: 10, eggDays: 7 },
+  });
+
+  await done(7, hens, 'FEEDING', 'Aliment de la semaine', {
+    inputs: [{ itemId: items.feed, quantity: 480 }],
+  });
+  await stock.record(manager, farmId, items.feed, {
+    reason: 'PURCHASE',
+    date: daysAgo(3),
+    quantity: 250,
+    unitCost: 4.9,
+  });
+  // Leaves less than the threshold.
+  await done(0, hens, 'FEEDING', 'Aliment de la semaine', {
+    inputs: [{ itemId: items.feed, quantity: 850 }],
+  });
+  await done(5, sheep, 'FEEDING', 'Complément d’orge', {
+    inputs: [{ itemId: items.barley, quantity: 160 }],
+  });
+}
+
+/** What remains to do: late, today, and in the days to come. */
+async function planWorks(
+  { farmId, manager, technician, tasks, movements }: DemoFarm,
+  { wheat, tomato, potato, bean, alfalfa, olive }: Ids<typeof addParcels>,
+  { cows, hens }: Ids<typeof addLivestock>,
+  items: Ids<typeof addStock>,
+): Promise<void> {
+  const plan = (
+    inDays: number,
+    type: SaveTaskDto['type'],
+    title: string,
+    values: Partial<SaveTaskDto>,
+  ) =>
+    tasks.create(farmId, {
+      type,
+      title,
+      scheduledDate: dayIn(inDays),
+      assignedToId: technician.id,
+      inputs: [],
+      ...values,
+    });
+
+  await plan(-1, 'CLEANING', 'Nettoyer le poulailler', { herdId: hens });
+  const { id } = await plan(0, 'IRRIGATION', 'Goutte-à-goutte', {
+    parcelId: tomato,
+    waterVolumeM3: 65,
+  });
+  await tasks.start(farmId, id);
+  await plan(1, 'PHYTO_TREATMENT', 'Traitement : Mildiou', {
+    parcelId: potato,
+    inputs: [{ itemId: items.fungicide, quantity: 1.5 }],
+    darDays: 14,
+  });
+  await plan(2, 'IRRIGATION', 'Tour d’eau de la séguia', {
+    parcelId: alfalfa,
+    waterVolumeM3: 400,
+  });
+  await plan(3, 'FERTILIZATION', 'Urée au tallage', {
+    parcelId: wheat,
+    inputs: [{ itemId: items.urea, quantity: 95 }],
+    labor: { quantity: 1, unit: 'DAY', unitCost: 100 },
+  });
+  await plan(4, 'VET_VISIT', 'Visite du vétérinaire', {
+    herdId: cows,
+    assignedToId: manager.id,
+  });
+  // The first day on which it is allowed again.
+  await plan(5, 'HARVEST', 'Cueillette des tomates', {
+    parcelId: tomato,
+    labor: { quantity: 4, unit: 'DAY', unitCost: 100 },
+  });
+  await plan(9, 'WEEDING', 'Désherbage des fèves', { parcelId: bean });
+  await plan(20, 'OTHER', 'Taille des oliviers', {
+    parcelId: olive,
+    assignedToId: manager.id,
+  });
+  const cancelled = await plan(7, 'OTHER', 'Réparer la clôture', {
+    parcelId: alfalfa,
+  });
+  await tasks.cancel(farmId, cancelled.id);
+
+  await movements.startGrazing(farmId, cows, {
+    parcelId: alfalfa,
+    startDate: daysAgo(6),
+  });
+}
+
+/** Writes down a work done some days ago, on a parcel or on a herd. */
+const recorder =
+  (
+    { farmId, technician, tasks }: DemoFarm,
+    target: 'parcelId' | 'herdId' = 'parcelId',
+  ) =>
+  (
+    day: number,
+    id: string,
+    type: RecordTaskDto['type'],
+    title: string,
+    values: Partial<RecordTaskDto> = {},
+  ) =>
+    tasks.record(technician, farmId, {
+      type,
+      title,
+      [target]: id,
+      completedOn: daysAgo(day),
+      assignedToId: technician.id,
+      inputs: [],
+      ...values,
+    });

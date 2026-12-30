@@ -8,6 +8,7 @@ node_modules/
 
 # Build output
 dist/
+dist-demo/
 api/src/generated/
 .next/
 coverage/

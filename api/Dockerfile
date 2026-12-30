@@ -9,6 +9,11 @@ RUN npm run build
 FROM build AS migrate
 CMD ["npx", "prisma", "migrate", "deploy"]
 
+# Fills the demonstration farm, then stops. The image of the API does not contain it
+FROM build AS demo
+RUN npx tsc -p tsconfig.demo.json
+CMD ["node", "dist-demo/demo/main.js"]
+
 # Installed apart from the build: "npm prune" can take many minutes on some machines
 FROM node:24-alpine AS production-dependencies
 WORKDIR /app

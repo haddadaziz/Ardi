@@ -10,6 +10,7 @@ web/                 Site Next.js (App Router, Tailwind CSS, traductions)
 docs/diagrams/       Diagrammes UML et Gantt
 docs/lancement.md    Ce qui reste à faire avant l'ouverture au public
 .github/workflows/   Vérifications automatiques
+api/demo/            Ferme de démonstration
 docker-compose.yml   PostgreSQL, API et site web
 .env.example         Modèle de configuration
 ```
@@ -76,6 +77,43 @@ Pour voir les tables dans le navigateur, ouvrez http://localhost:8080/?pgsql=db&
 | `npm run db:studio` | Ouvre Prisma Studio, autre façon de voir et modifier les données |
 
 Certaines règles sont écrites en SQL, car Prisma ne sait pas les exprimer (`..._business_rules/migration.sql`) : stock jamais négatif, superficie positive, DAR obligatoire pour un traitement, une seule saison en cours par parcelle, une seule invitation en attente par e-mail. Celles de l'élevage sont dans `..._livestock/migration.sql` : capacité positive, suivi imposé par l'espèce, un seul pâturage en cours par troupeau. Celles des stocks sont dans `..._stock/migration.sql` : nom d'article unique dans l'exploitation, motif cohérent avec le sens du mouvement. Celles de la santé animale sont dans `..._animal_health/migration.sql` : durée et délais d'attente obligatoires pour un traitement vétérinaire. Celle des récoltes est dans `..._harvest_lots/migration.sql` : forme du code d'un lot. Celles des interventions sont dans `..._tasks_and_crop_issues/migration.sql` : une parcelle ou un troupeau, jamais les deux, et un travail qui leur convient. La base refuse aussi une tâche ou un lot rattaché à la parcelle d'une autre exploitation.
+
+## Ferme de démonstration
+
+Une exploitation inventée, avec six parcelles, trois troupeaux, des stocks, des interventions et des récoltes, pour tout essayer sans rien saisir :
+
+```
+docker compose run --rm --build demo
+```
+
+| Compte | E-mail | Mot de passe |
+| --- | --- | --- |
+| Gérant | `gerant@demo.ardi.test` | `demo-ardi-2027` |
+| Technicien | `technicien@demo.ardi.test` | `demo-ardi-2027` |
+
+| À voir | Où |
+| --- | --- |
+| Délai avant récolte en cours | Jnan du puits : la récolte est refusée encore cinq jours |
+| QR code, DAR respecté ou non | Récoltes : un lot de tomates porte « DAR non respecté » |
+| Alertes de rotation | Bir Nord (même culture) et Les Buttes (même famille) |
+| Sol à corriger, attaque forte | Les Buttes |
+| Stock bas, article épuisé | Aliment pondeuses et Vaccin Newcastle |
+| Délais d'attente, mortalité anormale | Pondeuses, et la vache Warda (MA 0415) |
+| Bâtiment trop plein | Bergerie |
+
+- **Vos comptes ne changent pas** : la commande n'écrit que dans la ferme de `gerant@demo.ardi.test`. Un test le vérifie.
+- **Relancer la commande** remet cette ferme à neuf et efface ce qui y a été ajouté. Les dates partent du jour où elle est lancée : relancez-la avant une présentation, sinon les délais sont terminés. Les lots reçoivent de nouveaux codes.
+- **Jamais en production toute seule** : `docker compose up` ne la lance pas, et l'image de l'API ne la contient pas. Hors d'un poste de développement, elle refuse le mot de passe ci-dessus et demande `DEMO_PASSWORD`.
+- **Pour la compléter** : `api/demo/farm.ts` passe par les services de l'API, donc par les mêmes règles que le site. Une table qui ne disparaît pas avec une parcelle, un troupeau ou une intervention s'ajoute à `emptyFarm`, dans `api/demo/accounts.ts`.
+- Les délais d'attente et les doses sont des exemples, pas des valeurs vétérinaires. Sans Docker : `npm run demo:farm`, dans `api/`.
+
+Par temps calme, aucune alerte météo ne s'affiche. Pour en montrer, avec une semaine inventée de pluie, de vent, de chergui et de gel :
+
+```
+docker compose -f docker-compose.yml -f docker-compose.weather.yml up -d --build
+```
+
+Toutes les exploitations du poste voient alors cette météo. Pour revenir aux vraies prévisions : `docker compose up -d --remove-orphans`.
 
 ## Vérifier le code
 

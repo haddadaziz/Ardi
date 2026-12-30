@@ -10,11 +10,11 @@ Ce qui n'est pas nécessaire pour développer et présenter le projet, mais qui 
 | « Mot de passe oublié » | Sans lui, un compte dont le mot de passe est perdu est inutilisable | En même temps : même service d'e-mails |
 | Limiter les inscriptions et les renouvellements de session | Seule la connexion est limitée. Un robot peut créer des comptes en masse. L'API ne voit que l'adresse du site : le site doit d'abord lui transmettre celle du visiteur | Au déploiement, car cela dépend de l'hébergeur |
 | HTTPS | Les mots de passe circulent en clair sans lui. L'hébergeur doit transmettre l'en-tête `X-Forwarded-Proto: https`, sinon les cookies ne sont pas marqués `Secure` | Au déploiement |
-| Configuration Docker de production | `docker-compose.yml` sert au développement : il contient Adminer, Swagger et un mot de passe de base connu | Au déploiement |
+| Configuration Docker de production | `docker-compose.yml` sert au développement : il contient Adminer, Swagger, la ferme de démonstration et un mot de passe de base connu | Au déploiement |
 | Régler `SITE_URL` sur l'adresse définitive du site | Elle est écrite dans les QR codes : une étiquette déjà imprimée ne se corrige plus. Si l'adresse change un jour, l'ancienne doit rediriger vers la nouvelle | Au déploiement, avant d'imprimer la première étiquette |
 | Sauvegarde automatique de la base, avec un essai de restauration | Une panne ou une erreur effacerait les données de toutes les exploitations | Au déploiement |
 | Données personnelles (loi 09-08, CNDP) | Ardi enregistre des noms et des e-mails : formalités auprès de la CNDP, page de confidentialité, suppression d'un compte. Un hébergement hors du Maroc est un transfert à déclarer aussi. À confirmer auprès de la CNDP | Avant le premier vrai utilisateur |
-| Premier compte administrateur | Personne ne peut s'inscrire comme administrateur | Avec les données de démonstration (ARDI-54), avec un mot de passe différent en production |
+| Premier compte administrateur | Personne ne peut s'inscrire comme administrateur | Avec la supervision des exploitations, dont il a besoin pour servir. Les données de démonstration (ARDI-54) n'en créent pas |
 
 ## Important
 
