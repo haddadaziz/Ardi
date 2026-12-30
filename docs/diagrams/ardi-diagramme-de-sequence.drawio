@@ -1,76 +1,263 @@
-<mxfile host="app.diagrams.net" agent="Antigravity" pages="1">
-  <diagram id="ardi-sequence-task-stock" name="Séquence Validation Tâche &amp; Stock">
-    <mxGraphModel dx="1422" dy="850" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1350" pageHeight="960" math="0" shadow="0">
+<mxfile host="app.diagrams.net" agent="Antigravity" pages="2">
+  <diagram id="ardi-sequence-task-stock" name="1. Séquence Validation Tâche &amp; Stock">
+    <mxGraphModel dx="1422" dy="850" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1630" pageHeight="1749" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="title-3" value="Ardi — Diagramme de Séquence : Validation d&#39;une Tâche, Décrémentation Atomique du Stock &amp; Contrôle DAR" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=18;fontStyle=1;fontColor=#14532d;" vertex="1" parent="1">
-          <mxGeometry x="40" y="15" width="950" height="35" as="geometry" />
+        <mxCell id="frame3-4" value="break" style="shape=umlFrame;whiteSpace=wrap;html=1;width=60;height=22;fillColor=#f8fafc;swimlaneFillColor=none;strokeColor=#64748b;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="340" y="265" width="1250" height="88" as="geometry" />
         </mxCell>
+        <mxCell id="frame3-10" value="break" style="shape=umlFrame;whiteSpace=wrap;html=1;width=60;height=22;fillColor=#f8fafc;swimlaneFillColor=none;strokeColor=#64748b;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="340" y="513" width="1250" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="frame3-15" value="break" style="shape=umlFrame;whiteSpace=wrap;html=1;width=60;height=22;fillColor=#f8fafc;swimlaneFillColor=none;strokeColor=#64748b;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="340" y="793" width="1250" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="frame3-21" value="opt" style="shape=umlFrame;whiteSpace=wrap;html=1;width=60;height=22;fillColor=#f8fafc;swimlaneFillColor=none;strokeColor=#64748b;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="1115" width="550" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="frame3-23" value="loop" style="shape=umlFrame;whiteSpace=wrap;html=1;width=60;height=22;fillColor=#f8fafc;swimlaneFillColor=none;strokeColor=#64748b;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="957" width="590" height="266" as="geometry" />
+        </mxCell>
+        <mxCell id="frame3-31" value="alt" style="shape=umlFrame;whiteSpace=wrap;html=1;width=60;height=22;fillColor=#f8fafc;swimlaneFillColor=none;strokeColor=#64748b;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="340" y="1257" width="1250" height="334" as="geometry" />
+        </mxCell>
+        <mxCell id="frame3-35" value="prisma.$transaction" style="shape=umlFrame;whiteSpace=wrap;html=1;width=153;height=22;fillColor=#f8fafc;swimlaneFillColor=none;strokeColor=#0284c7;fontSize=11;fontStyle=1;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="320" y="635" width="1290" height="976" as="geometry" />
+        </mxCell>
+        <mxCell id="title-3" value="Ardi — Séquence : validation d&#39;une tâche et décrémentation atomique du stock" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=18;fontStyle=1;fontColor=#14532d;" vertex="1" parent="1">
+          <mxGeometry x="40" y="15" width="1100" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="life3-u" value="" style="endArrow=none;dashed=1;html=1;strokeColor=#16a34a;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="130" y="115" as="sourcePoint" /><mxPoint x="130" y="1709" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="life3-w" value="" style="endArrow=none;dashed=1;html=1;strokeColor=#2563eb;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="380" y="115" as="sourcePoint" /><mxPoint x="380" y="1709" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="life3-g" value="" style="endArrow=none;dashed=1;html=1;strokeColor=#dc2626;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="630" y="115" as="sourcePoint" /><mxPoint x="630" y="1709" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="life3-t" value="" style="endArrow=none;dashed=1;html=1;strokeColor=#7c3aed;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="900" y="115" as="sourcePoint" /><mxPoint x="900" y="1709" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="life3-i" value="" style="endArrow=none;dashed=1;html=1;strokeColor=#d97706;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1190" y="115" as="sourcePoint" /><mxPoint x="1190" y="1709" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="life3-d" value="" style="endArrow=none;dashed=1;html=1;strokeColor=#475569;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1500" y="115" as="sourcePoint" /><mxPoint x="1500" y="1709" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="part3-u" value="Gérant / Technicien" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="45" y="70" width="170" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="part3-w" value="Frontend (Next.js)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="295" y="70" width="170" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="part3-g" value="Guards (JWT + rôle)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fee2e2;strokeColor=#dc2626;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="545" y="70" width="170" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="part3-t" value="TasksService" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f3e8ff;strokeColor=#7c3aed;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="815" y="70" width="170" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="part3-i" value="InventoryService" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fef3c7;strokeColor=#d97706;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1105" y="70" width="170" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="part3-d" value="PostgreSQL (via Prisma)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e2e8f0;strokeColor=#475569;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1415" y="70" width="170" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="msg3-1" value="1. Valide l&#39;intervention&lt;br&gt;(main-d&#39;œuvre, eau)" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#0f172a;fontColor=#0f172a;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="130" y="179" as="sourcePoint" /><mxPoint x="380" y="179" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="msg3-2" value="2. PATCH /tasks/:id/complete" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#0f172a;fontColor=#0f172a;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="380" y="221" as="sourcePoint" /><mxPoint x="630" y="221" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="msg3-3" value="3. 401 Unauthorized" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#dc2626;fontColor=#dc2626;endArrow=open;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="630" y="323" as="sourcePoint" /><mxPoint x="380" y="323" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="guard3-5" value="[JWT absent ou invalide]" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;fontStyle=2;fontColor=#334155;labelBackgroundColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="410" y="266" width="420" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="msg3-6" value="4. complete(taskId, dto, user)" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#0f172a;fontColor=#0f172a;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="630" y="385" as="sourcePoint" /><mxPoint x="900" y="385" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="msg3-7" value="5. Lire Task + TaskInput (id, farmId de l&#39;utilisateur)" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#0f172a;fontColor=#0f172a;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="900" y="427" as="sourcePoint" /><mxPoint x="1500" y="427" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="msg3-8" value="6. Tâche et intrants prévus" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#0f172a;fontColor=#0f172a;endArrow=open;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1500" y="469" as="sourcePoint" /><mxPoint x="900" y="469" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="msg3-9" value="7. 404 Not Found" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#dc2626;fontColor=#dc2626;endArrow=open;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="900" y="571" as="sourcePoint" /><mxPoint x="380" y="571" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="guard3-11" value="[tâche introuvable dans l&#39;exploitation]" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;fontStyle=2;fontColor=#334155;labelBackgroundColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="410" y="514" width="420" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="msg3-12" value="8. Passer Task à COMPLETED si elle est TODO ou IN_PROGRESS&lt;br&gt;(completedAt, coût main-d&#39;œuvre, darEndDate si traitement phyto)" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#0f172a;fontColor=#0f172a;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="900" y="707" as="sourcePoint" /><mxPoint x="1500" y="707" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="msg3-13" value="9. Nombre de lignes modifiées" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#0f172a;fontColor=#0f172a;endArrow=open;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1500" y="749" as="sourcePoint" /><mxPoint x="900" y="749" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="msg3-14" value="10. ROLLBACK, 409 Conflict" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#dc2626;fontColor=#dc2626;endArrow=open;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="900" y="851" as="sourcePoint" /><mxPoint x="380" y="851" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="guard3-16" value="[0 ligne : tâche déjà terminée ou annulée]" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;fontStyle=2;fontColor=#334155;labelBackgroundColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="410" y="794" width="420" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="msg3-17" value="11. consume(tx, taskInputs)" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#0f172a;fontColor=#0f172a;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="900" y="913" as="sourcePoint" /><mxPoint x="1190" y="913" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="msg3-18" value="12. Décrémenter InputItem.quantityInStock&lt;br&gt;si quantityInStock &gt;= quantity" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#0f172a;fontColor=#0f172a;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1190" y="1029" as="sourcePoint" /><mxPoint x="1500" y="1029" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="msg3-19" value="13. Nombre de lignes modifiées" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#0f172a;fontColor=#0f172a;endArrow=open;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1500" y="1071" as="sourcePoint" /><mxPoint x="1190" y="1071" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="msg3-20" value="14. Créer StockMovement (OUT, unitCost, totalCost)" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#0f172a;fontColor=#0f172a;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1190" y="1173" as="sourcePoint" /><mxPoint x="1500" y="1173" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="guard3-22" value="[1 ligne modifiée]" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;fontStyle=2;fontColor=#334155;labelBackgroundColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="1116" width="420" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="guard3-24" value="[pour chaque TaskInput, arrêt au premier stock insuffisant]" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;fontStyle=2;fontColor=#334155;labelBackgroundColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="1070" y="958" width="420" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="msg3-25" value="15. Erreur : stock insuffisant" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#dc2626;fontColor=#dc2626;endArrow=open;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1190" y="1315" as="sourcePoint" /><mxPoint x="900" y="1315" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="msg3-26" value="16. ROLLBACK (rien n&#39;est modifié)" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#dc2626;fontColor=#dc2626;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="900" y="1357" as="sourcePoint" /><mxPoint x="1500" y="1357" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="msg3-27" value="17. 409 Conflict (intrant, disponible, demandé)" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#dc2626;fontColor=#dc2626;endArrow=open;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="900" y="1399" as="sourcePoint" /><mxPoint x="380" y="1399" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="msg3-28" value="18. Coût total + intrants sous le seuil" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#15803d;fontColor=#15803d;endArrow=open;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1190" y="1477" as="sourcePoint" /><mxPoint x="900" y="1477" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="msg3-29" value="19. COMMIT" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#15803d;fontColor=#15803d;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="900" y="1519" as="sourcePoint" /><mxPoint x="1500" y="1519" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="msg3-30" value="20. 200 OK (tâche, coût, alertes stock bas)" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#15803d;fontColor=#15803d;endArrow=open;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="900" y="1561" as="sourcePoint" /><mxPoint x="380" y="1561" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="guard3-32" value="[stock insuffisant pour un intrant]" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;fontStyle=2;fontColor=#334155;labelBackgroundColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="410" y="1258" width="420" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="else3-33" value="" style="endArrow=none;dashed=1;html=1;strokeColor=#64748b;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="340" y="1429" as="sourcePoint" /><mxPoint x="1590" y="1429" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="guard3-34" value="[stock suffisant pour tous les intrants]" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;fontStyle=2;fontColor=#334155;labelBackgroundColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="350" y="1431" width="420" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="msg3-36" value="21. Affiche la confirmation&lt;br&gt;ou l&#39;erreur" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#0f172a;fontColor=#0f172a;endArrow=open;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="380" y="1657" as="sourcePoint" /><mxPoint x="130" y="1657" as="targetPoint" /></mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
 
-        <!-- Lifelines -->
-        <mxCell id="ll-user" value="Gérant / Technicien" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#dcfce7;strokeColor=#16a34a;fontStyle=1;size=40;" vertex="1" parent="1">
-          <mxGeometry x="50" y="70" width="140" height="840" as="geometry" />
+  <diagram id="ardi-sequence-harvest-dar" name="2. Séquence Récolte &amp; DAR">
+    <mxGraphModel dx="1422" dy="850" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1470" pageHeight="1121" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="frame4-4" value="break" style="shape=umlFrame;whiteSpace=wrap;html=1;width=60;height=22;fillColor=#f8fafc;swimlaneFillColor=none;strokeColor=#64748b;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="360" y="265" width="1070" height="88" as="geometry" />
         </mxCell>
-        <mxCell id="ll-web" value="Frontend (Next.js)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#dbeafe;strokeColor=#2563eb;fontStyle=1;size=40;" vertex="1" parent="1">
-          <mxGeometry x="290" y="70" width="140" height="840" as="geometry" />
+        <mxCell id="frame4-10" value="break" style="shape=umlFrame;whiteSpace=wrap;html=1;width=60;height=22;fillColor=#f8fafc;swimlaneFillColor=none;strokeColor=#64748b;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="360" y="513" width="1070" height="88" as="geometry" />
         </mxCell>
-        <mxCell id="ll-api" value="TasksService (NestJS)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#f3e8ff;strokeColor=#7c3aed;fontStyle=1;size=40;" vertex="1" parent="1">
-          <mxGeometry x="550" y="70" width="160" height="840" as="geometry" />
+        <mxCell id="frame4-18" value="alt" style="shape=umlFrame;whiteSpace=wrap;html=1;width=60;height=22;fillColor=#f8fafc;swimlaneFillColor=none;strokeColor=#64748b;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="360" y="733" width="1070" height="250" as="geometry" />
         </mxCell>
-        <mxCell id="ll-tx" value="Prisma ($transaction)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#fef3c7;strokeColor=#d97706;fontStyle=1;size=40;" vertex="1" parent="1">
-          <mxGeometry x="830" y="70" width="150" height="840" as="geometry" />
+        <mxCell id="title-4" value="Ardi — Séquence : déclaration d&#39;une récolte et contrôle du DAR" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=18;fontStyle=1;fontColor=#14532d;" vertex="1" parent="1">
+          <mxGeometry x="40" y="15" width="1100" height="35" as="geometry" />
         </mxCell>
-        <mxCell id="ll-db" value="PostgreSQL" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#e2e8f0;strokeColor=#475569;fontStyle=1;size=40;" vertex="1" parent="1">
-          <mxGeometry x="1100" y="70" width="130" height="840" as="geometry" />
+        <mxCell id="life4-u" value="" style="endArrow=none;dashed=1;html=1;strokeColor=#16a34a;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="130" y="115" as="sourcePoint" /><mxPoint x="130" y="1081" as="targetPoint" /></mxGeometry>
         </mxCell>
-
-        <!-- Sequence messages -->
-        <mxCell id="m1" value="1. Valide intervention (intrants, main-d&#39;oeuvre, DAR)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;fontSize=11;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry"><mxPoint x="120" y="140" as="sourcePoint" /><mxPoint x="360" y="140" as="targetPoint" /></mxGeometry>
+        <mxCell id="life4-w" value="" style="endArrow=none;dashed=1;html=1;strokeColor=#2563eb;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="400" y="115" as="sourcePoint" /><mxPoint x="400" y="1081" as="targetPoint" /></mxGeometry>
         </mxCell>
-        <mxCell id="m2" value="2. PATCH /tasks/:id/complete (JWT)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;fontSize=11;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry"><mxPoint x="360" y="185" as="sourcePoint" /><mxPoint x="630" y="185" as="targetPoint" /></mxGeometry>
+        <mxCell id="life4-g" value="" style="endArrow=none;dashed=1;html=1;strokeColor=#dc2626;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="670" y="115" as="sourcePoint" /><mxPoint x="670" y="1081" as="targetPoint" /></mxGeometry>
         </mxCell>
-        <mxCell id="m3" value="3. Vérifier JWT + isolation multi-tenant (farmId)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;fontSize=11;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry"><mxPoint x="630" y="230" as="sourcePoint" /><mxPoint x="1165" y="230" as="targetPoint" /></mxGeometry>
+        <mxCell id="life4-h" value="" style="endArrow=none;dashed=1;html=1;strokeColor=#db2777;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="950" y="115" as="sourcePoint" /><mxPoint x="950" y="1081" as="targetPoint" /></mxGeometry>
         </mxCell>
-        <mxCell id="m4" value="4. Débuter prisma.$transaction()" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;fontSize=11;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry"><mxPoint x="630" y="275" as="sourcePoint" /><mxPoint x="905" y="275" as="targetPoint" /></mxGeometry>
+        <mxCell id="life4-d" value="" style="endArrow=none;dashed=1;html=1;strokeColor=#475569;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1340" y="115" as="sourcePoint" /><mxPoint x="1340" y="1081" as="targetPoint" /></mxGeometry>
         </mxCell>
-        <mxCell id="m5" value="5. Vérifier quantityInStock &gt;= quantité consommée" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;fontSize=11;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry"><mxPoint x="905" y="320" as="sourcePoint" /><mxPoint x="1165" y="320" as="targetPoint" /></mxGeometry>
+        <mxCell id="part4-u" value="Gérant / Technicien" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="45" y="70" width="170" height="46" as="geometry" />
         </mxCell>
-
-        <!-- Alt block -->
-        <mxCell id="alt-box" value="alt [Stock insuffisant vs Stock suffisant]" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;fillColor=none;strokeColor=#64748b;width=230;height=28;" vertex="1" parent="1">
-          <mxGeometry x="300" y="350" width="900" height="270" as="geometry" />
+        <mxCell id="part4-w" value="Frontend (Next.js)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="315" y="70" width="170" height="46" as="geometry" />
         </mxCell>
-        <mxCell id="m6-err" value="[Stock insuffisant] Rollback + 400 Bad Request" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;fontSize=11;strokeColor=#dc2626;fontColor=#dc2626;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry"><mxPoint x="905" y="405" as="sourcePoint" /><mxPoint x="360" y="405" as="targetPoint" /></mxGeometry>
+        <mxCell id="part4-g" value="Guards (JWT + rôle)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fee2e2;strokeColor=#dc2626;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="585" y="70" width="170" height="46" as="geometry" />
         </mxCell>
-        <mxCell id="m7-dec" value="6. Décrémenter InputItem.quantityInStock" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;fontSize=11;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry"><mxPoint x="905" y="460" as="sourcePoint" /><mxPoint x="1165" y="460" as="targetPoint" /></mxGeometry>
+        <mxCell id="part4-h" value="HarvestsService" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fce7f3;strokeColor=#db2777;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="865" y="70" width="170" height="46" as="geometry" />
         </mxCell>
-        <mxCell id="m8-mov" value="7. Créer StockMovement (OUT) + coût" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;fontSize=11;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry"><mxPoint x="905" y="505" as="sourcePoint" /><mxPoint x="1165" y="505" as="targetPoint" /></mxGeometry>
+        <mxCell id="part4-d" value="PostgreSQL (via Prisma)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e2e8f0;strokeColor=#475569;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1255" y="70" width="170" height="46" as="geometry" />
         </mxCell>
-        <mxCell id="m9-task" value="8. MAJ Task = COMPLETED (+ darEndDate si phyto)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;fontSize=11;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry"><mxPoint x="905" y="550" as="sourcePoint" /><mxPoint x="1165" y="550" as="targetPoint" /></mxGeometry>
+        <mxCell id="msg4-1" value="1. Déclare une récolte&lt;br&gt;(date, quantité, qualité, prix)" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#0f172a;fontColor=#0f172a;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="130" y="179" as="sourcePoint" /><mxPoint x="400" y="179" as="targetPoint" /></mxGeometry>
         </mxCell>
-        <mxCell id="m10-ok" value="9. Commit &amp; 200 OK (Tâche validée)" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;fontSize=11;strokeColor=#16a34a;fontColor=#16a34a;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry"><mxPoint x="630" y="595" as="sourcePoint" /><mxPoint x="360" y="595" as="targetPoint" /></mxGeometry>
+        <mxCell id="msg4-2" value="2. POST /parcels/:id/harvests" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#0f172a;fontColor=#0f172a;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="400" y="221" as="sourcePoint" /><mxPoint x="670" y="221" as="targetPoint" /></mxGeometry>
         </mxCell>
-
-        <!-- DAR check -->
-        <mxCell id="m11-harv" value="10. POST /parcels/:id/harvests (Déclaration récolte)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;fontSize=11;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry"><mxPoint x="120" y="670" as="sourcePoint" /><mxPoint x="630" y="670" as="targetPoint" /></mxGeometry>
+        <mxCell id="msg4-3" value="3. 401 Unauthorized" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#dc2626;fontColor=#dc2626;endArrow=open;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="670" y="323" as="sourcePoint" /><mxPoint x="400" y="323" as="targetPoint" /></mxGeometry>
         </mxCell>
-        <mxCell id="m12-dar" value="11. Contrôler darEndDate &gt; Date.now()" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;fontSize=11;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry"><mxPoint x="630" y="715" as="sourcePoint" /><mxPoint x="1165" y="715" as="targetPoint" /></mxGeometry>
+        <mxCell id="guard4-5" value="[JWT absent ou invalide]" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;fontStyle=2;fontColor=#334155;labelBackgroundColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="430" y="266" width="420" height="20" as="geometry" />
         </mxCell>
-        <mxCell id="m13-dar-res" value="12. Si DAR actif → 409 Conflict | Sinon → Création HarvestLot + QR Code" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;fontSize=11;strokeColor=#7c3aed;fontColor=#4c1d95;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry"><mxPoint x="630" y="765" as="sourcePoint" /><mxPoint x="120" y="765" as="targetPoint" /></mxGeometry>
+        <mxCell id="msg4-6" value="4. create(parcelId, dto, user)" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#0f172a;fontColor=#0f172a;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="670" y="385" as="sourcePoint" /><mxPoint x="950" y="385" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="msg4-7" value="5. Lire Parcel + saison en cours (id, farmId)" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#0f172a;fontColor=#0f172a;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="950" y="427" as="sourcePoint" /><mxPoint x="1340" y="427" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="msg4-8" value="6. Parcelle et CropRotation active" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#0f172a;fontColor=#0f172a;endArrow=open;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1340" y="469" as="sourcePoint" /><mxPoint x="950" y="469" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="msg4-9" value="7. 404 Not Found" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#dc2626;fontColor=#dc2626;endArrow=open;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="950" y="571" as="sourcePoint" /><mxPoint x="400" y="571" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="guard4-11" value="[parcelle introuvable dans l&#39;exploitation]" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;fontStyle=2;fontColor=#334155;labelBackgroundColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="430" y="514" width="420" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="msg4-12" value="8. Chercher la darEndDate la plus tardive&lt;br&gt;(traitements phyto COMPLETED de la parcelle)" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#0f172a;fontColor=#0f172a;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="950" y="647" as="sourcePoint" /><mxPoint x="1340" y="647" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="msg4-13" value="9. darEndDate ou aucune" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#0f172a;fontColor=#0f172a;endArrow=open;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1340" y="689" as="sourcePoint" /><mxPoint x="950" y="689" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="msg4-14" value="10. 409 Conflict (date de fin du DAR)" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#dc2626;fontColor=#dc2626;endArrow=open;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="950" y="791" as="sourcePoint" /><mxPoint x="400" y="791" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="msg4-15" value="11. Créer HarvestLot (lotCode unique, qrCodeUrl)" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#15803d;fontColor=#15803d;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="950" y="869" as="sourcePoint" /><mxPoint x="1340" y="869" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="msg4-16" value="12. Lot créé" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#15803d;fontColor=#15803d;endArrow=open;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1340" y="911" as="sourcePoint" /><mxPoint x="950" y="911" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="msg4-17" value="13. 201 Created (lot + QR Code)" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#15803d;fontColor=#15803d;endArrow=open;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="950" y="953" as="sourcePoint" /><mxPoint x="400" y="953" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="guard4-19" value="[date courante &lt; darEndDate : DAR actif]" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;fontStyle=2;fontColor=#334155;labelBackgroundColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="430" y="734" width="420" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="else4-20" value="" style="endArrow=none;dashed=1;html=1;strokeColor=#64748b;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="360" y="821" as="sourcePoint" /><mxPoint x="1430" y="821" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="guard4-21" value="[aucun DAR actif]" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;fontStyle=2;fontColor=#334155;labelBackgroundColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="370" y="823" width="420" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="msg4-22" value="14. Affiche le QR Code&lt;br&gt;ou le blocage DAR" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#0f172a;fontColor=#0f172a;endArrow=open;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="400" y="1029" as="sourcePoint" /><mxPoint x="130" y="1029" as="targetPoint" /></mxGeometry>
         </mxCell>
       </root>
     </mxGraphModel>
