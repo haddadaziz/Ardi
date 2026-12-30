@@ -14,14 +14,19 @@ export type FormState = {
 
 export const initialFormState: FormState = { fieldErrors: {} };
 
-const emailErrors: Record<string, FieldErrors[string]> = {
-  EMAIL_TAKEN: "taken",
-  ALREADY_INVITED: "alreadyInvited",
-  ALREADY_MEMBER: "alreadyMember",
+/** Refused for one field, by the rules that need the database. */
+const fieldCodes: Record<string, [field: string, FieldErrors[string]]> = {
+  EMAIL_TAKEN: ["email", "taken"],
+  ALREADY_INVITED: ["email", "alreadyInvited"],
+  ALREADY_MEMBER: ["email", "alreadyMember"],
+  TAG_TAKEN: ["tagNumber", "taken"],
 };
 
 export function toFormState({ code, fields }: ApiError): FormState {
-  if (emailErrors[code]) return { fieldErrors: { email: emailErrors[code] } };
+  if (fieldCodes[code]) {
+    const [field, error] = fieldCodes[code];
+    return { fieldErrors: { [field]: error } };
+  }
   if (!fields) return { fieldErrors: {}, errorCode: code };
   return {
     fieldErrors: Object.fromEntries(

@@ -2,9 +2,21 @@
 
 import { createContext, type Dispatch, useContext } from "react";
 import type { Bounds } from "@/lib/geometry";
-import type { ActiveCrop, Crop, Farm, Parcel, Position, User } from "@/lib/api";
+import type {
+  ActiveCrop,
+  Building,
+  Crop,
+  Farm,
+  Herd,
+  Parcel,
+  Position,
+  User,
+} from "@/lib/api";
 import type { Draft, DraftAction } from "./draft";
 import type { MyPosition } from "./use-my-position";
+
+/** A building being placed on the map. Its position is empty until the first touch. */
+export type Placing = { at: Position | null };
 
 type MapContextValue = {
   user: User;
@@ -12,6 +24,11 @@ type MapContextValue = {
   /** Every parcel, archived ones included. */
   parcels: Parcel[];
   crops: Crop[];
+  buildings: Building[];
+  herds: Herd[];
+  placing: Placing | null;
+  /** Null when no building is being placed. */
+  setPlacing: (placing: Placing | null) => void;
   draft: Draft | null;
   changeDraft: Dispatch<DraftAction>;
   /** Shows another crop on the open parcel, such as the one of a past season. */

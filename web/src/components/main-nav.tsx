@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Logo } from "@/components/logo";
 import { Icon } from "@/components/map/map-controls";
+import { BARN } from "@/components/livestock/barn";
 
 const pages = [
   {
@@ -13,6 +14,12 @@ const pages = [
     isOpen: (path: string) =>
       ["/", "/domaine"].includes(path) || path.startsWith("/parcelles"),
     icon: "M9 4L3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4zM9 4v13.5M15 6.5V20",
+  },
+  {
+    key: "livestock",
+    href: "/elevage",
+    isOpen: (path: string) => path.startsWith("/elevage"),
+    icon: BARN,
   },
   {
     key: "team",

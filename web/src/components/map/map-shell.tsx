@@ -15,11 +15,20 @@ import { AccountMenu } from "@/components/account-menu";
 import { boundsOf } from "@/components/farm/regions";
 import { Logo } from "@/components/logo";
 import { MainNav } from "@/components/main-nav";
-import type { ActiveCrop, Crop, Farm, Parcel, Position, User } from "@/lib/api";
-import type { Bounds } from "@/lib/geometry";
+import type {
+  ActiveCrop,
+  Building,
+  Crop,
+  Farm,
+  Herd,
+  Parcel,
+  Position,
+  User,
+} from "@/lib/api";
+import { type Bounds, cornersOf, labelPointOf } from "@/lib/geometry";
 import { reduceDraft } from "./draft";
 import type { FarmMapHandle } from "./farm-map";
-import { MapContext } from "./map-context";
+import { MapContext, type Placing } from "./map-context";
 import { useMyPosition } from "./use-my-position";
 
 /** Loaded apart: the other pages do without the code of the map. */
@@ -30,6 +39,8 @@ type MapShellProps = {
   farm: Farm;
   parcels: Parcel[];
   crops: Crop[];
+  buildings: Building[];
+  herds: Herd[];
   esriKey: string;
   children: ReactNode;
 };
@@ -40,16 +51,23 @@ export function MapShell({
   farm,
   parcels,
   crops,
+  buildings,
+  herds,
   esriKey,
   children,
 }: MapShellProps) {
   const t = useTranslations("Map");
   const router = useRouter();
-  const { id: selectedId = null } = useParams<{ id?: string }>();
+  const { id: selectedId = null, ...params } = useParams<{
+    id?: string;
+    buildingId?: string;
+    herdId?: string;
+  }>();
   const [draft, changeDraft] = useReducer(reduceDraft, null);
   const [pointedId, point] = useState<string | null>(null);
   const [preview, previewCrop] = useState<ActiveCrop | null>(null);
   const [isSoilShown, showSoil] = useState(false);
+  const [placing, setPlacing] = useState<Placing | null>(null);
   const { here, startLocating, stopLocating } = useMyPosition();
   const map = useRef<FarmMapHandle>(null);
   const panel = useRef<HTMLElement>(null);
@@ -64,6 +82,10 @@ export function MapShell({
       farm,
       parcels,
       crops,
+      buildings,
+      herds,
+      placing,
+      setPlacing,
       draft,
       changeDraft,
       previewCrop,
@@ -80,6 +102,9 @@ export function MapShell({
       farm,
       parcels,
       crops,
+      buildings,
+      herds,
+      placing,
       draft,
       pointedId,
       goTo,
@@ -101,6 +126,25 @@ export function MapShell({
         ),
     [parcels, selectedId, preview],
   );
+  // The page of a building or of a herd shows where the animals are.
+  const herd = herds.find(({ id }) => id === params.herdId);
+  const building = buildings.find(
+    ({ id }) => id === (params.buildingId ?? herd?.buildingId),
+  );
+  const pasture = parcels.find(({ id }) => id === herd?.grazing?.parcelId);
+  const focus: Position | null = pasture
+    ? labelPointOf(cornersOf(pasture.polygon))
+    : building
+      ? [building.longitude, building.latitude]
+      : null;
+  // The pin of the building that moves replaces the one at its old place.
+  const pins = useMemo(
+    () =>
+      placing
+        ? buildings.filter(({ id }) => id !== params.buildingId)
+        : buildings,
+    [buildings, placing, params.buildingId],
+  );
   const home = useMemo(() => boundsOf(farm.region), [farm.region]);
 
   return (
@@ -116,6 +160,13 @@ export function MapShell({
             outline={farm.outline}
             here={here}
             parcels={shown}
+            buildings={pins}
+            herds={herds}
+            selectedBuildingId={building?.id ?? null}
+            onSelectBuilding={(id) => router.push(`/elevage/batiments/${id}`)}
+            focus={focus}
+            placing={placing}
+            onPlace={(at) => setPlacing({ at })}
             selectedId={selectedId}
             draft={draft}
             onDraft={changeDraft}

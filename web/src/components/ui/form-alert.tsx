@@ -13,6 +13,16 @@ const knownCodes = [
   "SEASON_NOT_FOUND",
   "SOIL_ANALYSIS_EXISTS",
   "SOIL_ANALYSIS_NOT_FOUND",
+  "BUILDING_NOT_FOUND",
+  "BUILDING_IN_USE",
+  "HERD_NOT_FOUND",
+  "HERD_IN_USE",
+  "NOT_ENOUGH_ANIMALS",
+  "ANIMAL_NOT_FOUND",
+  "ANIMAL_GONE",
+  "MOVEMENT_NOT_FOUND",
+  "MOVEMENT_LOCKED",
+  "GRAZING_NOT_FOUND",
 ] as const;
 
 /** The error of a whole form. Its place exists from the start, so that it is read aloud. */

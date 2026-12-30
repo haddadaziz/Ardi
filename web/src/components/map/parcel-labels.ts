@@ -11,6 +11,9 @@ type Label = {
   height: number;
 };
 
+/** Its center and its size on the screen. */
+type Box = { x: number; y: number; width: number; height: number };
+
 /** Free space kept between two labels, in pixels. */
 const GAP = 6;
 
@@ -23,6 +26,8 @@ export class ParcelLabels {
     private readonly map: MapLibreMap,
     private readonly onSelect: (id: string) => void,
     private readonly onPoint: (id: string | null) => void,
+    /** The buildings, which the names must leave visible. */
+    private readonly pins: () => Box[],
   ) {
     map.on("move", this.requestFit);
   }
@@ -90,7 +95,7 @@ export class ParcelLabels {
     this.clear();
   }
 
-  private readonly requestFit = () => {
+  readonly requestFit = () => {
     this.frame ||= requestAnimationFrame(() => {
       this.frame = 0;
       this.fit();
@@ -99,18 +104,22 @@ export class ParcelLabels {
 
   /** Where labels would cover each other, the smaller parcels become a dot. */
   private fit() {
-    const placed: { x: number; y: number; width: number; height: number }[] =
-      [];
+    const pins = this.pins();
+    const placed: Box[] = [...pins];
     const largestFirst = [...this.labels.values()].sort(
       (a, b) => b.hectares - a.hectares,
     );
     for (const { marker, width, height } of largestFirst) {
-      const { x, y } = this.map.project(marker.getLngLat());
-      const isCovered = placed.some(
-        (other) =>
-          Math.abs(other.x - x) < (other.width + width) / 2 + GAP &&
-          Math.abs(other.y - y) < (other.height + height) / 2 + GAP,
-      );
+      const { x, y: middle } = this.map.project(marker.getLngLat());
+      const touches = (y: number) => (other: Box) =>
+        Math.abs(other.x - x) < (other.width + width) / 2 + GAP &&
+        Math.abs(other.y - y) < (other.height + height) / 2 + GAP;
+      // A building next to the name moves it down, if it stays on its parcel.
+      const pin = pins.find(touches(middle));
+      const below = pin ? pin.y + (pin.height + height) / 2 + GAP + 1 : middle;
+      const y = below - middle <= height ? below : middle;
+      const isCovered = placed.some(touches(y));
+      marker.setOffset([0, isCovered ? 0 : y - middle]);
       marker.getElement().dataset.dot = String(isCovered);
       if (!isCovered) placed.push({ x, y, width, height });
     }

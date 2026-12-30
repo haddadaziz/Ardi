@@ -170,6 +170,84 @@ export type Crop = {
   isPerennial: boolean;
 };
 
+export type BuildingType =
+  "COWSHED" | "SHEEPFOLD" | "GOAT_SHED" | "POULTRY_HOUSE" | "OTHER";
+
+export type Building = {
+  id: string;
+  name: string;
+  type: BuildingType;
+  longitude: number;
+  latitude: number;
+  capacity: number;
+  /** Can be above the capacity. */
+  headcount: number;
+};
+
+export type Species = "CATTLE" | "CAMEL" | "SHEEP" | "GOAT" | "POULTRY";
+
+export type HerdTracking = "INDIVIDUAL" | "BATCH";
+
+export type Grazing = {
+  id: string;
+  parcelId: string;
+  startDate: string;
+  /** Empty while the herd is there. */
+  endDate: string | null;
+};
+
+export type Herd = {
+  id: string;
+  name: string;
+  species: Species;
+  tracking: HerdTracking;
+  breed: string | null;
+  origin: string | null;
+  buildingId: string | null;
+  headcount: number;
+  /** Empty for a herd that never had animals. */
+  arrivalDate: string | null;
+  grazing: Grazing | null;
+};
+
+export type EntryType = "INITIAL" | "BIRTH" | "PURCHASE";
+
+export type ExitType = "SALE" | "DEATH" | "SLAUGHTER";
+
+export type Animal = {
+  id: string;
+  tagNumber: string;
+  nationalId: string | null;
+  name: string | null;
+  breed: string | null;
+  sex: "FEMALE" | "MALE";
+  birthDate: string | null;
+  motherId: string | null;
+  motherTag: string | null;
+  status: "ACTIVE" | ExitType;
+};
+
+export type HerdMovement = {
+  id: string;
+  type: EntryType | ExitType | "TRANSFER_IN" | "TRANSFER_OUT";
+  date: string;
+  /** Always positive: the type gives the direction. */
+  quantity: number;
+  notes: string | null;
+  animalId: string | null;
+  animalTag: string | null;
+  /** The other side of a transfer. */
+  otherHerd: string | null;
+};
+
+export type HerdDetail = Herd & {
+  /** Those that left stay. Empty for a batch. */
+  animals: Animal[];
+  /** The latest first. */
+  movements: HerdMovement[];
+  grazings: Grazing[];
+};
+
 export type Tokens = {
   accessToken: string;
   accessTokenExpiresAt: string;

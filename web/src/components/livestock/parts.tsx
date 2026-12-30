@@ -1,0 +1,150 @@
+"use client";
+
+import Link from "next/link";
+import { useFormatter, useTranslations } from "next-intl";
+import {
+  type CSSProperties,
+  type ReactNode,
+  useState,
+  useTransition,
+} from "react";
+import { useFarmMap } from "@/components/map/map-context";
+import { PageHeading } from "@/components/page-heading";
+import { Button, buttonStyle } from "@/components/ui/button";
+import { FormAlert } from "@/components/ui/form-alert";
+import type { Building, Herd } from "@/lib/api";
+
+export const linkStyle =
+  "-my-2.5 inline-flex min-h-11 items-center text-lime underline-offset-4 hover:underline";
+
+export function Missing({ what }: { what: "building" | "herd" | "animal" }) {
+  const t = useTranslations("Livestock");
+  return (
+    <div className="animate-rise space-y-4 px-5">
+      <PageHeading title={t(`missing.${what}`)} subtitle={t("missing.hint")} />
+      <Link href="/elevage" className={buttonStyle("outline")}>
+        {t("back")}
+      </Link>
+    </div>
+  );
+}
+
+export function Fact({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 py-2.5">
+      <dt className="shrink-0 text-muted">{label}</dt>
+      <dd className="min-w-0 text-end font-semibold">{children}</dd>
+    </div>
+  );
+}
+
+/** How full a building is. The numbers are always written beside it. */
+export function OccupancyBar({ headcount, capacity }: Building) {
+  return (
+    <div
+      aria-hidden="true"
+      data-full={headcount > capacity}
+      className="occupancy"
+      style={{ "--ratio": headcount / capacity } as CSSProperties}
+    >
+      <span />
+    </div>
+  );
+}
+
+export function HerdRow({ herd }: { herd: Herd }) {
+  const t = useTranslations("Livestock");
+  const format = useFormatter();
+  const { parcels } = useFarmMap();
+  const { id, name, species, breed, headcount, grazing } = herd;
+  const pasture = parcels.find(({ id }) => id === grazing?.parcelId);
+  return (
+    <Link
+      href={`/elevage/troupeaux/${id}`}
+      className="flex items-center gap-3 rounded-2xl px-3 py-2 transition-colors duration-200 hover:bg-surface"
+    >
+      <span className="min-w-0 grow">
+        <span className="block truncate font-semibold">{name}</span>
+        <span className="block truncate text-sm text-muted">
+          {[
+            t(`species.${species}`),
+            breed,
+            pasture && t("grazingOn", { parcel: pasture.name }),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </span>
+      </span>
+      <span className="shrink-0 font-semibold tabular-nums">
+        {format.number(headcount)}
+      </span>
+    </Link>
+  );
+}
+
+type RemoveProps = {
+  label: string;
+  question: string;
+  hint?: string;
+  /** Returns the code of the error, if there is one. */
+  action: () => Promise<string | undefined>;
+  /** A small link in a list, instead of a button. */
+  isSmall?: boolean;
+};
+
+/** Asks once more before something disappears. */
+export function Remove(props: RemoveProps) {
+  const t = useTranslations("Livestock");
+  const { label, question, hint, action, isSmall } = props;
+  const [isAsking, setIsAsking] = useState(false);
+  const [isPending, startTransition] = useTransition();
+  const [errorCode, setErrorCode] = useState<string>();
+
+  if (!isAsking) {
+    return isSmall ? (
+      <button
+        type="button"
+        onClick={() => setIsAsking(true)}
+        className="min-h-9 cursor-pointer text-sm font-semibold text-muted underline-offset-4 hover:text-ink hover:underline"
+      >
+        {label}
+      </button>
+    ) : (
+      <Button variant="outline" onClick={() => setIsAsking(true)}>
+        {label}
+      </Button>
+    );
+  }
+  return (
+    <div
+      role="group"
+      aria-label={question}
+      className="w-full animate-reveal space-y-3"
+    >
+      <div>
+        <p className="font-semibold">{question}</p>
+        {hint && <p className="text-sm text-pretty text-muted">{hint}</p>}
+      </div>
+      <FormAlert code={errorCode} />
+      <div className="grid grid-cols-2 gap-3">
+        <Button variant="outline" autoFocus onClick={() => setIsAsking(false)}>
+          {t("keep")}
+        </Button>
+        <Button
+          pending={isPending}
+          onClick={() =>
+            startTransition(async () => setErrorCode(await action()))
+          }
+        >
+          {label}
+        </Button>
+      </div>
+    </div>
+  );
+}
