@@ -13,6 +13,7 @@ import { FormAlert } from "@/components/ui/form-alert";
 import type { Parcel } from "@/lib/api";
 import { AlertBanner } from "@/components/rotation/rotation-alert";
 import { MiniStrip } from "@/components/rotation/season-strip";
+import { SoilBadge } from "@/components/soil/soil-badge";
 import { useCropName } from "./use-crop-name";
 
 /** The page of a parcel, next to its 3D view. */
@@ -86,7 +87,23 @@ function Sheet({ parcel }: { parcel: Parcel }) {
           </span>
         </Fact>
         {crop && <CropDate parcel={parcel} />}
-        <Fact label={t("soil")}>{tSoils(soilType)}</Fact>
+        <Fact label={t("soil")}>
+          <span className="flex flex-wrap items-center justify-end gap-x-3">
+            {tSoils(soilType)}
+            {(parcel.soil || (isManager && !isArchived)) && (
+              <Link
+                href={`/parcelles/${id}/sol`}
+                className="-my-2.5 inline-flex min-h-11 items-center text-lime underline-offset-4 hover:underline"
+              >
+                {parcel.soil ? (
+                  <SoilBadge level={parcel.soil.level} />
+                ) : (
+                  t("analyseSoil")
+                )}
+              </Link>
+            )}
+          </span>
+        </Fact>
         <Fact label={t("irrigation")}>{tIrrigation(irrigationSystem)}</Fact>
         <Fact label={t("rotation")}>
           <Link

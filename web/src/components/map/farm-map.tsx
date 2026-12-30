@@ -38,15 +38,21 @@ type FarmMapProps = {
   pointedId: string | null;
   onPoint: (id: string | null) => void;
   onSelect: (id: string) => void;
+  /** Colours the parcels by the state of their soil. */
+  isSoilShown: boolean;
+  onShowSoil: (isShown: boolean) => void;
 };
 
 /** Gives the state of the page to the scene, which moves from one to the next. */
 export default function FarmMap(props: FarmMapProps) {
   const { ref, panel, parcels, selectedId, draft, pointedId, esriKey } = props;
   const { outline, here } = props;
+  const hasSoil = parcels.some(({ soil }) => soil !== null);
+  const isSoilShown = props.isSoilShown && hasSoil && draft === null;
   const t = useTranslations("Map");
   const tDraw = useTranslations("Draw");
   const tParcels = useTranslations("Parcels");
+  const tSoil = useTranslations("Soil");
   const format = useFormatter();
   const cropName = useCropName();
   const container = useRef<HTMLDivElement>(null);
@@ -135,7 +141,13 @@ export default function FarmMap(props: FarmMapProps) {
   const labels = useMemo(
     () =>
       new Map(
-        parcels.map(({ id, name, crop, areaHectares }) => {
+        parcels.map(({ id, name, crop, areaHectares, soil }) => {
+          if (isSoilShown) {
+            const detail = soil
+              ? tSoil("onMap", { level: tSoil(`levels.${soil.level}`) })
+              : tSoil("notAnalysed");
+            return [id, { name, detail }];
+          }
           const area = format.number(areaHectares, {
             maximumFractionDigits: 1,
           });
@@ -145,7 +157,7 @@ export default function FarmMap(props: FarmMapProps) {
           return [id, { name, detail }];
         }),
       ),
-    [parcels, format, tParcels, cropName],
+    [parcels, isSoilShown, format, tParcels, tSoil, cropName],
   );
   // Before the parcels and the views, which are framed by the farm.
   useEffect(() => scene.current?.setFarm(outline), [outline]);
@@ -154,6 +166,8 @@ export default function FarmMap(props: FarmMapProps) {
     () => scene.current?.setParcels(parcels, labels),
     [parcels, labels],
   );
+
+  useEffect(() => scene.current?.setSoilShown(isSoilShown), [isSoilShown]);
 
   const selected = parcels.find(({ id }) => id === selectedId);
   useEffect(
@@ -189,6 +203,9 @@ export default function FarmMap(props: FarmMapProps) {
         onCloseNotice={() => setNotice(null)}
         hasImagery={Boolean(esriKey)}
         canTilt={selected !== undefined && draft === null}
+        hasSoil={hasSoil && draft === null}
+        isSoilShown={isSoilShown}
+        onShowSoil={() => props.onShowSoil(!isSoilShown)}
         is3D={is3D}
         onTilt={() => {
           setNotice(null);

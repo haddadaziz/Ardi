@@ -158,7 +158,7 @@ Les en-têtes de sécurité du site sont dans `web/next.config.ts`.
 - **Domaine** : le gérant le délimite juste après avoir créé son exploitation, sur `/domaine`. Une exploitation sans contour reste utilisable, et la carte propose de l'ajouter. Les parcelles se dessinent ensuite sur le domaine. Une parcelle qui en dépasse est signalée sans être refusée, car certaines exploitations ont des terres séparées.
 - **Retrouver sa ferme** : par la position GPS (avec l'ajout d'un coin là où l'on se trouve), par un village, par des coordonnées ou par un lien Google Maps. Les noms des lieux et des routes s'affichent pendant le dessin. Sur un téléphone, la position GPS exige HTTPS.
 - **Culture en place** : c'est la saison (`crop_rotations`) sans date de fin. Modifier la parcelle corrige cette saison, sans en ajouter une autre.
-- **Rotation** : voir ci-dessous.
+- **Rotation et analyses de sol** : voir ci-dessous.
 - **Archivage** : rien n'est supprimé. Une parcelle archivée ne se modifie plus (409 `PARCEL_ARCHIVED`).
 - **Valeurs agronomiques** (`crops`) : ordres de grandeur, à faire vérifier par un agronome avant d'en tirer des conseils.
 - **Vue 3D** : la photo est posée sur le relief, et les plants sont une illustration, choisie selon la culture et sa date. La vue du dessus la remplace sur un appareil modeste ou trop lent, et le bouton « 3D » permet de choisir.
@@ -178,6 +178,23 @@ L'historique (`seasons`) et l'alerte (`rotationAlert`) font partie de chaque par
 - **Pas d'alerte** pour un verger ou une vigne (`crops.is_perennial`), ni après une année entière sans culture.
 - **Conseils** : trois cultures au plus. Des légumineuses d'abord, ou des céréales après une légumineuse. Sur une parcelle en bour, seulement des cultures qui poussent avec la pluie (`crops.grows_rainfed`).
 - Une parcelle porte une culture à la fois : deux saisons qui se chevauchent sont refusées (409 `SEASON_OVERLAP`).
+
+### Analyses de sol
+
+| Route | Effet |
+| --- | --- |
+| `GET /api/parcels/:id/soil-analyses` | Analyses, de la plus récente à la plus ancienne, comparées à la culture en place, ou à une autre avec `?crop=TOMATO` |
+| `POST /api/parcels/:id/soil-analyses` | Le gérant enregistre les résultats du laboratoire, une analyse par jour au plus |
+| `PUT` et `DELETE /api/parcels/:id/soil-analyses/:analysisId` | Le gérant corrige ou retire une analyse |
+
+Le diagnostic et les conseils ne sont pas enregistrés : ils sont recalculés à chaque lecture, car ils dépendent de la culture. Les règles sont dans `api/src/parcels/soil-rules.ts`. **Ce sont des repères généraux, à faire valider par un agronome.**
+
+- **Unités** : azote minéral, P₂O₅ Olsen et K₂O échangeable en mg/kg, matière organique en %, conductivité en dS/m.
+- **pH et salinité** : comparés à ce que la culture supporte (table `crops`, seuils de salinité de la [FAO](https://www.fao.org/4/T0234E/T0234E03.htm)). Ces seuils valent pour la pâte saturée : une mesure sur extrait 1/5 est multipliée par 14 (sable), 6,5 (argile) ou 9,5 (autres sols).
+- **Azote** : besoin de la culture, moins l'azote minéral des 30 premiers centimètres (1 mg/kg = 4,2 kg/ha). Jamais d'apport pour une légumineuse.
+- **Phosphore et potassium** : sol pauvre sous 17,5 mg/kg de P₂O₅ ou 225 mg/kg de K₂O, riche au-dessus de 35 ou 300. La dose est de 120 % du besoin sur un sol pauvre, 100 % sur un sol moyen, rien sur un sol riche. Repères tirés des [normes établies dans les Doukkala](https://agrimaroc.net/intensificationagricole/10-badraoui.pdf) pour le blé et la betterave irrigués, étendus ici aux autres cultures. Le seuil de 35 est un choix d'Ardi.
+- **Matière organique** : 20 t/ha de fumier ou de compost sous 2 %.
+- **État du sol** (`soil` de chaque parcelle, couleurs de la carte) : bon, à surveiller, ou à corriger si une valeur est très loin du seuil.
 
 ### Clé Esri
 

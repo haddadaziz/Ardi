@@ -481,6 +481,50 @@
     }
   }
 
+  /* The state of a soil, in the colours of the map (map-scene.ts). */
+  [data-soil="GOOD"] {
+    --soil: #74c365;
+  }
+
+  [data-soil="WATCH"] {
+    --soil: #f0c04f;
+  }
+
+  [data-soil="POOR"] {
+    --soil: #f2714f;
+  }
+
+  /* A value of the soil against the range that suits the crop. */
+  .soil-gauge {
+    position: relative;
+    height: 0.375rem;
+    border-radius: 1rem;
+    background: var(--color-line);
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      inset-inline: var(--from) calc(100% - var(--to));
+      border-radius: inherit;
+      background: rgb(200 241 105 / 0.55);
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      inset-inline-start: var(--at);
+      width: 0.75rem;
+      height: 0.75rem;
+      margin-inline-start: -0.375rem;
+      translate: 0 -50%;
+      border: 2px solid var(--color-ground);
+      border-radius: 50%;
+      background: var(--soil);
+    }
+  }
+
   .season-strip {
     display: flex;
     gap: 0.75rem;

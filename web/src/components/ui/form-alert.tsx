@@ -11,6 +11,8 @@ const knownCodes = [
   "CROP_IN_USE",
   "SEASON_OVERLAP",
   "SEASON_NOT_FOUND",
+  "SOIL_ANALYSIS_EXISTS",
+  "SOIL_ANALYSIS_NOT_FOUND",
 ] as const;
 
 /** The error of a whole form. Its place exists from the start, so that it is read aloud. */

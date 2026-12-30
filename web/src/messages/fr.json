@@ -170,7 +170,9 @@
     "PARCEL_ARCHIVED": "Cette parcelle est archivée. Remettez-la sur la carte pour la modifier.",
     "CROP_IN_USE": "Des interventions ou des récoltes dépendent de cette culture.",
     "SEASON_OVERLAP": "Une autre culture occupait déjà la parcelle à ces dates.",
-    "SEASON_NOT_FOUND": "Cette saison n'existe plus."
+    "SEASON_NOT_FOUND": "Cette saison n'existe plus.",
+    "SOIL_ANALYSIS_EXISTS": "Cette parcelle a déjà une analyse à cette date.",
+    "SOIL_ANALYSIS_NOT_FOUND": "Cette analyse n'existe plus."
   },
   "Error": {
     "title": "Le service ne répond pas",
@@ -193,7 +195,9 @@
     "noKey": "Images satellite non configurées : ajoutez ESRI_API_KEY dans le fichier .env.",
     "keyRefused": "Les images satellite ne s'affichent pas. Vérifiez la connexion et la clé Esri.",
     "slow": "La vue 3D était lente sur cet appareil : la vue du dessus la remplace.",
-    "unavailable": "Ce navigateur ne peut pas afficher la carte. Vos parcelles restent accessibles dans la liste."
+    "unavailable": "Ce navigateur ne peut pas afficher la carte. Vos parcelles restent accessibles dans la liste.",
+    "showSoil": "Colorer selon l'état du sol",
+    "hideSoil": "Masquer l'état du sol"
   },
   "Parcels": {
     "summary": "{count, plural, =0 {Aucune parcelle} one {# parcelle} other {# parcelles}}, {area} ha",
@@ -237,7 +241,8 @@
     "bound": "Délimiter le domaine",
     "changeBounds": "Contour du domaine",
     "rotation": "Rotation",
-    "seasons": "{count, plural, =0 {À compléter} one {# saison} other {# saisons}}"
+    "seasons": "{count, plural, =0 {À compléter} one {# saison} other {# saisons}}",
+    "analyseSoil": "Analyser"
   },
   "Draw": {
     "title": "Dessiner une parcelle",
@@ -424,5 +429,136 @@
     "Cucurbitaceae": "cucurbitacées",
     "Amaranthaceae": "amarantacées",
     "Rosaceae": "rosacées"
+  },
+  "Soil": {
+    "title": "Analyse de sol",
+    "back": "Retour à la fiche",
+    "empty": "Aucune analyse enregistrée. Recopiez les résultats du laboratoire : Ardi les compare aux besoins de la culture et calcule les apports.",
+    "emptyTechnician": "Votre gérant n'a pas encore saisi d'analyse.",
+    "date": "Analyse du {date}",
+    "chooseDate": "Date de l'analyse",
+    "compare": "Comparer avec",
+    "bare": "Sans culture",
+    "levels": {
+      "GOOD": "Bon état",
+      "WATCH": "À surveiller",
+      "POOR": "À corriger"
+    },
+    "notAnalysed": "Sol non analysé",
+    "onMap": "Sol : {level}",
+    "measures": {
+      "PH": "pH",
+      "NITROGEN": "Azote",
+      "PHOSPHORUS": "Phosphore",
+      "POTASSIUM": "Potassium",
+      "ORGANIC_MATTER": "Matière organique",
+      "SALINITY": "Salinité"
+    },
+    "units": {
+      "PH": "",
+      "NITROGEN": "mg/kg",
+      "PHOSPHORUS": "mg/kg",
+      "POTASSIUM": "mg/kg",
+      "ORGANIC_MATTER": "%",
+      "SALINITY": "dS/m"
+    },
+    "statuses": {
+      "PH": {
+        "LOW": "trop acide",
+        "OK": "correct",
+        "HIGH": "trop basique"
+      },
+      "NITROGEN": {
+        "LOW": "faible",
+        "OK": "correct",
+        "HIGH": "riche"
+      },
+      "PHOSPHORUS": {
+        "LOW": "faible",
+        "OK": "correct",
+        "HIGH": "riche"
+      },
+      "POTASSIUM": {
+        "LOW": "faible",
+        "OK": "correct",
+        "HIGH": "riche"
+      },
+      "ORGANIC_MATTER": {
+        "LOW": "faible",
+        "OK": "correct",
+        "HIGH": "correct"
+      },
+      "SALINITY": {
+        "LOW": "correct",
+        "OK": "correct",
+        "HIGH": "trop salé"
+      }
+    },
+    "target": {
+      "between": "visé : {min} à {max}",
+      "above": "visé : {min} ou plus",
+      "below": "visé : {max} ou moins"
+    },
+    "advice": "Apports ({count})",
+    "adviceFor": "{crop}, {area} ha",
+    "noAdvice": "Rien à apporter pour cette culture.",
+    "noDose": "Choisissez une culture pour calculer les doses d'engrais.",
+    "kinds": {
+      "LEACH_SALTS": "Lessiver les sels",
+      "TOLERANT_CROP": "Culture tolérante au sel",
+      "LIME": "Chauler",
+      "ACIDIFY": "Engrais acidifiants",
+      "ORGANIC_MATTER": "Fumier ou compost",
+      "NITROGEN": "Azote (N)",
+      "PHOSPHORUS": "Phosphore (P₂O₅)",
+      "POTASSIUM": "Potassium (K₂O)"
+    },
+    "hints": {
+      "LEACH_SALTS": "Arrosez abondamment avant le semis, avec un bon drainage. Évitez le chlorure de potassium.",
+      "TOLERANT_CROP": "Sans irrigation, les sels restent. L'orge les supporte bien.",
+      "LIME": "Demandez au laboratoire le besoin en chaux de ce sol.",
+      "ACIDIFY": "Préférez le sulfate d'ammoniaque, et placez le phosphore près des racines.",
+      "ORGANIC_MATTER": "Bien décomposé, avant le semis ou la plantation.",
+      "NITROGEN": "En plusieurs apports. L'azote du sol change à chaque saison.",
+      "PHOSPHORUS": "Avant le semis ou la plantation.",
+      "POTASSIUM": "Avant le semis, ou pendant la croissance en goutte-à-goutte."
+    },
+    "perHectare": "{dose}/ha",
+    "total": "{dose} au total",
+    "kg": "{value} kg",
+    "t": "{value} t",
+    "disclaimer": "Repères généraux, à confirmer avec un agronome.",
+    "add": "Nouvelle analyse",
+    "addFirst": "Saisir une analyse",
+    "correct": "Modifier",
+    "results": "Résultats",
+    "views": "Résultats ou apports"
+  },
+  "SoilForm": {
+    "addTitle": "Nouvelle analyse",
+    "editTitle": "Modifier l'analyse",
+    "analysisDate": "Date de l'analyse",
+    "ph": "pH (eau)",
+    "nitrogenN": "N minéral",
+    "phosphorusP": "P₂O₅ Olsen",
+    "potassiumK": "K₂O",
+    "organicMatter": "Matière org.",
+    "salinityEC": "Conductivité",
+    "salinityMethod": "Méthode",
+    "choose": "Choisir",
+    "methods": {
+      "SATURATED_PASTE": "Pâte saturée",
+      "EXTRACT_1_5": "Extrait 1/5"
+    },
+    "methodHint": "La méthode de conductivité est écrite sur le rapport du laboratoire.",
+    "invalid": "À vérifier",
+    "required": "Requise",
+    "add": "Enregistrer l'analyse",
+    "save": "Enregistrer",
+    "pending": "Enregistrement…",
+    "remove": "Retirer",
+    "removeQuestion": "Retirer cette analyse ?",
+    "keep": "Garder",
+    "cancel": "Annuler"
   }
 }
