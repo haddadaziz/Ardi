@@ -12,7 +12,7 @@ Ce qui n'est pas nécessaire pour développer et présenter le projet, mais qui 
 | HTTPS | Les mots de passe circulent en clair sans lui. L'hébergeur doit transmettre l'en-tête `X-Forwarded-Proto: https`, sinon les cookies ne sont pas marqués `Secure` | Au déploiement |
 | Configuration Docker de production | `docker-compose.yml` sert au développement : il contient Adminer, Swagger et un mot de passe de base connu | Au déploiement |
 | Sauvegarde automatique de la base, avec un essai de restauration | Une panne ou une erreur effacerait les données de toutes les exploitations | Au déploiement |
-| Données personnelles (loi 09-08, CNDP) | Ardi enregistre des noms et des e-mails : formalités auprès de la CNDP, page de confidentialité, suppression d'un compte. À confirmer auprès de la CNDP | Avant le premier vrai utilisateur |
+| Données personnelles (loi 09-08, CNDP) | Ardi enregistre des noms et des e-mails : formalités auprès de la CNDP, page de confidentialité, suppression d'un compte. Un hébergement hors du Maroc est un transfert à déclarer aussi. À confirmer auprès de la CNDP | Avant le premier vrai utilisateur |
 | Premier compte administrateur | Personne ne peut s'inscrire comme administrateur | Avec les données de démonstration (ARDI-54), avec un mot de passe différent en production |
 
 ## Important
