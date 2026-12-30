@@ -68,16 +68,16 @@
           <mxGeometry x="1" y="28" width="258" height="91" as="geometry" />
         </mxCell>
         <mxCell id="cls-crop" value="Crop (Culture de référence)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=28;collapsible=0;fillColor=#dcfce7;strokeColor=#16a34a;fontColor=#14532d;fontSize=13;" vertex="1" parent="1">
-          <mxGeometry x="420" y="866" width="260" height="192" as="geometry" />
+          <mxGeometry x="420" y="866" width="260" height="220" as="geometry" />
         </mxCell>
-        <mxCell id="cls-crop-attrs" value="+ id: UUID&#xa;+ name: string {unique}&#xa;+ family: string&#xa;+ phMin: float&#xa;+ phMax: float&#xa;+ needN: float&#xa;+ needP: float&#xa;+ needK: float&#xa;+ maxSalinityEC: float" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-crop">
-          <mxGeometry x="1" y="28" width="258" height="133" as="geometry" />
+        <mxCell id="cls-crop-attrs" value="+ id: UUID&#xa;+ name: string {unique}&#xa;+ family: string&#xa;+ phMin: float&#xa;+ phMax: float&#xa;+ needN: float&#xa;+ needP: float&#xa;+ needK: float&#xa;+ maxSalinityEC: float&#xa;+ isPerennial: boolean&#xa;+ growsRainfed: boolean" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-crop">
+          <mxGeometry x="1" y="28" width="258" height="161" as="geometry" />
         </mxCell>
         <mxCell id="cls-crop-sep" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#16a34a;" vertex="1" parent="cls-crop">
-          <mxGeometry x="0" y="162" width="260" height="8" as="geometry" />
+          <mxGeometry x="0" y="190" width="260" height="8" as="geometry" />
         </mxCell>
         <mxCell id="cls-crop-methods" value="+ suggestRotations(): Crop[]" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-crop">
-          <mxGeometry x="1" y="170" width="258" height="21" as="geometry" />
+          <mxGeometry x="1" y="198" width="258" height="21" as="geometry" />
         </mxCell>
         <mxCell id="cls-parcel" value="Parcel (Parcelle)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=28;collapsible=0;fillColor=#dcfce7;strokeColor=#16a34a;fontColor=#14532d;fontSize=13;" vertex="1" parent="1">
           <mxGeometry x="800" y="490" width="260" height="234" as="geometry" />

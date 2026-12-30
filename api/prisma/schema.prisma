@@ -161,17 +161,21 @@ model Parcel {
 
 /// Reference data shared by every farm, filled by the migrations.
 model Crop {
-  id            String @id @default(uuid()) @db.Uuid
+  id            String  @id @default(uuid()) @db.Uuid
   /// Stable code, such as SOFT_WHEAT: the website translates it and picks the plant to draw.
-  code          String @unique
-  name          String @unique
+  code          String  @unique
+  name          String  @unique
   family        String
-  phMin         Float  @map("ph_min")
-  phMax         Float  @map("ph_max")
-  needN         Float  @map("need_n")
-  needP         Float  @map("need_p")
-  needK         Float  @map("need_k")
-  maxSalinityEC Float  @map("max_salinity_ec")
+  phMin         Float   @map("ph_min")
+  phMax         Float   @map("ph_max")
+  needN         Float   @map("need_n")
+  needP         Float   @map("need_p")
+  needK         Float   @map("need_k")
+  maxSalinityEC Float   @map("max_salinity_ec")
+  /// An orchard or a vineyard: it never raises the monoculture alert.
+  isPerennial   Boolean @default(false) @map("is_perennial")
+  /// Can be advised on a parcel without irrigation.
+  growsRainfed  Boolean @default(false) @map("grows_rainfed")
 
   rotations CropRotation[]
 

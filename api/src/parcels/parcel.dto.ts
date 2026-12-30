@@ -25,6 +25,7 @@ import {
   IrrigationType,
   type Parcel,
 } from '../generated/prisma/client.js';
+import { findRotationAlert, type RotationAlert } from './rotation.js';
 import { isSowingDate, toDay } from './season.js';
 import { SOIL_TYPES } from './soil-types.js';
 
@@ -100,10 +101,58 @@ export class UpdateParcelDto extends PartialType(CreateParcelDto, {
   skipNullProperties: false,
 }) {}
 
-export type ParcelWithCrop = Parcel & {
-  /** Only the season in progress. */
-  cropRotations: (CropRotation & { crop: Crop })[];
+export type Season = CropRotation & { crop: Crop };
+
+export type ParcelWithSeasons = Parcel & {
+  /** The latest first. The one in progress has no end date. */
+  cropRotations: Season[];
 };
+
+export class SeasonDto {
+  @ApiProperty({ format: 'uuid' })
+  id: string;
+
+  @ApiProperty({ example: '2026-2027', description: 'De septembre à août' })
+  season: string;
+
+  @ApiProperty({ example: 'SOFT_WHEAT' })
+  code: string;
+
+  @ApiProperty({ format: 'date', example: '2026-11-15' })
+  sowingDate: string;
+
+  @ApiProperty({
+    type: String,
+    format: 'date',
+    nullable: true,
+    description: 'Vide pour la culture en place',
+  })
+  endDate: string | null;
+
+  static from({ id, season, crop, sowingDate, endDate }: Season): SeasonDto {
+    return {
+      id,
+      season,
+      code: crop.code,
+      sowingDate: toDay(sowingDate),
+      endDate: endDate && toDay(endDate),
+    };
+  }
+}
+
+export class RotationAlertDto implements RotationAlert {
+  @ApiProperty({
+    enum: ['SAME_CROP', 'SAME_FAMILY'],
+    description: 'Même culture que la saison précédente, ou même famille',
+  })
+  kind: RotationAlert['kind'];
+
+  @ApiProperty({
+    example: 2,
+    description: 'Saisons de suite, celle-ci comprise',
+  })
+  seasons: number;
+}
 
 export class ParcelDto {
   @ApiProperty({ format: 'uuid' })
@@ -134,10 +183,24 @@ export class ParcelDto {
   @ApiProperty({ type: ActiveCropDto, nullable: true })
   crop: ActiveCropDto | null;
 
-  static from(parcel: ParcelWithCrop): ParcelDto {
+  @ApiProperty({
+    type: [SeasonDto],
+    description: 'Historique, de la saison la plus récente à la plus ancienne',
+  })
+  seasons: SeasonDto[];
+
+  @ApiProperty({
+    type: RotationAlertDto,
+    nullable: true,
+    description: 'Alerte de monoculture sur la culture en place',
+  })
+  rotationAlert: RotationAlertDto | null;
+
+  static from(parcel: ParcelWithSeasons): ParcelDto {
     const { id, name, areaHectares, soilType, irrigationSystem, isArchived } =
       parcel;
-    const current = parcel.cropRotations.at(0);
+    const { cropRotations } = parcel;
+    const current = cropRotations.find(({ endDate }) => !endDate);
     return {
       id,
       name,
@@ -149,6 +212,13 @@ export class ParcelDto {
       isArchived,
       crop: current
         ? { code: current.crop.code, sowingDate: toDay(current.sowingDate) }
+        : null,
+      seasons: cropRotations.map((season) => SeasonDto.from(season)),
+      rotationAlert: current
+        ? findRotationAlert(
+            current,
+            cropRotations.filter((season) => season !== current),
+          )
         : null,
     };
   }
@@ -165,7 +235,10 @@ export class CropDto {
   @ApiProperty({ example: 'Poaceae' })
   family: string;
 
-  static from({ code, name, family }: Crop): CropDto {
-    return { code, name, family };
+  @ApiProperty({ description: 'Verger ou vigne, en place pour des années' })
+  isPerennial: boolean;
+
+  static from({ code, name, family, isPerennial }: Crop): CropDto {
+    return { code, name, family, isPerennial };
   }
 }

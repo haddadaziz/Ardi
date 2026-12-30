@@ -56,7 +56,7 @@ describe('Parcels', () => {
   });
 
   const call = (
-    method: 'get' | 'post' | 'patch',
+    method: 'get' | 'post' | 'patch' | 'put' | 'delete',
     path: string,
     { accessToken }: SessionDto,
     body?: object,
@@ -119,6 +119,15 @@ describe('Parcels', () => {
       areaHectares: expect.closeTo(3.76, 1),
       isArchived: false,
       crop,
+      seasons: [
+        {
+          ...crop,
+          id: expect.any(String),
+          season: '2025-2026',
+          endDate: null,
+        },
+      ],
+      rotationAlert: null,
     });
     const { body: list } = await call('get', 'parcels', manager).expect(200);
     expect(list).toEqual([parcel]);
@@ -312,6 +321,234 @@ describe('Parcels', () => {
       code: 'OLIVE',
       name: 'Olivier',
       family: 'Oleaceae',
+      isPerennial: true,
+    });
+  });
+
+  describe('Seasons', () => {
+    const WHEAT = { code: 'SOFT_WHEAT', sowingDate: '2025-11-15' };
+    const past = (code: string, year: number) => ({
+      code,
+      sowingDate: `${year}-11-15`,
+      endDate: `${year + 1}-06-20`,
+    });
+
+    it('raises the monoculture alert when the same crop comes back', async () => {
+      const manager = await managerWithFarm();
+      const { id } = await createParcel(manager, { crop: WHEAT });
+      const path = `parcels/${id}`;
+
+      const { body: next } = await call('get', `${path}/next-crops`, manager);
+      expect(next.suggestions).toHaveLength(3);
+      expect(next.suggestions[0]).toEqual({
+        code: 'FABA_BEAN',
+        reason: 'FIXES_NITROGEN',
+      });
+      const verdictOf = (code: string) =>
+        next.crops.find((crop: { code: string }) => crop.code === code).alert;
+      expect(verdictOf('SOFT_WHEAT')).toEqual({
+        kind: 'SAME_CROP',
+        seasons: 2,
+      });
+      expect(verdictOf('BARLEY')).toEqual({ kind: 'SAME_FAMILY', seasons: 2 });
+      expect(verdictOf('CHICKPEA')).toBeNull();
+
+      const again = { code: 'SOFT_WHEAT', sowingDate: '2026-11-15' };
+      const { body } = await call('post', `${path}/next-season`, manager, {
+        endDate: '2026-06-20',
+        crop: again,
+      }).expect(200);
+      expect(body).toMatchObject({
+        crop: again,
+        rotationAlert: { kind: 'SAME_CROP', seasons: 2 },
+        seasons: [
+          { ...again, season: '2026-2027', endDate: null },
+          { ...WHEAT, season: '2025-2026', endDate: '2026-06-20' },
+        ],
+      });
+      const { body: list } = await call('get', 'parcels', manager);
+      expect(list).toEqual([body]);
+
+      // Correcting the crop in place takes the alert away.
+      const { body: corrected } = await call('patch', path, manager, {
+        crop: { code: 'CHICKPEA', sowingDate: '2026-11-15' },
+      }).expect(200);
+      expect(corrected.rotationAlert).toBeNull();
+      expect(corrected.seasons).toHaveLength(2);
+    });
+
+    it('leaves the parcel at rest, then starts again', async () => {
+      const manager = await managerWithFarm();
+      const { id } = await createParcel(manager, { crop: WHEAT });
+      const path = `parcels/${id}/next-season`;
+      const { body: rest } = await call('post', path, manager, {
+        endDate: '2026-06-20',
+      }).expect(200);
+      expect(rest).toMatchObject({ crop: null, rotationAlert: null });
+      expect(rest.seasons).toHaveLength(1);
+      await call('post', path, manager, {}).expect(400);
+      const { body } = await call('post', path, manager, {
+        crop: { code: 'LENTIL', sowingDate: '2026-11-20' },
+      }).expect(200);
+      expect(body.crop.code).toBe('LENTIL');
+    });
+
+    it.each([
+      ['no end for the crop in place', { endDate: undefined }, 'endDate'],
+      ['an end before the sowing', { endDate: '2025-01-01' }, 'endDate'],
+      ['an end to come', { endDate: '2999-01-01' }, 'endDate'],
+      ['an unknown crop', { crop: { ...WHEAT, code: 'X' } }, 'crop.code'],
+    ])('refuses %s, and changes nothing', async (_, values, field) => {
+      const manager = await managerWithFarm();
+      const parcel = await createParcel(manager, { crop: WHEAT });
+      const path = `parcels/${parcel.id}`;
+      const { body } = await call('post', `${path}/next-season`, manager, {
+        endDate: '2026-06-20',
+        crop: { code: 'LENTIL', sowingDate: '2026-11-20' },
+        ...values,
+      }).expect(400);
+      expect(body.fields[0].field).toBe(field);
+      const { body: after } = await call('get', path, manager);
+      expect(after).toEqual(parcel);
+    });
+
+    it('keeps past seasons, which cannot overlap', async () => {
+      const manager = await managerWithFarm();
+      const { id } = await createParcel(manager, { crop: WHEAT });
+      const path = `parcels/${id}/seasons`;
+      const send = (method: 'post' | 'put', to: string, body: object) =>
+        call(method, to, manager, body);
+
+      const { body: first } = await send(
+        'post',
+        path,
+        past('SOFT_WHEAT', 2024),
+      ).expect(201);
+      expect(first.rotationAlert).toEqual({ kind: 'SAME_CROP', seasons: 2 });
+      const [, { id: seasonId }] = first.seasons;
+
+      const { body: refusal } = await send('post', path, {
+        code: 'TOMATO',
+        sowingDate: '2025-03-01',
+        endDate: '2025-08-01',
+      }).expect(409);
+      expect(refusal.code).toBe('SEASON_OVERLAP');
+      // During the crop in place.
+      await send('post', path, {
+        code: 'TOMATO',
+        sowingDate: '2025-08-01',
+        endDate: '2025-12-01',
+      }).expect(409);
+      await send('post', path, {
+        ...past('TOMATO', 2022),
+        endDate: '2022-01-01',
+      }).expect(400);
+      // The crop in place cannot move before the end of the last one.
+      await call('patch', `parcels/${id}`, manager, {
+        crop: { ...WHEAT, sowingDate: '2025-05-01' },
+      }).expect(409);
+
+      const { body: corrected } = await send(
+        'put',
+        `${path}/${seasonId}`,
+        past('FABA_BEAN', 2024),
+      ).expect(200);
+      expect(corrected.rotationAlert).toBeNull();
+      const { body: removed } = await call(
+        'delete',
+        `${path}/${seasonId}`,
+        manager,
+      ).expect(200);
+      expect(removed.seasons).toHaveLength(1);
+
+      // The crop in place is not a past season.
+      const [current] = removed.seasons;
+      await call('delete', `${path}/${current.id}`, manager).expect(404);
+    });
+
+    it('accepts a single one of two identical requests', async () => {
+      const manager = await managerWithFarm();
+      const { id } = await createParcel(manager);
+      const statuses = await Promise.all(
+        [1, 2].map(async () => {
+          const { status } = await call(
+            'post',
+            `parcels/${id}/seasons`,
+            manager,
+            past('LENTIL', 2023),
+          );
+          return status;
+        }),
+      );
+      expect(statuses.sort((a, b) => a - b)).toEqual([201, 409]);
+    });
+
+    it('protects the history from the others, and once archived', async () => {
+      const manager = await managerWithFarm();
+      const technician = await technicianOf(manager);
+      const stranger = await managerWithFarm();
+      const { id } = await createParcel(manager, { crop: WHEAT });
+      const path = `parcels/${id}`;
+      const { body } = await call(
+        'post',
+        `${path}/seasons`,
+        manager,
+        past('LENTIL', 2023),
+      );
+      const seasonPath = `${path}/seasons/${body.seasons[1].id}`;
+      const next = { endDate: '2026-06-20' };
+
+      const tryAll = async (user: SessionDto, status: number) => {
+        const lentil = past('LENTIL', 2020);
+        await call('post', `${path}/next-season`, user, next).expect(status);
+        await call('post', `${path}/seasons`, user, lentil).expect(status);
+        await call('put', seasonPath, user, lentil).expect(status);
+        await call('delete', seasonPath, user).expect(status);
+      };
+      await tryAll(technician, 403);
+      await tryAll(stranger, 404);
+      await call('get', `${path}/next-crops`, technician).expect(200);
+      await call('get', `${path}/next-crops`, stranger).expect(404);
+
+      // A season of another parcel, even with one's own parcel in the address.
+      const own = await createParcel(stranger);
+      const mixed = `parcels/${own.id}/seasons/${body.seasons[1].id}`;
+      await call('delete', mixed, stranger).expect(404);
+      await call('put', mixed, stranger, past('LENTIL', 2020)).expect(404);
+
+      await call('post', `${path}/archive`, manager).expect(200);
+      await tryAll(manager, 409);
+      const { body: after } = await call('get', path, manager);
+      expect(after.seasons).toEqual(body.seasons);
+    });
+
+    it('keeps a past season that a task relies on', async () => {
+      const manager = await managerWithFarm();
+      const { id } = await createParcel(manager);
+      const { body } = await call(
+        'post',
+        `parcels/${id}/seasons`,
+        manager,
+        past('LENTIL', 2023),
+      );
+      const [{ id: cropRotationId }] = body.seasons;
+      await prisma.task.create({
+        data: {
+          farmId: await farmOf(manager),
+          parcelId: id,
+          cropRotationId,
+          assignedToId: manager.user.id,
+          title: 'Taille',
+          type: 'WEEDING',
+          scheduledDate: new Date('2024-01-10'),
+        },
+      });
+      const { body: refusal } = await call(
+        'delete',
+        `parcels/${id}/seasons/${cropRotationId}`,
+        manager,
+      ).expect(409);
+      expect(refusal.code).toBe('CROP_IN_USE');
     });
   });
 });
