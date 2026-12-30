@@ -1,10 +1,9 @@
 import { ConflictException, Injectable } from '@nestjs/common';
+import { isUniqueConstraintError } from '../database/errors.js';
 import { PrismaService } from '../database/prisma.service.js';
-import { Prisma, type User } from '../generated/prisma/client.js';
+import type { User } from '../generated/prisma/client.js';
 
 type NewUser = Pick<User, 'fullName' | 'email' | 'passwordHash' | 'role'>;
-
-const UNIQUE_CONSTRAINT_FAILED = 'P2002';
 
 @Injectable()
 export class UsersService {
@@ -23,10 +22,7 @@ export class UsersService {
     try {
       return await this.prisma.user.create({ data });
     } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === UNIQUE_CONSTRAINT_FAILED
-      ) {
+      if (isUniqueConstraintError(error)) {
         throw new ConflictException({
           code: 'EMAIL_TAKEN',
           message: 'An account already uses this e-mail',
