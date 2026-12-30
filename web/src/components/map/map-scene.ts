@@ -66,6 +66,9 @@ export type SceneOptions = {
   onSlow: () => void;
 };
 
+/** What the colours of the parcels tell, if anything. */
+export type Colours = "soil" | "health" | null;
+
 export type ParcelLabel = { name: string; detail: string };
 
 type View = { center: Position; zoom: number; bearing: number; pitch: number };
@@ -191,9 +194,9 @@ export class MapScene {
     this.whenReady(() => {
       this.source("parcels").setData({
         type: "FeatureCollection",
-        features: parcels.map(({ id, polygon, soil }) => ({
+        features: parcels.map(({ id, polygon, soil, health }) => ({
           type: "Feature",
-          properties: { id, soil: soil?.level ?? null },
+          properties: { id, soil: soil?.level ?? null, health: health.level },
           geometry: polygon,
         })),
       });
@@ -234,11 +237,11 @@ export class MapScene {
     });
   }
 
-  /** Colours each parcel by the state of its soil, or not. */
-  setSoilShown(isShown: boolean) {
+  /** Colours each parcel by the state of its soil, by its health, or not. */
+  setColours(colours: Colours) {
     this.whenReady(() => {
-      const [color, opacity] = isShown
-        ? [SOIL_COLOR, SOIL_OPACITY]
+      const [color, opacity] = colours
+        ? [levelColor(colours), levelOpacity(colours)]
         : [FILL_COLOR, FILL_OPACITY];
       this.map.setPaintProperty("parcels-fill", "fill-color", color);
       this.map.setPaintProperty("parcels-fill", "fill-opacity", opacity);
@@ -722,9 +725,9 @@ const FILL_OPACITY: ExpressionSpecification = [
 ];
 
 /** The same colours as the badges of globals.css. A parcel without analysis stays white. */
-const SOIL_COLOR: ExpressionSpecification = [
+const levelColor = (name: string): ExpressionSpecification => [
   "match",
-  ["get", "soil"],
+  ["get", name],
   "GOOD",
   "#74c365",
   "WATCH",
@@ -733,9 +736,9 @@ const SOIL_COLOR: ExpressionSpecification = [
   "#f2714f",
   INK,
 ];
-const SOIL_OPACITY: ExpressionSpecification = [
+const levelOpacity = (name: string): ExpressionSpecification => [
   "case",
-  ["==", ["get", "soil"], null],
+  ["==", ["get", name], null],
   0.1,
   isState("pointed"),
   0.75,

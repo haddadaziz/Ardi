@@ -11,6 +11,7 @@ import type {
   Parcel,
   Position,
   StockItem,
+  Task,
   User,
 } from "@/lib/api";
 import type { Draft, DraftAction } from "./draft";
@@ -18,6 +19,8 @@ import type { MyPosition } from "./use-my-position";
 
 /** A building being placed on the map. Its position is empty until the first touch. */
 export type Placing = { at: Position | null };
+
+export type Place = { parcelId: string | null; herdId: string | null };
 
 type MapContextValue = {
   user: User;
@@ -29,6 +32,8 @@ type MapContextValue = {
   herds: Herd[];
   /** Every item, archived ones included. */
   stock: StockItem[];
+  /** Those that remain to do, the oldest first. */
+  tasks: Task[];
   placing: Placing | null;
   /** Null when no building is being placed. */
   setPlacing: (placing: Placing | null) => void;
@@ -38,6 +43,8 @@ type MapContextValue = {
   previewCrop: (crop: ActiveCrop | null) => void;
   pointedId: string | null;
   point: (id: string | null) => void;
+  /** The parcel or the herd of a page that has none in its address, such as a task. */
+  showPlace: (place: Place | null) => void;
   goTo: (target: Position | Bounds) => void;
   /** Where the person stands, once they asked for it. */
   here: MyPosition | null;

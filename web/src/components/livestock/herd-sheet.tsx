@@ -23,7 +23,8 @@ export function HerdSheet({ herd }: { herd: HerdDetail | null }) {
 function Sheet({ herd }: { herd: HerdDetail }) {
   const t = useTranslations("Livestock");
   const showDay = useShowDay();
-  const { buildings, parcels, user } = useFarmMap();
+  const tTasks = useTranslations("Tasks");
+  const { buildings, parcels, tasks, user } = useFarmMap();
   const { id, name, species, breed, origin, headcount, tracking } = herd;
   const isIndividual = tracking === "INDIVIDUAL";
   const tabs: Tab[] = isIndividual
@@ -33,6 +34,7 @@ function Sheet({ herd }: { herd: HerdDetail }) {
   const isManager = user.role === "MANAGER";
   const building = buildings.find(({ id }) => id === herd.buildingId);
   const pasture = parcels.find(({ id }) => id === herd.grazing?.parcelId);
+  const taskCount = tasks.filter(({ herdId }) => herdId === id).length;
   const page = `/elevage/troupeaux/${id}`;
 
   return (
@@ -78,6 +80,13 @@ function Sheet({ herd }: { herd: HerdDetail }) {
         <Fact label={t("pasture")}>
           <Link href={`${page}/paturage`} className={linkStyle}>
             {pasture?.name ?? t("lead")}
+          </Link>
+        </Fact>
+        <Fact label={t("tasks")}>
+          <Link href={`${page}/travaux`} className={linkStyle}>
+            {taskCount > 0
+              ? tTasks("summary", { count: taskCount })
+              : t("seeTasks")}
           </Link>
         </Fact>
         {/* The animals followed one by one each have their own arrival. */}

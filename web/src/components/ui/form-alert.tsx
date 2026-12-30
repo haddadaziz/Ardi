@@ -29,6 +29,13 @@ const knownCodes = [
   "NOT_ENOUGH_STOCK",
   "STOCK_MOVEMENT_NOT_FOUND",
   "STOCK_MOVEMENT_LOCKED",
+  "TASK_NOT_FOUND",
+  "TASK_CLOSED",
+  "TASK_OPEN",
+  "TASK_IN_USE",
+  "DAR_ACTIVE",
+  "HERD_HAS_TASKS",
+  "ISSUE_NOT_FOUND",
 ] as const;
 
 /** The error of a whole form. Its place exists from the start, so that it is read aloud. */

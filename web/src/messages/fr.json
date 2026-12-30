@@ -188,7 +188,14 @@
     "ITEM_IN_USE": "Cet article a déjà servi. Vous pouvez seulement l'archiver.",
     "NOT_ENOUGH_STOCK": "Il n'y a pas assez de stock pour cette sortie.",
     "STOCK_MOVEMENT_NOT_FOUND": "Ce mouvement n'existe plus.",
-    "STOCK_MOVEMENT_LOCKED": "Seul le dernier mouvement d'un article peut être annulé."
+    "STOCK_MOVEMENT_LOCKED": "Seul le dernier mouvement d'un article peut être annulé.",
+    "TASK_NOT_FOUND": "Cette intervention n'existe plus.",
+    "TASK_CLOSED": "Cette intervention est déjà terminée ou annulée.",
+    "TASK_OPEN": "Cette intervention est déjà ouverte.",
+    "TASK_IN_USE": "Cette intervention a déjà modifié le stock. Vous pouvez seulement l'annuler.",
+    "DAR_ACTIVE": "Récolte impossible : le délai avant récolte d'un traitement n'est pas terminé à cette date.",
+    "HERD_HAS_TASKS": "Des interventions portent sur ce troupeau. Il ne peut pas être supprimé.",
+    "ISSUE_NOT_FOUND": "Ce signalement n'existe plus."
   },
   "Error": {
     "title": "Le service ne répond pas",
@@ -201,7 +208,9 @@
     "livestock": "Élevage",
     "stock": "Stocks",
     "team": "Équipe",
-    "lowStock": "{count, plural, one {# article à racheter} other {# articles à racheter}}"
+    "lowStock": "{count, plural, one {# article à racheter} other {# articles à racheter}}",
+    "tasks": "Travaux",
+    "lateTasks": "{count, plural, one {# intervention en retard} other {# interventions en retard}}"
   },
   "Map": {
     "title": "Carte",
@@ -216,7 +225,9 @@
     "slow": "La vue 3D était lente sur cet appareil : la vue du dessus la remplace.",
     "unavailable": "Ce navigateur ne peut pas afficher la carte. Vos parcelles restent accessibles dans la liste.",
     "showSoil": "Colorer selon l'état du sol",
-    "hideSoil": "Masquer l'état du sol"
+    "hideSoil": "Masquer l'état du sol",
+    "showHealth": "Colorer selon l'état sanitaire",
+    "hideHealth": "Masquer l'état sanitaire"
   },
   "Parcels": {
     "summary": "{count, plural, =0 {Aucune parcelle} one {# parcelle} other {# parcelles}}, {area} ha",
@@ -261,7 +272,10 @@
     "changeBounds": "Contour du domaine",
     "rotation": "Rotation",
     "seasons": "{count, plural, =0 {À compléter} one {# saison} other {# saisons}}",
-    "analyseSoil": "Analyser"
+    "analyseSoil": "Analyser",
+    "health": "État sanitaire",
+    "tasks": "Travaux",
+    "seeTasks": "Voir et planifier"
   },
   "Draw": {
     "title": "Dessiner une parcelle",
@@ -673,7 +687,9 @@
       "herd": "Troupeau introuvable",
       "animal": "Animal introuvable",
       "hint": "Il n'existe plus, ou il appartient à une autre exploitation."
-    }
+    },
+    "tasks": "Travaux",
+    "seeTasks": "Voir et planifier"
   },
   "BuildingForm": {
     "title": "Nouveau bâtiment",
@@ -859,7 +875,8 @@
       "PURCHASE": "Achat",
       "USE": "Utilisation",
       "LOSS": "Perte",
-      "COUNT": "Inventaire"
+      "COUNT": "Inventaire",
+      "RETURN": "Retour en stock"
     },
     "missing": "Article introuvable",
     "missingHint": "Il n'existe plus, ou il appartient à une autre exploitation.",
@@ -925,6 +942,203 @@
       "same": "Le stock est déjà juste",
       "date": "Invalide",
       "price": "Invalide"
+    }
+  },
+  "Tasks": {
+    "title": "Travaux",
+    "summary": "{count, plural, =0 {Rien à faire pour l'instant} one {# intervention à faire} other {# interventions à faire}}",
+    "empty": "Planifiez un semis, une irrigation ou un traitement, et choisissez qui s'en charge.",
+    "plan": "Planifier une intervention",
+    "views": "Liste ou calendrier",
+    "list": "À faire",
+    "calendar": "Calendrier",
+    "filter": "Interventions affichées",
+    "everyone": "Toute l'équipe",
+    "mine": "Les miennes",
+    "noneMine": "Rien ne vous est attribué.",
+    "late": "En retard",
+    "today": "Aujourd'hui",
+    "soon": "Dans les 7 jours",
+    "later": "Plus tard",
+    "previousMonth": "Mois précédent",
+    "nextMonth": "Mois suivant",
+    "dayCount": "{day}, {count, plural, =0 {aucune intervention} one {# intervention} other {# interventions}}",
+    "noneOnDay": "Rien ce jour-là.",
+    "noneInMonth": "Aucune intervention ce mois-ci.",
+    "wholeMonth": "Voir tout le mois",
+    "types": {
+      "SOWING": "Semis",
+      "FERTILIZATION": "Fertilisation",
+      "IRRIGATION": "Irrigation",
+      "PHYTO_TREATMENT": "Traitement phytosanitaire",
+      "WEEDING": "Désherbage",
+      "HARVEST": "Récolte",
+      "FEEDING": "Alimentation",
+      "CLEANING": "Nettoyage du bâtiment",
+      "OTHER": "Autre travail"
+    },
+    "statuses": {
+      "TODO": "À faire",
+      "IN_PROGRESS": "En cours",
+      "COMPLETED": "Terminée",
+      "CANCELLED": "Annulée"
+    },
+    "back": "Retour aux travaux",
+    "where": "Où",
+    "scheduled": "Prévue le",
+    "done": "Faite le",
+    "assignee": "Responsable",
+    "labor": "Main-d'œuvre",
+    "laborDetail": "{amount} à {price}",
+    "laborUnits": {
+      "HOUR": "{quantity, plural, one {# heure} other {# heures}}",
+      "DAY": "{quantity, plural, one {# journée} other {# journées}}"
+    },
+    "water": "Eau",
+    "waterVolume": "{volume, number} m³",
+    "dar": "Délai avant récolte",
+    "days": "{count, plural, one {# jour} other {# jours}}",
+    "harvestFrom": "Récolte possible dès le",
+    "notes": "Note",
+    "planned": "Intrants prévus",
+    "used": "Intrants utilisés",
+    "perHectare": "{quantity} / ha",
+    "missingStock": "Il n'en reste que {quantity} en stock.",
+    "noStock": "Il n'y en a plus en stock.",
+    "total": "Coût total",
+    "finish": "Terminer",
+    "start": "Commencer",
+    "edit": "Modifier",
+    "cancel": "Annuler l'intervention",
+    "cancelQuestion": "Annuler cette intervention ?",
+    "cancelHint": "Elle reste dans l'historique, et le stock ne change pas.",
+    "reopen": "Rouvrir",
+    "reopenQuestion": "Rouvrir cette intervention ?",
+    "reopenHint": "Pour une erreur de saisie : les intrants utilisés reviennent en stock, au même prix.",
+    "remove": "Supprimer",
+    "removeQuestion": "Supprimer cette intervention ?",
+    "removeHint": "Elle disparaît de l'historique.",
+    "missing": "Intervention introuvable",
+    "missingHint": "Elle n'existe plus, ou elle appartient à une autre exploitation.",
+    "historyOf": "{name}, du plus récent au plus ancien",
+    "noHistory": "Aucune intervention pour l'instant."
+  },
+  "TaskForm": {
+    "title": "Nouvelle intervention",
+    "editTitle": "Modifier l'intervention",
+    "finishTitle": "Terminer",
+    "subtitle": "Le stock ne change qu'une fois l'intervention terminée.",
+    "cancel": "Annuler",
+    "where": "Où",
+    "choose": "Choisir",
+    "parcels": "Parcelles",
+    "herds": "Troupeaux",
+    "type": "Travail",
+    "name": "Titre",
+    "date": "Date prévue",
+    "completedOn": "Faite le",
+    "assignee": "Responsable",
+    "nowhere": "Dessinez d'abord une parcelle, ou créez un troupeau.",
+    "openMap": "Ouvrir la carte",
+    "inputs": "Intrants",
+    "item": "Article",
+    "quantity": "Quantité",
+    "addInput": "Ajouter un article du stock",
+    "removeInput": "Retirer {name}",
+    "noItem": "Aucun article du stock ne convient à ce travail.",
+    "noPhyto": "Le produit doit d'abord être ajouté dans les stocks, catégorie Produits phytosanitaires.",
+    "inStock": "{quantity} en stock",
+    "after": "reste {quantity}",
+    "perHectare": "{quantity} / ha",
+    "advice": "D'après l'analyse de sol, pour toute la parcelle : {doses}.",
+    "adviceN": "{dose} kg d'azote",
+    "adviceP": "{dose} kg de P₂O₅",
+    "adviceK": "{dose} kg de K₂O",
+    "labor": "Main-d'œuvre",
+    "laborQuantity": "Quantité totale",
+    "laborUnit": "Unité",
+    "laborPrice": "Prix par unité",
+    "units": {
+      "DAY": "Journées",
+      "HOUR": "Heures"
+    },
+    "laborTotal": "Total : {amount}",
+    "water": "Volume d'eau",
+    "dar": "Délai avant récolte",
+    "darHint": "Écrit sur l'étiquette du produit",
+    "days": "jours",
+    "notes": "Note",
+    "optional": "Facultatif",
+    "create": "Planifier",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "finish": "Valider l'intervention",
+    "errors": {
+      "required": "Requis",
+      "name": "2 caractères minimum",
+      "date": "Invalide",
+      "quantity": "Invalide",
+      "tooMuch": "{quantity} au maximum",
+      "price": "Invalide",
+      "inputs": "Ces articles ne conviennent pas à ce travail.",
+      "phyto": "Choisissez au moins un produit phytosanitaire."
+    }
+  },
+  "Health": {
+    "title": "État sanitaire",
+    "back": "Retour à la fiche",
+    "levels": {
+      "GOOD": "Rien de signalé",
+      "WATCH": "À surveiller",
+      "POOR": "Attaque forte"
+    },
+    "empty": "Signalez une maladie ou un ravageur dès que vous le voyez : la parcelle change de couleur sur la carte.",
+    "report": "Signaler un problème",
+    "current": "En ce moment",
+    "past": "Terminés",
+    "kinds": {
+      "DISEASE": "Maladie",
+      "PEST": "Ravageur"
+    },
+    "severities": {
+      "LOW": "Faible",
+      "MEDIUM": "Moyenne",
+      "HIGH": "Forte"
+    },
+    "severityOf": "attaque {severity, select, LOW {faible} MEDIUM {moyenne} other {forte}}",
+    "seen": "vu le {date}",
+    "dates": "{from} – {to}",
+    "treat": "Prévoir un traitement",
+    "treatTitle": "Traitement : {name}",
+    "resolve": "C'est terminé",
+    "correct": "Modifier"
+  },
+  "IssueForm": {
+    "title": "Signaler un problème",
+    "editTitle": "Modifier le signalement",
+    "kind": "Type",
+    "name": "Nom",
+    "namePlaceholder": "Mildiou",
+    "severity": "Gravité",
+    "observedOn": "Vu le",
+    "resolvedOn": "Terminé le",
+    "notes": "Note",
+    "optional": "Facultatif",
+    "cancel": "Annuler",
+    "create": "Signaler",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "remove": "Supprimer",
+    "removeQuestion": "Supprimer ce signalement ?",
+    "removeHint": "Pour une erreur de saisie seulement. Sinon, indiquez la date de fin.",
+    "errors": {
+      "name": "2 caractères minimum",
+      "date": "Invalide",
+      "resolvedOn": "Après le premier jour"
+    },
+    "known": {
+      "DISEASE": "Mildiou, Oïdium, Rouille jaune, Rouille brune, Septoriose, Fusariose, Botrytis, Alternariose, Œil de paon, Verticilliose, Tuberculose de l'olivier, Tristeza, Bayoud",
+      "PEST": "Pucerons, Aleurode, Tuta absoluta, Acariens, Thrips, Mouche de l'olive, Teigne de l'olivier, Cératite, Cochenille, Cicadelle, Cécidomyie, Criquets, Nématodes, Mineuse des agrumes"
     }
   }
 }

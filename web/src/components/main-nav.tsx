@@ -6,6 +6,9 @@ import { useTranslations } from "next-intl";
 import { Logo } from "@/components/logo";
 import { Icon } from "@/components/map/map-controls";
 import { BARN } from "@/components/livestock/barn";
+import type { StockItem, Task } from "@/lib/api";
+import { isLowStock } from "@/lib/low-stock";
+import { isLate } from "@/lib/tasks";
 
 const pages = [
   {
@@ -14,6 +17,12 @@ const pages = [
     isOpen: (path: string) =>
       ["/", "/domaine"].includes(path) || path.startsWith("/parcelles"),
     icon: "M9 4L3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4zM9 4v13.5M15 6.5V20",
+  },
+  {
+    key: "tasks",
+    href: "/interventions",
+    isOpen: (path: string) => path.startsWith("/interventions"),
+    icon: "M8 3v4M16 3v4M4 10h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM9 15l2 2 4-4",
   },
   {
     key: "livestock",
@@ -37,48 +46,59 @@ const pages = [
 
 /**
  * A bar at the top on a desktop, and at the bottom under the thumb on a phone.
- * The number of items to buy again stays in sight from every page.
+ * The late tasks and the items to buy again stay in sight from every page.
  */
-export function MainNav({ lowStock }: { lowStock: number }) {
+export function MainNav({
+  tasks,
+  stock,
+}: {
+  tasks: Task[];
+  stock: StockItem[];
+}) {
   const t = useTranslations("Nav");
   const path = usePathname();
+  const lateTasks = tasks.filter(isLate).length;
+  const lowStock = stock.filter(isLowStock).length;
+  const alerts: Partial<Record<string, { count: number; label: string }>> = {
+    tasks: { count: lateTasks, label: t("lateTasks", { count: lateTasks }) },
+    stock: { count: lowStock, label: t("lowStock", { count: lowStock }) },
+  };
 
   return (
     <nav
       aria-label={t("label")}
-      className="main-nav z-3 border-line bg-ground max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:border-t lg:absolute lg:start-5 lg:top-5 lg:flex lg:items-center lg:gap-4 lg:rounded-2xl lg:border lg:p-1.5 lg:ps-4"
+      className="main-nav z-3 border-line bg-ground max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:border-t lg:absolute lg:start-5 lg:top-5 lg:flex lg:items-center lg:gap-3 lg:rounded-2xl lg:border lg:p-1.5 lg:ps-4"
     >
       <div className="flex max-lg:hidden">
         <Logo className="h-8 [&>span]:text-[1.9rem]/8" />
       </div>
       <ul className="flex gap-1 max-lg:mx-auto max-lg:max-w-md max-lg:px-4 max-lg:py-2">
-        {pages.map(({ key, href, isOpen, icon }) => (
-          <li key={key} className="max-lg:flex-1">
-            <Link
-              href={href}
-              aria-current={isOpen(path) ? "page" : undefined}
-              className="flex items-center gap-2 rounded-xl px-3.5 font-semibold transition-colors duration-200 hover:bg-surface aria-[current=page]:bg-lime aria-[current=page]:text-ground max-lg:h-13 max-lg:flex-col max-lg:justify-center max-lg:gap-0.5 max-lg:text-xs lg:h-11"
-            >
-              <span className="relative">
-                <Icon path={icon} />
-                {key === "stock" && lowStock > 0 && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute -end-1.5 -top-2 grid h-4 min-w-4 place-items-center rounded-full bg-alert px-1 text-[0.6875rem] leading-none font-bold text-ground tabular-nums ring-2 ring-ground"
-                  >
-                    {lowStock}
-                  </span>
-                )}
-              </span>
-              {t(key)}
-              {key === "stock" && lowStock > 0 && (
-                <span className="sr-only">
-                  {t("lowStock", { count: lowStock })}
+        {pages.map(({ key, href, isOpen, icon }) => {
+          const alert = alerts[key]?.count ? alerts[key] : null;
+          return (
+            <li key={key} className="max-lg:flex-1">
+              <Link
+                href={href}
+                aria-current={isOpen(path) ? "page" : undefined}
+                className="flex items-center gap-2 rounded-xl px-3.5 font-semibold transition-colors duration-200 hover:bg-surface aria-[current=page]:bg-lime aria-[current=page]:text-ground max-lg:h-13 max-lg:flex-col max-lg:justify-center max-lg:gap-0.5 max-lg:px-1 max-lg:text-xs lg:h-11"
+              >
+                <span className="relative">
+                  <Icon path={icon} />
+                  {alert && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -end-1.5 -top-2 grid h-4 min-w-4 place-items-center rounded-full bg-alert px-1 text-[0.6875rem] leading-none font-bold text-ground tabular-nums ring-2 ring-ground"
+                    >
+                      {alert.count}
+                    </span>
+                  )}
                 </span>
-              )}
-            </Link>
-          </li>
-        ))}
+                {t(key)}
+                {alert && <span className="sr-only">{alert.label}</span>}
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </nav>
   );
