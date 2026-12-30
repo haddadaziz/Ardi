@@ -24,7 +24,7 @@ export type HerdWithdrawal = {
   care: Care;
   endDate: Date;
   /** Empty for a batch: all of it waits. */
-  animals: (Pick<Animal, 'id' | 'tagNumber'> & { endDate: Date })[];
+  animals: (Pick<Animal, 'id' | 'tagNumber'> & { endDate: Date; care: Care })[];
 };
 
 export type HerdHealth = {
@@ -87,6 +87,9 @@ export class WithheldAnimalDto {
 
   @ApiProperty({ format: 'date' })
   endDate: string;
+
+  @ApiProperty({ type: CareSummaryDto, description: 'Son soin en cause' })
+  care: CareSummaryDto;
 }
 
 export class HerdWithdrawalDto {
@@ -114,10 +117,11 @@ export class HerdWithdrawalDto {
       product,
       endDate: toDay(endDate),
       care: CareSummaryDto.from(care),
-      animals: animals.map(({ id, tagNumber, endDate }) => ({
+      animals: animals.map(({ id, tagNumber, endDate, care }) => ({
         id,
         tagNumber,
         endDate: toDay(endDate),
+        care: CareSummaryDto.from(care),
       })),
     };
   }

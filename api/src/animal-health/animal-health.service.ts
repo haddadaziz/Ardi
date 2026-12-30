@@ -178,11 +178,7 @@ function withdrawalsOfAnimals(
       product,
       care,
       endDate: endOf(care, product)!,
-      animals: withheld.map(({ id, tagNumber, endDate }) => ({
-        id,
-        tagNumber,
-        endDate,
-      })),
+      animals: withheld,
     };
   });
 }

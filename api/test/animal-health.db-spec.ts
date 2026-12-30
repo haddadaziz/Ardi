@@ -405,6 +405,27 @@ describe('Animal health', () => {
       await move(farm.hens, { type: 'SALE', quantity: 1 }).expect(201);
     });
 
+    it('gives each animal its own period and its own care', async () => {
+      for (const [animalId, day] of [
+        [farm.first, 2],
+        [farm.second, 1],
+      ] as const) {
+        await record({
+          ...treatment({ animalIds: [animalId], title: `Soin ${day}` }),
+          completedOn: daysAgo(day),
+        });
+      }
+      const [meat] = (await healthOf(farm.cows)).withdrawals;
+      expect(meat).toMatchObject({
+        endDate: daysAgo(-29),
+        care: { title: 'Soin 1' },
+        animals: [
+          { endDate: daysAgo(-28), care: { title: 'Soin 2' } },
+          { endDate: daysAgo(-29), care: { title: 'Soin 1' } },
+        ],
+      });
+    });
+
     it('concerns the treated animals only, and follows them', async () => {
       await record({
         ...treatment({ animalIds: [farm.first] }),
@@ -416,7 +437,11 @@ describe('Animal health', () => {
         'MILK',
       ]);
       expect(health.withdrawals[0].animals).toEqual([
-        { id: farm.first, tagNumber: 'MA 01', endDate: daysAgo(-28) },
+        expect.objectContaining({
+          id: farm.first,
+          tagNumber: 'MA 01',
+          endDate: daysAgo(-28),
+        }),
       ]);
       const other = await createHerd(farm.manager, {
         name: 'Taries',
