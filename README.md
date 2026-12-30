@@ -107,6 +107,7 @@ L'API et le site vérifient leurs réglages au démarrage. L'API s'arrête si l'
 | `LOG_FORMAT` | `text` (par défaut) ou `json`, plus facile à filtrer chez un hébergeur |
 | `OPEN_METEO_URL`, `OPEN_METEO_API_KEY` | Serveur des prévisions, et sa clé avec un abonnement. Le serveur gratuit par défaut |
 | `API_URL` | Adresse de l'API pour le site, obligatoire en production |
+| `SITE_URL` | Adresse du site écrite dans les QR codes, obligatoire en production, voir [QR code et fiche publique](#qr-code-et-fiche-publique) |
 
 L'API écrit une ligne par requête : méthode, chemin, statut et durée. Le contenu, les jetons et les paramètres de l'adresse n'y sont jamais.
 
@@ -307,8 +308,30 @@ Les sources sont affichées sur la carte (« Powered by Esri ⓘ »). Ne les ret
 - **Délai avant récolte (DAR)** : la règle est dans `api/src/parcels/dar.ts`, commune aux lots, aux interventions et à la météo. Un traitement fait le 20 avec un délai de 7 jours interdit la récolte du 20 au 26, et la permet dès le 27. Entre ces dates, déclarer un lot ou y déplacer un lot répond 409 `DAR_ACTIVE`. Seul un traitement terminé compte. La parcelle est verrouillée pendant le contrôle : un traitement ne peut pas s'enregistrer en même temps.
 - **Traitement enregistré en retard** : il a eu lieu, donc il n'est pas refusé. Les lots récoltés pendant son délai sont alors signalés (`brokenDar`). Ce signalement est recalculé à chaque lecture, jamais enregistré.
 - **Culture** : celle qui occupait la parcelle le jour de la récolte. Sans culture ce jour-là, le lot est refusé (409 `NO_CROP_ON_DAY`).
-- **Code** : unique et tiré au hasard, par exemple `ARDI-7K4M-9QXT`, sans caractères qui se ressemblent. Le QR code et la page publique viendront avec ARDI-19.
+- **Code** : unique et tiré au hasard, par exemple `ARDI-7K4M-9QXT`, sans caractères qui se ressemblent. Il ouvre la fiche publique du lot.
 - **Prix** : réservés au gérant. Un technicien déclare et corrige les lots, sans voir ni saisir de prix.
+
+### QR code et fiche publique
+
+| Route | Effet |
+| --- | --- |
+| `GET /api/public/lots/:code` | Fiche publique d'un lot, **sans connexion** |
+
+- **Page** : `/lot/ARDI-7K4M-9QXT` sur le site, ouverte par le QR code. Elle n'est pas proposée aux moteurs de recherche.
+- **Ce qu'elle montre** : le produit, la région, la date, la qualité, le code, le respect du DAR et les travaux regroupés par type avec leurs dates. Le nom de l'exploitation apparaît seulement pour une coopérative, car celui d'une exploitation individuelle est souvent celui d'une personne.
+- **Ce qu'elle ne montre jamais** : prix, quantité, personnes, nom et position de la parcelle, titres et notes des interventions, produits utilisés. La réponse a son propre DTO (`api/src/harvests/public-lot.dto.ts`), et un test échoue si un champ s'y ajoute.
+- **DAR** : recalculé à chaque lecture. Si un traitement est enregistré après le lot, la fiche passe à « DAR non respecté ».
+- **QR code** : dessiné par le site à partir du code du lot et de `SITE_URL`, sans service extérieur. Il se télécharge en image, ou s'imprime en une grande étiquette ou en 12 étiquettes sur une feuille A4.
+- **`SITE_URL`** : une étiquette imprimée ne se corrige plus. Réglez l'adresse définitive du site avant d'imprimer de vraies étiquettes.
+
+Pour scanner avec un téléphone pendant le développement, le téléphone et l'ordinateur étant sur le même Wi-Fi :
+
+1. Trouvez l'adresse IPv4 de l'ordinateur avec `ipconfig`, par exemple `192.168.1.20`.
+2. Dans `.env`, mettez `SITE_URL=http://192.168.1.20:3000` et `WEB_HOST=0.0.0.0`.
+3. Lancez `docker compose up -d`. Si Windows demande une autorisation, acceptez pour les réseaux privés.
+4. Ouvrez le QR code d'un lot sur l'ordinateur, puis scannez-le.
+
+Remettez `WEB_HOST=127.0.0.1` ensuite : sinon, le site reste ouvert à tout le Wi-Fi.
 
 ## Météo
 
