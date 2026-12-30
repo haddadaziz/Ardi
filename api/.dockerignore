@@ -7,3 +7,4 @@ coverage
 *.tsbuildinfo
 Dockerfile
 .dockerignore
+src/generated

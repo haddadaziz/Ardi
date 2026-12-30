@@ -1,0 +1,308 @@
+import { PrismaPg } from '@prisma/adapter-pg';
+import { inject } from 'vitest';
+import { PrismaClient } from '../../src/generated/prisma/client.js';
+
+const POLYGON = {
+  type: 'Polygon',
+  coordinates: [
+    [
+      [-9.23, 32.3],
+      [-9.22, 32.3],
+      [-9.22, 32.31],
+      [-9.23, 32.3],
+    ],
+  ],
+};
+const DAY = new Date('2026-11-01');
+
+describe('Database schema', () => {
+  const prisma = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: inject('databaseUrl') }),
+  });
+  let counter = 0;
+
+  /** A farm with its manager, one parcel, its current season and one input in stock. */
+  async function createFarm() {
+    const n = ++counter;
+    const owner = await prisma.user.create({
+      data: {
+        fullName: 'Test',
+        email: `manager${n}@ardi.test`,
+        passwordHash: 'hash',
+        role: 'MANAGER',
+      },
+    });
+    const farm = await prisma.farm.create({
+      data: {
+        ownerId: owner.id,
+        name: `Farm ${n}`,
+        region: 'Safi',
+        type: 'INDIVIDUAL',
+      },
+    });
+    await prisma.user.update({
+      where: { id: owner.id },
+      data: { farmId: farm.id },
+    });
+    const parcel = await prisma.parcel.create({
+      data: {
+        farmId: farm.id,
+        name: 'P1',
+        polygonGeoJson: POLYGON,
+        areaHectares: 2.5,
+        soilType: 'Tirs',
+        irrigationSystem: 'DRIP',
+      },
+    });
+    const crop = await prisma.crop.create({
+      data: {
+        name: `Crop ${n}`,
+        family: 'Poaceae',
+        phMin: 6,
+        phMax: 7.5,
+        needN: 1,
+        needP: 1,
+        needK: 1,
+        maxSalinityEC: 6,
+      },
+    });
+    const season = await prisma.cropRotation.create({
+      data: {
+        parcelId: parcel.id,
+        cropId: crop.id,
+        season: '2026-2027',
+        sowingDate: DAY,
+      },
+    });
+    const item = await prisma.inputItem.create({
+      data: {
+        farmId: farm.id,
+        name: 'Urea',
+        category: 'FERTILIZER',
+        unit: 'KG',
+        quantityInStock: 100,
+        unitCost: 4.5,
+      },
+    });
+    const task = {
+      farmId: farm.id,
+      parcelId: parcel.id,
+      cropRotationId: season.id,
+      assignedToId: owner.id,
+      title: 'Task',
+      type: 'FERTILIZATION' as const,
+      scheduledDate: DAY,
+    };
+    const lot = {
+      farmId: farm.id,
+      parcelId: parcel.id,
+      cropRotationId: season.id,
+      lotCode: `LOT-${n}`,
+      harvestDate: DAY,
+      quantityKg: 1000,
+      qualityGrade: 'A' as const,
+      estimatedPricePerKg: 3,
+      qrCodeUrl: `http://localhost/lots/${n}`,
+    };
+    return { owner, farm, parcel, crop, season, item, task, lot };
+  }
+
+  type Fixture = Awaited<ReturnType<typeof createFarm>>;
+  let mine: Fixture;
+  let other: Fixture;
+
+  beforeAll(async () => {
+    mine = await createFarm();
+    other = await createFarm();
+  });
+
+  afterAll(async () => {
+    await prisma.$disconnect();
+  });
+
+  it('stores a full chain, from the task to the harvest lot', async () => {
+    const task = await prisma.task.create({
+      data: {
+        ...mine.task,
+        laborQuantity: 2.5,
+        laborUnit: 'DAY',
+        laborUnitCost: 120,
+      },
+    });
+    await prisma.taskInput.create({
+      data: { taskId: task.id, inputItemId: mine.item.id, quantity: 12.5 },
+    });
+    const lot = await prisma.harvestLot.create({
+      data: mine.lot,
+      include: { cropRotation: { include: { crop: true } } },
+    });
+    expect(lot.cropRotation.crop.name).toBe(mine.crop.name);
+    expect(lot.quantityKg.toNumber()).toBe(1000);
+  });
+
+  it('cancels everything when the stock is too low inside a transaction', async () => {
+    const task = await prisma.task.create({ data: mine.task });
+    await expect(
+      prisma.$transaction([
+        prisma.task.update({
+          where: { id: task.id },
+          data: { status: 'COMPLETED', completedAt: new Date() },
+        }),
+        prisma.inputItem.update({
+          where: { id: mine.item.id },
+          data: { quantityInStock: { decrement: 100.001 } },
+        }),
+      ]),
+    ).rejects.toThrow(/input_items_stock_not_negative/);
+    const after = await prisma.task.findUniqueOrThrow({
+      where: { id: task.id },
+    });
+    expect(after.status).toBe('TODO');
+  });
+
+  // Each entry: the rule, the constraint that must refuse, the forbidden write.
+  it.each<[string, RegExp, () => Promise<unknown>]>([
+    [
+      "a task on another farm's parcel",
+      /tasks_parcel_id_farm_id_fkey/,
+      () =>
+        prisma.task.create({
+          data: {
+            ...mine.task,
+            parcelId: other.parcel.id,
+            cropRotationId: null,
+          },
+        }),
+    ],
+    [
+      "a task on another parcel's season",
+      /tasks_crop_rotation_id_parcel_id_fkey/,
+      () =>
+        prisma.task.create({
+          data: { ...mine.task, cropRotationId: other.season.id },
+        }),
+    ],
+    [
+      "a lot on another farm's parcel",
+      /harvest_lots_parcel_id_farm_id_fkey/,
+      () =>
+        prisma.harvestLot.create({
+          data: { ...other.lot, farmId: mine.farm.id, lotCode: 'X1' },
+        }),
+    ],
+    [
+      'a treatment without DAR',
+      /tasks_dar_required_for_treatment/,
+      () =>
+        prisma.task.create({ data: { ...mine.task, type: 'PHYTO_TREATMENT' } }),
+    ],
+    [
+      'a negative DAR',
+      /tasks_dar_not_negative/,
+      () => prisma.task.create({ data: { ...mine.task, darDays: -1 } }),
+    ],
+    [
+      'a completed treatment without DAR end date',
+      /tasks_dar_end_date_once_treated/,
+      () =>
+        prisma.task.create({
+          data: {
+            ...mine.task,
+            type: 'PHYTO_TREATMENT',
+            darDays: 7,
+            status: 'COMPLETED',
+            completedAt: new Date(),
+          },
+        }),
+    ],
+    [
+      'labor without its cost',
+      /tasks_labor_complete/,
+      () => prisma.task.create({ data: { ...mine.task, laborQuantity: 3 } }),
+    ],
+    [
+      'a parcel without area',
+      /parcels_area_positive/,
+      () =>
+        prisma.parcel.update({
+          where: { id: mine.parcel.id },
+          data: { areaHectares: 0 },
+        }),
+    ],
+    [
+      'two current seasons on a parcel',
+      /crop_rotations_one_active_per_parcel/,
+      () =>
+        prisma.cropRotation.create({
+          data: {
+            parcelId: mine.parcel.id,
+            cropId: mine.crop.id,
+            season: '2027-2028',
+            sowingDate: DAY,
+          },
+        }),
+    ],
+    [
+      'an e-mail that is not normalized',
+      /users_email_normalized/,
+      () =>
+        prisma.user.update({
+          where: { id: mine.owner.id },
+          data: { email: 'Manager@Ardi.test' },
+        }),
+    ],
+    [
+      'an e-mail used twice',
+      /email/,
+      () =>
+        prisma.user.update({
+          where: { id: mine.owner.id },
+          data: { email: other.owner.email },
+        }),
+    ],
+    [
+      'an administrator with a farm',
+      /users_admin_without_farm/,
+      () =>
+        prisma.user.update({
+          where: { id: mine.owner.id },
+          data: { role: 'ADMIN' },
+        }),
+    ],
+    [
+      'two lots with the same code',
+      /lot_code/,
+      () =>
+        prisma.harvestLot.createMany({
+          data: [
+            { ...other.lot, lotCode: 'SAME' },
+            { ...other.lot, lotCode: 'SAME' },
+          ],
+        }),
+    ],
+    [
+      'deleting a parcel that has history',
+      /parcel_id/,
+      () => prisma.parcel.delete({ where: { id: mine.parcel.id } }),
+    ],
+  ])('refuses %s', async (_, constraint, write) => {
+    await expect(write()).rejects.toThrow(constraint);
+  });
+
+  it('refuses a second pending invitation, but allows one after a refusal', async () => {
+    const data = {
+      farmId: mine.farm.id,
+      inviterId: mine.owner.id,
+      email: 'tech@ardi.test',
+    };
+    const first = await prisma.invitation.create({ data });
+    await expect(prisma.invitation.create({ data })).rejects.toThrow(/email/);
+    await prisma.invitation.update({
+      where: { id: first.id },
+      data: { status: 'REJECTED', respondedAt: new Date() },
+    });
+    await expect(prisma.invitation.create({ data })).resolves.toMatchObject({
+      status: 'PENDING',
+    });
+  });
+});

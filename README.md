@@ -28,7 +28,10 @@ docker compose up --build
 | Site web | http://localhost:3000 |
 | Documentation Swagger | http://localhost:3001/api/docs |
 | État de l'API | http://localhost:3001/api/health |
+| Tables de la base (Adminer) | http://localhost:8080/?pgsql=db&username=ardi&db=ardi |
 | PostgreSQL | `localhost:5433` |
+
+Les migrations de la base sont appliquées automatiquement avant le démarrage de l'API.
 
 `Ctrl+C` puis `docker compose down` arrête tout. Les données de la base sont conservées.
 Si un port est déjà pris, changez-le dans `.env`.
@@ -39,18 +42,34 @@ Prérequis : Node.js 24. Seule la base tourne dans Docker, l'API et le site tour
 
 ```
 docker compose up -d db
-cd api && npm install && npm run start:dev
+cd api && npm install && npm run db:deploy && npm run start:dev
 cd web && npm install && npm run dev
 ```
 
 Sous Windows PowerShell 5, lancez les commandes jointes par `&&` une par une.
 
+## Base de données
+
+Le schéma est dans `api/prisma/schema.prisma`, et chaque changement dans `api/prisma/migrations/`. Le projet utilise **Prisma 7** : ne pas passer à Prisma 8 sans décision, car ses commandes et son API sont différentes.
+
+Pour voir les tables dans le navigateur, ouvrez http://localhost:8080/?pgsql=db&username=ardi&db=ardi et entrez le `POSTGRES_PASSWORD` de votre `.env`.
+
+| Commande (dans `api/`) | Effet |
+| --- | --- |
+| `npm run db:migrate -- --name <nom>` | Crée et applique une migration après un changement du schéma |
+| `npm run db:deploy` | Applique les migrations existantes |
+| `npm run db:studio` | Ouvre Prisma Studio, autre façon de voir et modifier les données |
+
+Certaines règles sont écrites en SQL, car Prisma ne sait pas les exprimer (`..._business_rules/migration.sql`) : stock jamais négatif, superficie positive, DAR obligatoire pour un traitement, une seule saison en cours par parcelle, une seule invitation en attente par e-mail. La base refuse aussi une tâche ou un lot rattaché à la parcelle d'une autre exploitation.
+
 ## Vérifier le code
 
 | Dossier | Commandes |
 | --- | --- |
-| `api/` | `npm run lint`, `npm test`, `npm run test:e2e`, `npm run build` |
+| `api/` | `npm run lint`, `npm test`, `npm run test:e2e`, `npm run test:db`, `npm run build` |
 | `web/` | `npm run lint`, `npm run typecheck`, `npm run build` |
+
+`npm run test:db` demande une base démarrée (`docker compose up -d db`). Il utilise une base séparée, `ardi_test`, recréée à chaque fois.
 
 ## Conventions de l'API
 
