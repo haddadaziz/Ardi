@@ -1,0 +1,20 @@
+{
+  "App": {
+    "name": "Ardi",
+    "description": "Pilotage d'exploitations et de coopératives agricoles"
+  },
+  "Home": {
+    "title": "Votre terre, vue du ciel",
+    "subtitle": "Parcelles, interventions, stocks et récoltes au même endroit.",
+    "statusTitle": "État de l'application",
+    "statusSubtitle": "Le socle technique est en place.",
+    "web": "Site web",
+    "api": "API",
+    "database": "Base de données",
+    "up": "En ligne",
+    "down": "Hors ligne",
+    "unknown": "Inconnu",
+    "checking": "Vérification…",
+    "documentation": "Ouvrir la documentation de l'API"
+  }
+}

@@ -1,0 +1,31 @@
+@import "tailwindcss";
+@import "@fontsource-variable/manrope";
+@import "@fontsource-variable/noto-sans-arabic";
+
+@theme {
+  --font-sans:
+    "Manrope Variable", "Noto Sans Arabic Variable", ui-sans-serif, system-ui,
+    sans-serif;
+
+  --color-ground: #0f1712;
+  --color-surface: #1c2820;
+  --color-line: #334038;
+  --color-lime: #c8f169;
+  --color-ink: #f1f5ee;
+  --color-muted: #aab5ab;
+  --color-alert: #ffb38a;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-ground font-sans text-ink antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-lime;
+  }
+}
