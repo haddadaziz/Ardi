@@ -1,6 +1,6 @@
 <mxfile host="app.diagrams.net" agent="Antigravity" pages="1">
   <diagram id="ardi-class-diagram" name="Diagramme de Classes UML">
-    <mxGraphModel dx="1422" dy="850" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2700" pageHeight="1920" math="0" shadow="0">
+    <mxGraphModel dx="1422" dy="850" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="3120" pageHeight="1920" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -503,10 +503,10 @@
           <mxGeometry x="1" y="28" width="258" height="91" as="geometry" />
         </mxCell>
         <mxCell id="cls-herdmovement" value="HerdMovement (Mouvement d&#39;effectif)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=28;collapsible=0;fillColor=#ccfbf1;strokeColor=#0d9488;fontColor=#134e4a;fontSize=13;" vertex="1" parent="1">
-          <mxGeometry x="2340" y="760" width="260" height="162" as="geometry" />
+          <mxGeometry x="2340" y="760" width="260" height="176" as="geometry" />
         </mxCell>
-        <mxCell id="cls-herdmovement-attrs" value="+ id: UUID&#xa;+ herdId: UUID&#xa;+ animalId?: UUID&#xa;+ type: HerdMovementType&#xa;+ date: DateTime&#xa;+ quantity: int {&gt; 0}&#xa;+ notes?: string&#xa;+ transferId?: UUID&#xa;+ createdAt: DateTime" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-herdmovement">
-          <mxGeometry x="1" y="28" width="258" height="133" as="geometry" />
+        <mxCell id="cls-herdmovement-attrs" value="+ id: UUID&#xa;+ herdId: UUID&#xa;+ animalId?: UUID&#xa;+ type: HerdMovementType&#xa;+ date: DateTime&#xa;+ quantity: int {&gt; 0}&#xa;+ notes?: string&#xa;+ transferId?: UUID&#xa;+ breedingId?: UUID&#xa;+ createdAt: DateTime" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-herdmovement">
+          <mxGeometry x="1" y="28" width="258" height="147" as="geometry" />
         </mxCell>
         <mxCell id="note-2" value="Élevage&#xa;&#xa;L&#39;effectif n&#39;est jamais stocké : c&#39;est la somme des mouvements. Il ne passe jamais sous zéro.&#xa;&#xa;Bovins et camelins : suivi un par un (INDIVIDUAL). Volailles : par bande (BATCH). Ovins et caprins : au choix.&#xa;&#xa;Un transfert écrit deux mouvements, un par troupeau, avec le même transferId.&#xa;&#xa;Un seul pâturage sans date de fin par troupeau.&#xa;&#xa;Un soin (VACCINATION, VET_TREATMENT) terminé bloque la vente jusqu&#39;à la fin de son délai d&#39;attente." style="shape=note;size=14;whiteSpace=wrap;align=left;verticalAlign=top;spacing=8;fillColor=#fefce8;strokeColor=#ca8a04;fontSize=11;" vertex="1" parent="1">
           <mxGeometry x="2340" y="130" width="260" height="270" as="geometry" />
@@ -749,6 +749,156 @@
           <mxGeometry x="0.93" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
         </mxCell>
         <mxCell id="rel-animal-taskanimal-n" value="reçoit" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;fontStyle=2;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel-animal-taskanimal">
+          <mxGeometry x="0" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="cls-rationline" value="RationLine (Ration)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=28;collapsible=0;fillColor=#ccfbf1;strokeColor=#0d9488;fontColor=#134e4a;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="2340" y="130" width="260" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-rationline-attrs" value="+ herdId: UUID&#xa;+ inputItemId: UUID&#xa;+ quantityPerDay: Decimal {&gt; 0}" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-rationline">
+          <mxGeometry x="1" y="28" width="258" height="49" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-production" value="Production (Lait ou œufs)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=28;collapsible=0;fillColor=#ccfbf1;strokeColor=#0d9488;fontColor=#134e4a;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="2820" y="400" width="260" height="148" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-production-attrs" value="+ id: UUID&#xa;+ herdId: UUID&#xa;+ animalId?: UUID&#xa;+ type: ProductionType&#xa;+ date: DateTime&#xa;+ quantity: Decimal {&gt;= 0}&#xa;+ animalCount?: int {&gt; 0}&#xa;+ brokenEggs?: int {&gt;= 0}" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-production">
+          <mxGeometry x="1" y="28" width="258" height="119" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-weighing" value="Weighing (Pesée)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=28;collapsible=0;fillColor=#ccfbf1;strokeColor=#0d9488;fontColor=#134e4a;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="2820" y="600" width="260" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-weighing-attrs" value="+ id: UUID&#xa;+ herdId: UUID&#xa;+ animalId?: UUID&#xa;+ date: DateTime&#xa;+ weightKg: Decimal {&gt; 0}&#xa;+ animalCount: int {&gt; 0}" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-weighing">
+          <mxGeometry x="1" y="28" width="258" height="91" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-breeding" value="Breeding (Saillie)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=28;collapsible=0;fillColor=#ccfbf1;strokeColor=#0d9488;fontColor=#134e4a;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="2820" y="770" width="260" height="176" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-breeding-attrs" value="+ id: UUID&#xa;+ herdId: UUID&#xa;+ animalId?: UUID&#xa;+ type: BreedingType&#xa;+ date: DateTime&#xa;+ females: int {&gt; 0}&#xa;+ sire?: string&#xa;+ notes?: string&#xa;+ outcome?: BreedingOutcome&#xa;+ closedOn?: DateTime" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-breeding">
+          <mxGeometry x="1" y="28" width="258" height="147" as="geometry" />
+        </mxCell>
+        <mxCell id="enum-BreedingType" value="«enumeration»&#xa;BreedingType" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=40;collapsible=0;fillColor=#f1f5f9;strokeColor=#64748b;fontColor=#334155;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1839" y="1752" width="236" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="enum-BreedingType-attrs" value="MATING&#xa;INSEMINATION" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="enum-BreedingType">
+          <mxGeometry x="1" y="40" width="234" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="enum-BreedingOutcome" value="«enumeration»&#xa;BreedingOutcome" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=40;collapsible=0;fillColor=#f1f5f9;strokeColor=#64748b;fontColor=#334155;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="2096" y="1752" width="236" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="enum-BreedingOutcome-attrs" value="BIRTH&#xa;FAILED" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="enum-BreedingOutcome">
+          <mxGeometry x="1" y="40" width="234" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="enum-ProductionType" value="«enumeration»&#xa;ProductionType" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=40;collapsible=0;fillColor=#f1f5f9;strokeColor=#64748b;fontColor=#334155;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="2353" y="1752" width="236" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="enum-ProductionType-attrs" value="MILK&#xa;EGG" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="enum-ProductionType">
+          <mxGeometry x="1" y="40" width="234" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="rel-herd-rationline" value="" style="html=1;rounded=0;fontSize=10;endArrow=none;strokeColor=#334155;startArrow=none;exitX=0.9;exitY=0;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-herd" target="cls-rationline">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="2194" y="400" /><mxPoint x="2255" y="400" /><mxPoint x="2255" y="169" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-herd-rationline-a" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-herd-rationline">
+          <mxGeometry x="-0.93" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-herd-rationline-b" value="0..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-herd-rationline">
+          <mxGeometry x="0.93" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-herd-rationline-n" value="mange" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;fontStyle=2;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel-herd-rationline">
+          <mxGeometry x="0" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-input-rationline" value="" style="html=1;rounded=0;fontSize=10;endArrow=none;strokeColor=#334155;startArrow=none;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-input" target="cls-rationline">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1310" y="95" /><mxPoint x="2470" y="95" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-input-rationline-a" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-input-rationline">
+          <mxGeometry x="-0.93" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-input-rationline-b" value="0..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-input-rationline">
+          <mxGeometry x="0.93" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-input-rationline-n" value="compose" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;fontStyle=2;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel-input-rationline">
+          <mxGeometry x="0" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-herd-production" value="" style="html=1;rounded=0;fontSize=10;endArrow=none;strokeColor=#334155;startArrow=none;exitX=1;exitY=0.05;exitDx=0;exitDy=0;entryX=0;entryY=0.12;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-herd" target="cls-production">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="2290" y="440" /><mxPoint x="2290" y="340" /><mxPoint x="2700" y="340" /><mxPoint x="2700" y="418" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-herd-production-a" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-herd-production">
+          <mxGeometry x="-0.93" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-herd-production-b" value="0..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-herd-production">
+          <mxGeometry x="0.93" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-herd-production-n" value="donne" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;fontStyle=2;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel-herd-production">
+          <mxGeometry x="0" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-herd-weighing" value="" style="html=1;rounded=0;fontSize=10;endArrow=none;strokeColor=#334155;startArrow=none;exitX=1;exitY=0.1;exitDx=0;exitDy=0;entryX=0;entryY=0.12;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-herd" target="cls-weighing">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="2280" y="449" /><mxPoint x="2280" y="360" /><mxPoint x="2680" y="360" /><mxPoint x="2680" y="614" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-herd-weighing-a" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-herd-weighing">
+          <mxGeometry x="-0.93" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-herd-weighing-b" value="0..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-herd-weighing">
+          <mxGeometry x="0.93" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-herd-weighing-n" value="est pesé" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;fontStyle=2;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel-herd-weighing">
+          <mxGeometry x="0" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-herd-breeding" value="" style="html=1;rounded=0;fontSize=10;endArrow=none;strokeColor=#334155;startArrow=none;exitX=1;exitY=0.15000000000000002;exitDx=0;exitDy=0;entryX=0;entryY=0.12;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-herd" target="cls-breeding">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="2270" y="459" /><mxPoint x="2270" y="380" /><mxPoint x="2660" y="380" /><mxPoint x="2660" y="791" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-herd-breeding-a" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-herd-breeding">
+          <mxGeometry x="-0.93" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-herd-breeding-b" value="0..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-herd-breeding">
+          <mxGeometry x="0.93" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-herd-breeding-n" value="est mis à la reproduction" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;fontStyle=2;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel-herd-breeding">
+          <mxGeometry x="0" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-animal-production" value="" style="html=1;rounded=0;fontSize=10;endArrow=none;strokeColor=#334155;startArrow=none;exitX=1;exitY=0.3;exitDx=0;exitDy=0;entryX=0;entryY=0.6;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-animal" target="cls-production">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-animal-production-a" value="0..1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-animal-production">
+          <mxGeometry x="-0.93" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-animal-production-b" value="0..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-animal-production">
+          <mxGeometry x="0.93" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-animal-production-n" value="donne" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;fontStyle=2;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel-animal-production">
+          <mxGeometry x="0" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-animal-weighing" value="" style="html=1;rounded=0;fontSize=10;endArrow=none;strokeColor=#334155;startArrow=none;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.6;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-animal" target="cls-weighing">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-animal-weighing-a" value="0..1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-animal-weighing">
+          <mxGeometry x="-0.93" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-animal-weighing-b" value="0..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-animal-weighing">
+          <mxGeometry x="0.93" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-animal-weighing-n" value="est pesé" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;fontStyle=2;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel-animal-weighing">
+          <mxGeometry x="0" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-animal-breeding" value="" style="html=1;rounded=0;fontSize=10;endArrow=none;strokeColor=#334155;startArrow=none;exitX=1;exitY=0.7;exitDx=0;exitDy=0;entryX=0;entryY=0.4;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-animal" target="cls-breeding">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-animal-breeding-a" value="0..1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-animal-breeding">
+          <mxGeometry x="-0.93" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-animal-breeding-b" value="0..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-animal-breeding">
+          <mxGeometry x="0.93" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-animal-breeding-n" value="est la mère" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;fontStyle=2;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel-animal-breeding">
+          <mxGeometry x="0" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-breeding-herdmovement" value="" style="html=1;rounded=0;fontSize=10;endArrow=none;strokeColor=#334155;startArrow=none;exitX=0;exitY=0.8;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-breeding" target="cls-herdmovement">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-breeding-herdmovement-a" value="0..1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-breeding-herdmovement">
+          <mxGeometry x="-0.93" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-breeding-herdmovement-b" value="0..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-breeding-herdmovement">
+          <mxGeometry x="0.93" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-breeding-herdmovement-n" value="naissances" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;fontStyle=2;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel-breeding-herdmovement">
           <mxGeometry x="0" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
         </mxCell>
       </root>

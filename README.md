@@ -76,11 +76,11 @@ Pour voir les tables dans le navigateur, ouvrez http://localhost:8080/?pgsql=db&
 | `npm run db:deploy` | Applique les migrations existantes |
 | `npm run db:studio` | Ouvre Prisma Studio, autre façon de voir et modifier les données |
 
-Certaines règles sont écrites en SQL, car Prisma ne sait pas les exprimer (`..._business_rules/migration.sql`) : stock jamais négatif, superficie positive, DAR obligatoire pour un traitement, une seule saison en cours par parcelle, une seule invitation en attente par e-mail. Celles de l'élevage sont dans `..._livestock/migration.sql` : capacité positive, suivi imposé par l'espèce, un seul pâturage en cours par troupeau. Celles des stocks sont dans `..._stock/migration.sql` : nom d'article unique dans l'exploitation, motif cohérent avec le sens du mouvement. Celles de la santé animale sont dans `..._animal_health/migration.sql` : durée et délais d'attente obligatoires pour un traitement vétérinaire. Celle des récoltes est dans `..._harvest_lots/migration.sql` : forme du code d'un lot. Celles des interventions sont dans `..._tasks_and_crop_issues/migration.sql` : une parcelle ou un troupeau, jamais les deux, et un travail qui leur convient. La base refuse aussi une tâche ou un lot rattaché à la parcelle d'une autre exploitation.
+Certaines règles sont écrites en SQL, car Prisma ne sait pas les exprimer (`..._business_rules/migration.sql`) : stock jamais négatif, superficie positive, DAR obligatoire pour un traitement, une seule saison en cours par parcelle, une seule invitation en attente par e-mail. Celles de l'élevage sont dans `..._livestock/migration.sql` : capacité positive, suivi imposé par l'espèce, un seul pâturage en cours par troupeau. Celles des stocks sont dans `..._stock/migration.sql` : nom d'article unique dans l'exploitation, motif cohérent avec le sens du mouvement. Celles de la santé animale sont dans `..._animal_health/migration.sql` : durée et délais d'attente obligatoires pour un traitement vétérinaire. Celles de la reproduction et des productions sont dans `..._herd_production/migration.sql` : une seule saillie en attente par femelle, une seule saisie de lait ou d'œufs et une seule pesée par jour. Celle des récoltes est dans `..._harvest_lots/migration.sql` : forme du code d'un lot. Celles des interventions sont dans `..._tasks_and_crop_issues/migration.sql` : une parcelle ou un troupeau, jamais les deux, et un travail qui leur convient. La base refuse aussi une tâche ou un lot rattaché à la parcelle d'une autre exploitation.
 
 ## Ferme de démonstration
 
-Une exploitation inventée, avec six parcelles, trois troupeaux, des stocks, des interventions et des récoltes, pour tout essayer sans rien saisir :
+Une exploitation inventée, avec six parcelles, quatre troupeaux, des stocks, des interventions et des récoltes, pour tout essayer sans rien saisir :
 
 ```
 docker compose run --rm --build demo
@@ -100,6 +100,10 @@ docker compose run --rm --build demo
 | Stock bas, article épuisé | Aliment pondeuses et Vaccin Newcastle |
 | Délais d'attente, mortalité anormale | Pondeuses, et la vache Warda (MA 0415) |
 | Bâtiment trop plein | Bergerie |
+| Troupeau à nourrir, ration et coût | Brebis Sardi, puis Pondeuses : six jours d'aliment en stock |
+| Naissances attendues | Louiza (MA 0507) dans une semaine, et 12 brebis |
+| Baisse de la ponte et du lait | Pondeuses, et Laitières |
+| Croissance et indice de consommation | Poulets de chair |
 
 - **Vos comptes ne changent pas** : la commande n'écrit que dans la ferme de `gerant@demo.ardi.test`. Un test le vérifie.
 - **Relancer la commande** remet cette ferme à neuf et efface ce qui y a été ajouté. Les dates partent du jour où elle est lancée : relancez-la avant une présentation, sinon les délais sont terminés. Les lots reçoivent de nouveaux codes.
@@ -294,6 +298,31 @@ Les sources sont affichées sur la carte (« Powered by Esri ⓘ »). Ne les ret
 - **Pâturage** : un seul en cours par troupeau. En commencer un autre termine le précédent.
 - **Volailles** : au-delà de 500 par bande, le site rappelle les obligations de la loi 49-99.
 
+### Alimentation, reproduction et production
+
+| Route | Effet |
+| --- | --- |
+| `GET /api/herds/:id/feeding` | Ration, jours d'aliment restants, coûts et distributions |
+| `PUT /api/herds/:id/ration` | Le gérant écrit ce que le troupeau mange par jour |
+| `POST /api/tasks/done` avec le type `FEEDING` | Distribue l'aliment, pour un ou plusieurs jours (`durationDays`) |
+| `GET /api/breedings` | Naissances attendues dans toute l'exploitation |
+| `GET` et `POST /api/herds/:id/breedings` | Saillies et inséminations d'un troupeau |
+| `POST /api/herds/:id/breedings/:id/births` et `/failure` | Note une mise bas, ou une saillie sans suite |
+| `POST /api/herds/:id/breedings/:id/reopen`, `DELETE /api/herds/:id/breedings/:id` | Le gérant annule la fin d'une saillie, ou supprime une erreur |
+| `GET /api/herds/:id/productions` | Lait ou œufs des 90 derniers jours notés, et moyennes de la semaine |
+| `PUT` et `DELETE /api/herds/:id/productions/:date` | Écrit ou remplace une journée. Seul le gérant la supprime |
+| `GET` et `POST /api/herds/:id/weighings`, `DELETE /api/herds/:id/weighings/:id` | Pesées et croissance. Seul le gérant en supprime une |
+
+- **Distribution** : c'est une [intervention](#interventions) terminée. Elle sort l'aliment du stock au prix d'achat moyen et son coût revient au troupeau. La rouvrir rend l'aliment au stock. La ration remplit seulement le formulaire : les quantités données restent libres.
+- **Jours restants** : le stock divisé par ce que mangent chaque jour tous les troupeaux qui partagent cet aliment. Un troupeau vide ne compte pas (`api/src/livestock/feeding.ts`).
+- **Coûts** : l'API ne les envoie pas à un technicien.
+- **Durée de gestation** (`api/src/livestock/gestation.ts`) : vache 283 jours, chamelle 385, brebis et chèvre 150. Le [manuel vétérinaire Merck](https://www.merckvetmanual.com/multimedia/table/approximate-gestation-periods) donne 9 mois, 365 à 400 jours, et 150 jours. **Les valeurs de la vache et de la chamelle sont choisies par Ardi, à faire valider par un vétérinaire.**
+- **Naissance** : les petits entrent dans le troupeau de leur mère, avec leur mouvement `BIRTH`. Pour un lot, plusieurs naissances peuvent suivre la même saillie. Annuler retire les petits, sauf si quelque chose a été noté sur eux depuis (409 `YOUNG_HAVE_RECORDS`).
+- **Nouvelle saillie** : pour une femelle suivie seule, elle termine celle d'avant sans suite.
+- **Lait** : par animal ou pour tout le troupeau. **Œufs** : cassés compris. Le taux de ponte est le nombre d'œufs divisé par les poules présentes ce jour-là (`api/src/livestock/yield.ts`).
+- **À ne pas vendre** : le lait et les œufs donnés pendant un délai d'attente sont signalés. Quand le lait de tout le troupeau est mélangé, un seul animal soigné suffit.
+- **Indice de consommation** : kilos d'aliment distribués pour un kilo gagné, entre la première et la dernière pesée d'une bande de volailles (`api/src/livestock/growth.ts`). Il n'est pas calculé si un des aliments n'est pas compté en kilos.
+
 ## Santé animale
 
 | Route | Effet |
@@ -344,7 +373,7 @@ Les sources sont affichées sur la carte (« Powered by Esri ⓘ »). Ne les ret
 | `POST /api/tasks/:id/reopen` | Rouvre une intervention annulée. Seul le gérant rouvre une intervention terminée |
 | `DELETE /api/tasks/:id` | Le gérant supprime une erreur de saisie, tant que rien n'est sorti du stock |
 
-- **Lieu** : une parcelle ou un troupeau. Les travaux proposés en dépendent (`api/src/tasks/task-rules.ts`).
+- **Lieu** : une parcelle ou un troupeau. Les travaux proposés en dépendent (`api/src/tasks/task-rules.ts`). Un aliment est donné à un troupeau qui a des animaux ce jour-là.
 - **Validation** : les quantités réelles remplacent celles prévues. L'intervention, le stock et le journal changent dans une seule transaction : s'il manque un seul article, rien n'est enregistré (409 `NOT_ENOUGH_STOCK`). Les lignes sont verrouillées, donc une intervention ne se termine pas deux fois.
 - **Réouverture** : les intrants reviennent en stock au prix où ils étaient sortis, avec le motif `RETURN`.
 - **Main-d'œuvre** : un nombre d'heures ou de journées, et un prix par unité.
@@ -421,7 +450,7 @@ Les diagrammes sont au format **draw.io**, un fichier par diagramme, à ouvrir s
 
 | Diagramme | Contenu |
 | --- | --- |
-| [Classes](docs/diagrams/ardi-diagramme-de-classe.drawio) | `User`, `RefreshToken`, `Farm`, `Invitation`, `Parcel`, `Crop`, `CropRotation`, `SoilAnalysis`, `CropIssue`, `Task`, `TaskInput`, `WeatherAlert` (calculée, sans table), `InputItem`, `StockMovement`, `HarvestLot`, `Building`, `Herd`, `Animal`, `HerdMovement`, `Grazing`, `TaskAnimal`, `AnimalDisease` et les énumérations |
+| [Classes](docs/diagrams/ardi-diagramme-de-classe.drawio) | `User`, `RefreshToken`, `Farm`, `Invitation`, `Parcel`, `Crop`, `CropRotation`, `SoilAnalysis`, `CropIssue`, `Task`, `TaskInput`, `WeatherAlert` (calculée, sans table), `InputItem`, `StockMovement`, `HarvestLot`, `Building`, `Herd`, `Animal`, `HerdMovement`, `Grazing`, `TaskAnimal`, `AnimalDisease`, `RationLine`, `Breeding`, `Production`, `Weighing` et les énumérations |
 | [Cas d'utilisation](docs/diagrams/ardi-diagramme-de-cas-d-utilisation.drawio) | `Gérant`, `Technicien`, `Membre de l'exploitation`, `Administrateur Plateforme`, `Visiteur / Acheteur`, `API Open-Meteo` |
 | [Séquence](docs/diagrams/ardi-diagramme-de-sequence.drawio) | 2 pages : validation d'une tâche avec décrémentation atomique du stock (`prisma.$transaction`), puis déclaration d'une récolte avec contrôle DAR |
 | [Gantt](docs/diagrams/ardi-diagramme-de-gantt.drawio) | Planning du MVP sur 12 semaines (6 sprints) |
