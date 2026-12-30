@@ -1,197 +1,458 @@
 <mxfile host="app.diagrams.net" agent="Antigravity" pages="3">
   <diagram id="ardi-class-diagram" name="1. Diagramme de Classes UML">
-    <mxGraphModel dx="1422" dy="850" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1800" pageHeight="1250" math="0" shadow="0">
+    <mxGraphModel dx="1422" dy="850" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1880" pageHeight="1645" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
         <mxCell id="title-1" value="Ardi — Diagramme de Classes UML (MVP AgriTech)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=20;fontStyle=1;fontColor=#14532d;" vertex="1" parent="1">
-          <mxGeometry x="40" y="15" width="700" height="35" as="geometry" />
+          <mxGeometry x="40" y="10" width="700" height="35" as="geometry" />
         </mxCell>
-
-        <!-- User -->
-        <mxCell id="cls-user" value="User" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#dbeafe;strokeColor=#2563eb;fontColor=#1e3a8a;fontSize=13;" vertex="1" parent="1">
-          <mxGeometry x="40" y="70" width="250" height="196" as="geometry" />
+        <mxCell id="cls-user" value="User" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=28;collapsible=0;fillColor=#dbeafe;strokeColor=#2563eb;fontColor=#1e3a8a;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="40" y="130" width="260" height="134" as="geometry" />
         </mxCell>
-        <mxCell id="cls-user-attrs" value="+ id: UUID&#xa;+ fullName: string&#xa;+ email: string {unique}&#xa;- passwordHash: string&#xa;+ role: UserRole&#xa;+ farmId?: UUID&#xa;+ createdAt: DateTime" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="cls-user">
-          <mxGeometry y="28" width="250" height="114" as="geometry" />
+        <mxCell id="cls-user-attrs" value="+ id: UUID&#xa;+ fullName: string&#xa;+ email: string {unique}&#xa;- passwordHash: string&#xa;+ role: UserRole&#xa;+ farmId?: UUID&#xa;+ createdAt: DateTime" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-user">
+          <mxGeometry x="1" y="28" width="258" height="105" as="geometry" />
         </mxCell>
-        <mxCell id="cls-user-sep" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#2563eb;" vertex="1" parent="cls-user">
-          <mxGeometry y="142" width="250" height="8" as="geometry" />
+        <mxCell id="cls-refresh" value="RefreshToken" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=28;collapsible=0;fillColor=#dbeafe;strokeColor=#2563eb;fontColor=#1e3a8a;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="40" y="374" width="260" height="106" as="geometry" />
         </mxCell>
-        <mxCell id="cls-user-methods" value="+ register(dto): AuthTokens&#xa;+ login(dto): AuthTokens&#xa;+ getProfile(): User" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="cls-user">
-          <mxGeometry y="150" width="250" height="46" as="geometry" />
+        <mxCell id="cls-refresh-attrs" value="+ id: UUID&#xa;+ userId: UUID&#xa;- tokenHash: string&#xa;+ expiresAt: DateTime&#xa;+ revokedAt?: DateTime" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-refresh">
+          <mxGeometry x="1" y="28" width="258" height="77" as="geometry" />
         </mxCell>
-
-        <!-- Farm -->
-        <mxCell id="cls-farm" value="Farm (Exploitation / Coopérative)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#dcfce7;strokeColor=#16a34a;fontColor=#14532d;fontSize=13;" vertex="1" parent="1">
-          <mxGeometry x="380" y="70" width="270" height="196" as="geometry" />
+        <mxCell id="cls-invitation" value="Invitation" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=28;collapsible=0;fillColor=#dbeafe;strokeColor=#2563eb;fontColor=#1e3a8a;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="420" y="130" width="260" height="178" as="geometry" />
         </mxCell>
-        <mxCell id="cls-farm-attrs" value="+ id: UUID&#xa;+ name: string&#xa;+ region: string&#xa;+ description?: string&#xa;+ type: FarmType&#xa;+ ownerId: UUID&#xa;+ createdAt: DateTime" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="cls-farm">
-          <mxGeometry y="28" width="270" height="114" as="geometry" />
+        <mxCell id="cls-invitation-attrs" value="+ id: UUID&#xa;+ farmId: UUID&#xa;+ inviterId: UUID&#xa;+ email: string&#xa;+ status: InvitationStatus&#xa;+ createdAt: DateTime&#xa;+ respondedAt?: DateTime" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-invitation">
+          <mxGeometry x="1" y="28" width="258" height="105" as="geometry" />
         </mxCell>
-        <mxCell id="cls-farm-sep" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#16a34a;" vertex="1" parent="cls-farm">
-          <mxGeometry y="142" width="270" height="8" as="geometry" />
+        <mxCell id="cls-invitation-sep" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#2563eb;" vertex="1" parent="cls-invitation">
+          <mxGeometry x="0" y="134" width="260" height="8" as="geometry" />
         </mxCell>
-        <mxCell id="cls-farm-methods" value="+ addMember(userId): void&#xa;+ getProfitabilityReport(): Analytics" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="cls-farm">
-          <mxGeometry y="150" width="270" height="46" as="geometry" />
+        <mxCell id="cls-invitation-methods" value="+ accept(): void&#xa;+ reject(): void" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-invitation">
+          <mxGeometry x="1" y="142" width="258" height="35" as="geometry" />
         </mxCell>
-
-        <!-- Invitation -->
-        <mxCell id="cls-invitation" value="Invitation" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#dbeafe;strokeColor=#2563eb;fontColor=#1e3a8a;fontSize=13;" vertex="1" parent="1">
-          <mxGeometry x="740" y="70" width="250" height="196" as="geometry" />
+        <mxCell id="cls-farm" value="Farm (Exploitation / Coopérative)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=28;collapsible=0;fillColor=#dcfce7;strokeColor=#16a34a;fontColor=#14532d;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="800" y="130" width="260" height="134" as="geometry" />
         </mxCell>
-        <mxCell id="cls-inv-attrs" value="+ id: UUID&#xa;+ farmId: UUID&#xa;+ inviterId: UUID&#xa;+ email: string&#xa;+ status: InvitationStatus&#xa;+ createdAt: DateTime&#xa;+ respondedAt?: DateTime" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="cls-invitation">
-          <mxGeometry y="28" width="250" height="114" as="geometry" />
+        <mxCell id="cls-farm-attrs" value="+ id: UUID&#xa;+ ownerId: UUID&#xa;+ name: string&#xa;+ region: string&#xa;+ description?: string&#xa;+ type: FarmType&#xa;+ createdAt: DateTime" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-farm">
+          <mxGeometry x="1" y="28" width="258" height="105" as="geometry" />
         </mxCell>
-        <mxCell id="cls-inv-sep" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#2563eb;" vertex="1" parent="cls-invitation">
-          <mxGeometry y="142" width="250" height="8" as="geometry" />
+        <mxCell id="cls-input" value="InputItem (Intrant)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=28;collapsible=0;fillColor=#fef3c7;strokeColor=#d97706;fontColor=#78350f;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="1180" y="130" width="260" height="192" as="geometry" />
         </mxCell>
-        <mxCell id="cls-inv-methods" value="+ accept(userId): void&#xa;+ reject(userId): void" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="cls-invitation">
-          <mxGeometry y="150" width="250" height="46" as="geometry" />
+        <mxCell id="cls-input-attrs" value="+ id: UUID&#xa;+ farmId: UUID&#xa;+ name: string&#xa;+ category: InputCategory&#xa;+ unit: InputUnit&#xa;+ quantityInStock: Decimal {&gt;= 0}&#xa;+ unitCost: Decimal&#xa;+ lowStockThreshold: Decimal" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-input">
+          <mxGeometry x="1" y="28" width="258" height="119" as="geometry" />
         </mxCell>
-
-        <!-- Parcel -->
-        <mxCell id="cls-parcel" value="Parcel (Parcelle)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#dcfce7;strokeColor=#16a34a;fontColor=#14532d;fontSize=13;" vertex="1" parent="1">
-          <mxGeometry x="380" y="340" width="270" height="236" as="geometry" />
+        <mxCell id="cls-input-sep" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#d97706;" vertex="1" parent="cls-input">
+          <mxGeometry x="0" y="148" width="260" height="8" as="geometry" />
         </mxCell>
-        <mxCell id="cls-parcel-attrs" value="+ id: UUID&#xa;+ farmId: UUID&#xa;+ name: string&#xa;+ polygonGeoJson: Json&#xa;+ areaHectares: float&#xa;+ soilType: string&#xa;+ irrigationSystem: IrrigationType&#xa;+ activeCrop?: string&#xa;+ sowingDate?: DateTime&#xa;+ isArchived: boolean" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="cls-parcel">
-          <mxGeometry y="28" width="270" height="154" as="geometry" />
+        <mxCell id="cls-input-methods" value="+ decrement(qty): void&#xa;+ isLowStock(): boolean" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-input">
+          <mxGeometry x="1" y="156" width="258" height="35" as="geometry" />
         </mxCell>
-        <mxCell id="cls-parcel-sep" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#16a34a;" vertex="1" parent="cls-parcel">
-          <mxGeometry y="182" width="270" height="8" as="geometry" />
+        <mxCell id="cls-soil" value="SoilAnalysis" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=28;collapsible=0;fillColor=#dcfce7;strokeColor=#16a34a;fontColor=#14532d;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="420" y="430" width="260" height="206" as="geometry" />
         </mxCell>
-        <mxCell id="cls-parcel-methods" value="+ computeAreaHectares(): float&#xa;+ checkMonoculture(crop): Alert?&#xa;+ hasActiveDar(): boolean" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="cls-parcel">
-          <mxGeometry y="190" width="270" height="46" as="geometry" />
+        <mxCell id="cls-soil-attrs" value="+ id: UUID&#xa;+ parcelId: UUID&#xa;+ analysisDate: DateTime&#xa;+ ph: float&#xa;+ nitrogenN: float&#xa;+ phosphorusP: float&#xa;+ potassiumK: float&#xa;+ organicMatter: float&#xa;+ salinityEC: float&#xa;+ recommendations: Json" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-soil">
+          <mxGeometry x="1" y="28" width="258" height="147" as="geometry" />
         </mxCell>
-
-        <!-- CropRotation -->
-        <mxCell id="cls-rotation" value="CropRotation" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#dcfce7;strokeColor=#16a34a;fontColor=#14532d;fontSize=13;" vertex="1" parent="1">
-          <mxGeometry x="40" y="340" width="250" height="160" as="geometry" />
+        <mxCell id="cls-soil-sep" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#16a34a;" vertex="1" parent="cls-soil">
+          <mxGeometry x="0" y="176" width="260" height="8" as="geometry" />
         </mxCell>
-        <mxCell id="cls-rot-attrs" value="+ id: UUID&#xa;+ parcelId: UUID&#xa;+ season: string&#xa;+ cropName: string&#xa;+ sowingDate: DateTime&#xa;+ harvestDate?: DateTime" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="cls-rotation">
-          <mxGeometry y="28" width="250" height="96" as="geometry" />
+        <mxCell id="cls-soil-methods" value="+ evaluateRules(crop): SoilAlert[]" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-soil">
+          <mxGeometry x="1" y="184" width="258" height="21" as="geometry" />
         </mxCell>
-        <mxCell id="cls-rot-sep" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#16a34a;" vertex="1" parent="cls-rotation">
-          <mxGeometry y="124" width="250" height="8" as="geometry" />
+        <mxCell id="cls-weather" value="WeatherAlert (Open-Meteo)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=28;collapsible=0;fillColor=#e0f2fe;strokeColor=#0284c7;fontColor=#0c4a6e;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="420" y="666" width="260" height="120" as="geometry" />
         </mxCell>
-        <mxCell id="cls-rot-methods" value="+ suggestLegumeAlternative(): string[]" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="cls-rotation">
-          <mxGeometry y="132" width="250" height="28" as="geometry" />
+        <mxCell id="cls-weather-attrs" value="+ id: UUID&#xa;+ parcelId: UUID&#xa;+ alertType: WeatherAlertType&#xa;+ severity: SeverityLevel&#xa;+ forecastDate: DateTime&#xa;+ recommendation: string" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-weather">
+          <mxGeometry x="1" y="28" width="258" height="91" as="geometry" />
         </mxCell>
-
-        <!-- SoilAnalysis -->
-        <mxCell id="cls-soil" value="SoilAnalysis" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#fef3c7;strokeColor=#d97706;fontColor=#78350f;fontSize=13;" vertex="1" parent="1">
-          <mxGeometry x="40" y="540" width="250" height="220" as="geometry" />
+        <mxCell id="cls-crop" value="Crop (Culture de référence)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=28;collapsible=0;fillColor=#dcfce7;strokeColor=#16a34a;fontColor=#14532d;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="420" y="866" width="260" height="192" as="geometry" />
         </mxCell>
-        <mxCell id="cls-soil-attrs" value="+ id: UUID&#xa;+ parcelId: UUID&#xa;+ analysisDate: DateTime&#xa;+ ph: float&#xa;+ nitrogenN: float&#xa;+ phosphorusP: float&#xa;+ potassiumK: float&#xa;+ organicMatter: float&#xa;+ salinityEC: float&#xa;+ recommendations: Json" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="cls-soil">
-          <mxGeometry y="28" width="250" height="154" as="geometry" />
+        <mxCell id="cls-crop-attrs" value="+ id: UUID&#xa;+ name: string {unique}&#xa;+ family: string&#xa;+ phMin: float&#xa;+ phMax: float&#xa;+ needN: float&#xa;+ needP: float&#xa;+ needK: float&#xa;+ maxSalinityEC: float" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-crop">
+          <mxGeometry x="1" y="28" width="258" height="133" as="geometry" />
         </mxCell>
-        <mxCell id="cls-soil-sep" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#d97706;" vertex="1" parent="cls-soil">
-          <mxGeometry y="182" width="250" height="8" as="geometry" />
+        <mxCell id="cls-crop-sep" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#16a34a;" vertex="1" parent="cls-crop">
+          <mxGeometry x="0" y="162" width="260" height="8" as="geometry" />
         </mxCell>
-        <mxCell id="cls-soil-methods" value="+ evaluateRules(crop): SoilAlert[]" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="cls-soil">
-          <mxGeometry y="190" width="250" height="30" as="geometry" />
+        <mxCell id="cls-crop-methods" value="+ suggestRotations(): Crop[]" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-crop">
+          <mxGeometry x="1" y="170" width="258" height="21" as="geometry" />
         </mxCell>
-
-        <!-- Task -->
-        <mxCell id="cls-task" value="Task (Intervention Terrain)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#f3e8ff;strokeColor=#7c3aed;fontColor=#4c1d95;fontSize=13;" vertex="1" parent="1">
-          <mxGeometry x="740" y="340" width="270" height="256" as="geometry" />
+        <mxCell id="cls-parcel" value="Parcel (Parcelle)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=28;collapsible=0;fillColor=#dcfce7;strokeColor=#16a34a;fontColor=#14532d;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="800" y="490" width="260" height="234" as="geometry" />
         </mxCell>
-        <mxCell id="cls-task-attrs" value="+ id: UUID&#xa;+ farmId: UUID&#xa;+ parcelId: UUID&#xa;+ assignedToId: UUID&#xa;+ type: TaskType&#xa;+ status: TaskStatus&#xa;+ scheduledDate: DateTime&#xa;+ completedAt?: DateTime&#xa;+ darDays?: int&#xa;+ darEndDate?: DateTime&#xa;+ waterVolumeM3?: float&#xa;+ laborCost: float" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="cls-task">
-          <mxGeometry y="28" width="270" height="182" as="geometry" />
+        <mxCell id="cls-parcel-attrs" value="+ id: UUID&#xa;+ farmId: UUID&#xa;+ name: string&#xa;+ polygonGeoJson: Json&#xa;+ areaHectares: float {&gt; 0}&#xa;+ soilType: string&#xa;+ irrigationSystem: IrrigationType&#xa;+ / activeCrop?: Crop&#xa;+ / sowingDate?: DateTime&#xa;+ isArchived: boolean" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-parcel">
+          <mxGeometry x="1" y="28" width="258" height="147" as="geometry" />
         </mxCell>
-        <mxCell id="cls-task-sep" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#7c3aed;" vertex="1" parent="cls-task">
-          <mxGeometry y="210" width="270" height="8" as="geometry" />
+        <mxCell id="cls-parcel-sep" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#16a34a;" vertex="1" parent="cls-parcel">
+          <mxGeometry x="0" y="176" width="260" height="8" as="geometry" />
         </mxCell>
-        <mxCell id="cls-task-methods" value="+ completeWithStockTx(): Task&#xa;+ computeDarEndDate(): DateTime" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="cls-task">
-          <mxGeometry y="218" width="270" height="38" as="geometry" />
+        <mxCell id="cls-parcel-methods" value="+ computeAreaHectares(): float&#xa;+ checkMonoculture(crop): Alert?&#xa;+ hasActiveDar(): boolean" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-parcel">
+          <mxGeometry x="1" y="184" width="258" height="49" as="geometry" />
         </mxCell>
-
-        <!-- WeatherAlert -->
-        <mxCell id="cls-weather" value="WeatherAlert (Open-Meteo)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#e0f2fe;strokeColor=#0284c7;fontColor=#0c4a6e;fontSize=13;" vertex="1" parent="1">
-          <mxGeometry x="380" y="650" width="270" height="168" as="geometry" />
+        <mxCell id="cls-rotation" value="CropRotation (Saison culturale)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=28;collapsible=0;fillColor=#dcfce7;strokeColor=#16a34a;fontColor=#14532d;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="800" y="866" width="260" height="120" as="geometry" />
         </mxCell>
-        <mxCell id="cls-weather-attrs" value="+ id: UUID&#xa;+ parcelId: UUID&#xa;+ alertType: WeatherAlertType&#xa;+ severity: SeverityLevel&#xa;+ forecastDate: DateTime&#xa;+ recommendation: string" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="cls-weather">
-          <mxGeometry y="28" width="270" height="100" as="geometry" />
+        <mxCell id="cls-rotation-attrs" value="+ id: UUID&#xa;+ parcelId: UUID&#xa;+ cropId: UUID&#xa;+ season: string&#xa;+ sowingDate: DateTime&#xa;+ endDate?: DateTime" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-rotation">
+          <mxGeometry x="1" y="28" width="258" height="91" as="geometry" />
         </mxCell>
-        <mxCell id="cls-weather-sep" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#0284c7;" vertex="1" parent="cls-weather">
-          <mxGeometry y="128" width="270" height="8" as="geometry" />
+        <mxCell id="cls-harvest" value="HarvestLot (Lot &amp; QR Code)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=28;collapsible=0;fillColor=#fce7f3;strokeColor=#db2777;fontColor=#831843;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="800" y="1076" width="260" height="234" as="geometry" />
         </mxCell>
-        <mxCell id="cls-weather-methods" value="+ fetchForecast(lat, lng): Alert[]" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="cls-weather">
-          <mxGeometry y="136" width="270" height="32" as="geometry" />
+        <mxCell id="cls-harvest-attrs" value="+ id: UUID&#xa;+ farmId: UUID&#xa;+ parcelId: UUID&#xa;+ cropRotationId: UUID&#xa;+ lotCode: string {unique}&#xa;+ harvestDate: DateTime&#xa;+ quantityKg: Decimal&#xa;+ qualityGrade: QualityGrade&#xa;+ estimatedPricePerKg: Decimal&#xa;+ actualPricePerKg?: Decimal&#xa;+ qrCodeUrl: string" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-harvest">
+          <mxGeometry x="1" y="28" width="258" height="161" as="geometry" />
         </mxCell>
-
-        <!-- InputItem -->
-        <mxCell id="cls-input" value="InputItem (Intrant)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#fef3c7;strokeColor=#d97706;fontColor=#78350f;fontSize=13;" vertex="1" parent="1">
-          <mxGeometry x="1120" y="70" width="260" height="200" as="geometry" />
+        <mxCell id="cls-harvest-sep" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#db2777;" vertex="1" parent="cls-harvest">
+          <mxGeometry x="0" y="190" width="260" height="8" as="geometry" />
         </mxCell>
-        <mxCell id="cls-input-attrs" value="+ id: UUID&#xa;+ farmId: UUID&#xa;+ name: string&#xa;+ category: InputCategory&#xa;+ unit: string&#xa;+ quantityInStock: float&#xa;+ lowStockThreshold: float&#xa;+ unitCost: float" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="cls-input">
-          <mxGeometry y="28" width="260" height="126" as="geometry" />
+        <mxCell id="cls-harvest-methods" value="+ generateQrCode(): string&#xa;+ getPublicTraceability(): PublicLotDto" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-harvest">
+          <mxGeometry x="1" y="198" width="258" height="35" as="geometry" />
         </mxCell>
-        <mxCell id="cls-input-sep" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#d97706;" vertex="1" parent="cls-input">
-          <mxGeometry y="154" width="260" height="8" as="geometry" />
+        <mxCell id="cls-taskinput" value="TaskInput (Intrant utilisé)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=28;collapsible=0;fillColor=#fef3c7;strokeColor=#d97706;fontColor=#78350f;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="1180" y="430" width="260" height="106" as="geometry" />
         </mxCell>
-        <mxCell id="cls-input-methods" value="+ decrement(qty): void&#xa;+ isLowStock(): boolean" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="cls-input">
-          <mxGeometry y="162" width="260" height="38" as="geometry" />
+        <mxCell id="cls-taskinput-attrs" value="+ id: UUID&#xa;+ taskId: UUID&#xa;+ inputItemId: UUID&#xa;+ quantity: Decimal {&gt; 0}&#xa;+ dosePerHectare?: Decimal" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-taskinput">
+          <mxGeometry x="1" y="28" width="258" height="77" as="geometry" />
         </mxCell>
-
-        <!-- StockMovement -->
-        <mxCell id="cls-stock" value="StockMovement" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#fef3c7;strokeColor=#d97706;fontColor=#78350f;fontSize=13;" vertex="1" parent="1">
-          <mxGeometry x="1120" y="340" width="260" height="176" as="geometry" />
+        <mxCell id="cls-task" value="Task (Intervention terrain)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=28;collapsible=0;fillColor=#f3e8ff;strokeColor=#7c3aed;fontColor=#4c1d95;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="1180" y="640" width="260" height="332" as="geometry" />
         </mxCell>
-        <mxCell id="cls-stock-attrs" value="+ id: UUID&#xa;+ inputItemId: UUID&#xa;+ taskId?: UUID&#xa;+ type: MovementType (IN | OUT)&#xa;+ quantity: float&#xa;+ totalCost: float&#xa;+ createdAt: DateTime" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="cls-stock">
-          <mxGeometry y="28" width="260" height="112" as="geometry" />
+        <mxCell id="cls-task-attrs" value="+ id: UUID&#xa;+ farmId: UUID&#xa;+ parcelId: UUID&#xa;+ cropRotationId?: UUID&#xa;+ assignedToId: UUID&#xa;+ title: string&#xa;+ type: TaskType&#xa;+ status: TaskStatus&#xa;+ scheduledDate: DateTime&#xa;+ completedAt?: DateTime&#xa;+ notes?: string&#xa;+ laborQuantity?: Decimal&#xa;+ laborUnit?: LaborUnit&#xa;+ laborUnitCost?: Decimal&#xa;+ waterVolumeM3?: Decimal&#xa;+ darDays?: int {&gt;= 0}&#xa;+ darEndDate?: DateTime" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-task">
+          <mxGeometry x="1" y="28" width="258" height="245" as="geometry" />
         </mxCell>
-        <mxCell id="cls-stock-sep" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#d97706;" vertex="1" parent="cls-stock">
-          <mxGeometry y="140" width="260" height="8" as="geometry" />
+        <mxCell id="cls-task-sep" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#7c3aed;" vertex="1" parent="cls-task">
+          <mxGeometry x="0" y="274" width="260" height="8" as="geometry" />
         </mxCell>
-        <mxCell id="cls-stock-methods" value="+ recordMovement(): StockMovement" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="cls-stock">
-          <mxGeometry y="148" width="260" height="28" as="geometry" />
+        <mxCell id="cls-task-methods" value="+ completeWithStockTx(): Task&#xa;+ computeLaborCost(): Decimal&#xa;+ computeDarEndDate(): DateTime" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-task">
+          <mxGeometry x="1" y="282" width="258" height="49" as="geometry" />
         </mxCell>
-
-        <!-- HarvestLot -->
-        <mxCell id="cls-harvest" value="HarvestLot (Lot &amp; QR Code)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#fce7f3;strokeColor=#db2777;fontColor=#831843;fontSize=13;" vertex="1" parent="1">
-          <mxGeometry x="740" y="650" width="270" height="220" as="geometry" />
+        <mxCell id="cls-stock" value="StockMovement" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=28;collapsible=0;fillColor=#fef3c7;strokeColor=#d97706;fontColor=#78350f;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="1560" y="440" width="260" height="148" as="geometry" />
         </mxCell>
-        <mxCell id="cls-harv-attrs" value="+ id: UUID&#xa;+ farmId: UUID&#xa;+ parcelId: UUID&#xa;+ lotCode: string {unique}&#xa;+ harvestDate: DateTime&#xa;+ quantityKg: float&#xa;+ qualityGrade: QualityGrade&#xa;+ estimatedPricePerKg: float&#xa;+ qrCodeUrl: string&#xa;+ darCompliant: boolean" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="cls-harvest">
-          <mxGeometry y="28" width="270" height="154" as="geometry" />
+        <mxCell id="cls-stock-attrs" value="+ id: UUID&#xa;+ inputItemId: UUID&#xa;+ taskId?: UUID&#xa;+ type: MovementType&#xa;+ quantity: Decimal&#xa;+ unitCost: Decimal&#xa;+ totalCost: Decimal&#xa;+ createdAt: DateTime" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-stock">
+          <mxGeometry x="1" y="28" width="258" height="119" as="geometry" />
         </mxCell>
-        <mxCell id="cls-harv-sep" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#db2777;" vertex="1" parent="cls-harvest">
-          <mxGeometry y="182" width="270" height="8" as="geometry" />
+        <mxCell id="note-1" value="Lecture du diagramme&#xa;&#xa;« ? » : champ optionnel. « / » : valeur déduite de la saison culturale en cours, non stockée.&#xa;&#xa;farmId est répété sur Task et HarvestLot pour filtrer chaque requête par exploitation (isolation multi-tenant).&#xa;&#xa;darDays est obligatoire si type = PHYTO_TREATMENT.&#xa;&#xa;Un administrateur n&#39;a pas d&#39;exploitation : farmId est vide." style="shape=note;size=14;whiteSpace=wrap;align=left;verticalAlign=top;spacing=8;fillColor=#fefce8;strokeColor=#ca8a04;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="650" width="260" height="230" as="geometry" />
         </mxCell>
-        <mxCell id="cls-harv-methods" value="+ generateQrCode(): string&#xa;+ getPublicTraceability(): PublicLotDto" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="cls-harvest">
-          <mxGeometry y="190" width="270" height="30" as="geometry" />
-        </mxCell>
-
-        <!-- Relations -->
-        <mxCell id="rel-user-farm" value="1..*  appartient à  1" style="endArrow=open;html=1;rounded=0;fontSize=10;" edge="1" parent="1" source="cls-user" target="cls-farm">
+        <mxCell id="rel-user-refresh-1" value="" style="html=1;rounded=0;fontSize=10;endArrow=none;strokeColor=#334155;startArrow=diamondThin;startFill=1;startSize=14;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-user" target="cls-refresh">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="rel-farm-inv" value="1  émet  0..*" style="endArrow=open;html=1;rounded=0;fontSize=10;" edge="1" parent="1" source="cls-farm" target="cls-invitation">
+        <mxCell id="rel-user-refresh-1-a" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-user-refresh-1">
+          <mxGeometry x="-0.564" relative="1" as="geometry"><mxPoint x="13" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-user-refresh-1-b" value="0..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-user-refresh-1">
+          <mxGeometry x="0.745" relative="1" as="geometry"><mxPoint x="13" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-user-refresh-1-n" value="détient" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;fontStyle=2;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel-user-refresh-1">
+          <mxGeometry x="0.000" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-user-invitation-2" value="" style="html=1;rounded=0;fontSize=10;endArrow=none;strokeColor=#334155;startArrow=none;exitX=1;exitY=0.5223880597014925;exitDx=0;exitDy=0;entryX=0;entryY=0.39325842696629215;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-user" target="cls-invitation">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="rel-farm-parcel" value="1  contient  0..*" style="endArrow=open;html=1;rounded=0;fontSize=10;" edge="1" parent="1" source="cls-farm" target="cls-parcel">
+        <mxCell id="rel-user-invitation-2-a" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-user-invitation-2">
+          <mxGeometry x="-0.767" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-user-invitation-2-b" value="0..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-user-invitation-2">
+          <mxGeometry x="0.767" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-user-invitation-2-n" value="envoie" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;fontStyle=2;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel-user-invitation-2">
+          <mxGeometry x="0.000" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-farm-invitation-3" value="" style="html=1;rounded=0;fontSize=10;endArrow=none;strokeColor=#334155;startArrow=none;exitX=0;exitY=0.5223880597014925;exitDx=0;exitDy=0;entryX=1;entryY=0.39325842696629215;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-farm" target="cls-invitation">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="rel-parcel-rot" value="1  historise  0..*" style="endArrow=open;html=1;rounded=0;fontSize=10;" edge="1" parent="1" source="cls-parcel" target="cls-rotation">
+        <mxCell id="rel-farm-invitation-3-a" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-farm-invitation-3">
+          <mxGeometry x="-0.767" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-farm-invitation-3-b" value="0..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-farm-invitation-3">
+          <mxGeometry x="0.767" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-farm-invitation-3-n" value="émet" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;fontStyle=2;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel-farm-invitation-3">
+          <mxGeometry x="0.000" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-user-farm-4" value="" style="html=1;rounded=0;fontSize=10;endArrow=none;strokeColor=#334155;startArrow=none;exitX=0.6;exitY=0;exitDx=0;exitDy=0;entryX=0.35;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-user" target="cls-farm">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="196" y="95" /><mxPoint x="891" y="95" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-user-farm-4-a" value="0..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-user-farm-4">
+          <mxGeometry x="-0.963" relative="1" as="geometry"><mxPoint x="13" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-user-farm-4-b" value="0..1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-user-farm-4">
+          <mxGeometry x="0.963" relative="1" as="geometry"><mxPoint x="13" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-user-farm-4-n" value="est membre de" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;fontStyle=2;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel-user-farm-4">
+          <mxGeometry x="0.000" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-user-farm-5" value="" style="html=1;rounded=0;fontSize=10;endArrow=none;strokeColor=#334155;startArrow=none;exitX=0.3;exitY=0;exitDx=0;exitDy=0;entryX=0.65;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-user" target="cls-farm">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="118" y="65" /><mxPoint x="969" y="65" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-user-farm-5-a" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-user-farm-5">
+          <mxGeometry x="-0.971" relative="1" as="geometry"><mxPoint x="13" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-user-farm-5-b" value="0..1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-user-farm-5">
+          <mxGeometry x="0.971" relative="1" as="geometry"><mxPoint x="13" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-user-farm-5-n" value="est propriétaire de" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;fontStyle=2;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel-user-farm-5">
+          <mxGeometry x="0.000" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-farm-input-6" value="" style="html=1;rounded=0;fontSize=10;endArrow=none;strokeColor=#334155;startArrow=none;exitX=1;exitY=0.5223880597014925;exitDx=0;exitDy=0;entryX=0;entryY=0.3645833333333333;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-farm" target="cls-input">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="rel-parcel-soil" value="1  possède  0..*" style="endArrow=open;html=1;rounded=0;fontSize=10;" edge="1" parent="1" source="cls-parcel" target="cls-soil">
+        <mxCell id="rel-farm-input-6-a" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-farm-input-6">
+          <mxGeometry x="-0.767" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-farm-input-6-b" value="0..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-farm-input-6">
+          <mxGeometry x="0.767" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-farm-input-6-n" value="stocke" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;fontStyle=2;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel-farm-input-6">
+          <mxGeometry x="0.000" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-farm-parcel-7" value="" style="html=1;rounded=0;fontSize=10;endArrow=none;strokeColor=#334155;startArrow=none;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-farm" target="cls-parcel">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="rel-parcel-task" value="1  reçoit  0..*" style="endArrow=open;html=1;rounded=0;fontSize=10;" edge="1" parent="1" source="cls-parcel" target="cls-task">
+        <mxCell id="rel-farm-parcel-7-a" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-farm-parcel-7">
+          <mxGeometry x="-0.876" relative="1" as="geometry"><mxPoint x="13" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-farm-parcel-7-b" value="0..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-farm-parcel-7">
+          <mxGeometry x="0.876" relative="1" as="geometry"><mxPoint x="13" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-farm-parcel-7-n" value="contient" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;fontStyle=2;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel-farm-parcel-7">
+          <mxGeometry x="0.500" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-parcel-soil-8" value="" style="html=1;rounded=0;fontSize=10;endArrow=none;strokeColor=#334155;startArrow=diamondThin;startFill=1;startSize=14;exitX=0;exitY=0.21367521367521367;exitDx=0;exitDy=0;entryX=1;entryY=0.5339805825242718;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-parcel" target="cls-soil">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="rel-parcel-weather" value="1  surveille  0..*" style="endArrow=open;html=1;rounded=0;fontSize=10;" edge="1" parent="1" source="cls-parcel" target="cls-weather">
+        <mxCell id="rel-parcel-soil-8-a" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-parcel-soil-8">
+          <mxGeometry x="-0.600" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-parcel-soil-8-b" value="0..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-parcel-soil-8">
+          <mxGeometry x="0.767" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-parcel-soil-8-n" value="analysée par" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;fontStyle=2;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel-parcel-soil-8">
+          <mxGeometry x="0.000" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-parcel-weather-9" value="" style="html=1;rounded=0;fontSize=10;endArrow=none;strokeColor=#334155;startArrow=diamondThin;startFill=1;startSize=14;exitX=0;exitY=0.9487179487179487;exitDx=0;exitDy=0;entryX=1;entryY=0.38333333333333336;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-parcel" target="cls-weather">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="rel-parcel-harvest" value="1  produit  0..*" style="endArrow=open;html=1;rounded=0;fontSize=10;" edge="1" parent="1" source="cls-parcel" target="cls-harvest">
+        <mxCell id="rel-parcel-weather-9-a" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-parcel-weather-9">
+          <mxGeometry x="-0.600" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-parcel-weather-9-b" value="0..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-parcel-weather-9">
+          <mxGeometry x="0.767" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-parcel-weather-9-n" value="surveillée par" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;fontStyle=2;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel-parcel-weather-9">
+          <mxGeometry x="0.000" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-parcel-rotation-10" value="" style="html=1;rounded=0;fontSize=10;endArrow=none;strokeColor=#334155;startArrow=diamondThin;startFill=1;startSize=14;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-parcel" target="cls-rotation">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="rel-task-stock" value="1  génère  0..*" style="endArrow=open;html=1;rounded=0;fontSize=10;" edge="1" parent="1" source="cls-task" target="cls-stock">
+        <mxCell id="rel-parcel-rotation-10-a" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-parcel-rotation-10">
+          <mxGeometry x="-0.662" relative="1" as="geometry"><mxPoint x="13" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-parcel-rotation-10-b" value="0..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-parcel-rotation-10">
+          <mxGeometry x="0.803" relative="1" as="geometry"><mxPoint x="13" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-parcel-rotation-10-n" value="historise" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;fontStyle=2;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel-parcel-rotation-10">
+          <mxGeometry x="0.000" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-crop-rotation-11" value="" style="html=1;rounded=0;fontSize=10;endArrow=none;strokeColor=#334155;startArrow=none;exitX=1;exitY=0.3125;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-crop" target="cls-rotation">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="rel-input-stock" value="1  trace  0..*" style="endArrow=open;html=1;rounded=0;fontSize=10;" edge="1" parent="1" source="cls-input" target="cls-stock">
+        <mxCell id="rel-crop-rotation-11-a" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-crop-rotation-11">
+          <mxGeometry x="-0.767" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-crop-rotation-11-b" value="0..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-crop-rotation-11">
+          <mxGeometry x="0.767" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-crop-rotation-11-n" value="cultivée" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;fontStyle=2;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel-crop-rotation-11">
+          <mxGeometry x="-0.200" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-rotation-harvest-12" value="" style="html=1;rounded=0;fontSize=10;endArrow=none;strokeColor=#334155;startArrow=none;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-rotation" target="cls-harvest">
           <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel-rotation-harvest-12-a" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-rotation-harvest-12">
+          <mxGeometry x="-0.689" relative="1" as="geometry"><mxPoint x="13" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-rotation-harvest-12-b" value="0..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-rotation-harvest-12">
+          <mxGeometry x="0.689" relative="1" as="geometry"><mxPoint x="13" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-rotation-harvest-12-n" value="donne" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;fontStyle=2;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel-rotation-harvest-12">
+          <mxGeometry x="0.000" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-parcel-harvest-13" value="" style="html=1;rounded=0;fontSize=10;endArrow=none;strokeColor=#334155;startArrow=none;exitX=0.15;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.3418803418803419;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-parcel" target="cls-harvest">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="839" y="790" /><mxPoint x="755" y="790" /><mxPoint x="755" y="1156" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-parcel-harvest-13-a" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-parcel-harvest-13">
+          <mxGeometry x="-0.950" relative="1" as="geometry"><mxPoint x="13" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-parcel-harvest-13-b" value="0..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-parcel-harvest-13">
+          <mxGeometry x="0.950" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-parcel-harvest-13-n" value="produit" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;fontStyle=2;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel-parcel-harvest-13">
+          <mxGeometry x="0.350" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-parcel-task-14" value="" style="html=1;rounded=0;fontSize=10;endArrow=none;strokeColor=#334155;startArrow=none;exitX=1;exitY=0.9188034188034188;exitDx=0;exitDy=0;entryX=0;entryY=0.19578313253012047;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-parcel" target="cls-task">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel-parcel-task-14-a" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-parcel-task-14">
+          <mxGeometry x="-0.767" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-parcel-task-14-b" value="0..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-parcel-task-14">
+          <mxGeometry x="0.767" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-parcel-task-14-n" value="reçoit" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;fontStyle=2;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel-parcel-task-14">
+          <mxGeometry x="0.000" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-rotation-task-15" value="" style="html=1;rounded=0;fontSize=10;endArrow=none;strokeColor=#334155;startArrow=none;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.8614457831325302;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-rotation" target="cls-task">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel-rotation-task-15-a" value="0..1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-rotation-task-15">
+          <mxGeometry x="-0.767" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-rotation-task-15-b" value="0..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-rotation-task-15">
+          <mxGeometry x="0.767" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-rotation-task-15-n" value="concerne" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;fontStyle=2;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel-rotation-task-15">
+          <mxGeometry x="0.000" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-user-task-16" value="" style="html=1;rounded=0;fontSize=10;endArrow=none;strokeColor=#334155;startArrow=none;exitX=1;exitY=0.8582089552238806;exitDx=0;exitDy=0;entryX=0;entryY=0.03614457831325301;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-user" target="cls-task">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="360" y="245" /><mxPoint x="360" y="395" /><mxPoint x="1120" y="395" /><mxPoint x="1120" y="652" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-user-task-16-a" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-user-task-16">
+          <mxGeometry x="-0.978" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-user-task-16-b" value="0..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-user-task-16">
+          <mxGeometry x="0.978" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-user-task-16-n" value="est assigné à" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;fontStyle=2;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel-user-task-16">
+          <mxGeometry x="0.000" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-input-taskinput-17" value="" style="html=1;rounded=0;fontSize=10;endArrow=none;strokeColor=#334155;startArrow=none;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-input" target="cls-taskinput">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel-input-taskinput-17-a" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-input-taskinput-17">
+          <mxGeometry x="-0.741" relative="1" as="geometry"><mxPoint x="13" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-input-taskinput-17-b" value="0..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-input-taskinput-17">
+          <mxGeometry x="0.741" relative="1" as="geometry"><mxPoint x="13" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-input-taskinput-17-n" value="est utilisé dans" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;fontStyle=2;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel-input-taskinput-17">
+          <mxGeometry x="0.300" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-task-taskinput-18" value="" style="html=1;rounded=0;fontSize=10;endArrow=none;strokeColor=#334155;startArrow=diamondThin;startFill=1;startSize=14;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-task" target="cls-taskinput">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel-task-taskinput-18-a" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-task-taskinput-18">
+          <mxGeometry x="-0.538" relative="1" as="geometry"><mxPoint x="13" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-task-taskinput-18-b" value="0..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-task-taskinput-18">
+          <mxGeometry x="0.731" relative="1" as="geometry"><mxPoint x="13" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-task-taskinput-18-n" value="consomme" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;fontStyle=2;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel-task-taskinput-18">
+          <mxGeometry x="0.000" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-input-stock-19" value="" style="html=1;rounded=0;fontSize=10;endArrow=none;strokeColor=#334155;startArrow=none;exitX=1;exitY=0.3645833333333333;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-input" target="cls-stock">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1690" y="200" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-input-stock-19-a" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-input-stock-19">
+          <mxGeometry x="-0.943" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-input-stock-19-b" value="0..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-input-stock-19">
+          <mxGeometry x="0.943" relative="1" as="geometry"><mxPoint x="13" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-input-stock-19-n" value="trace" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;fontStyle=2;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel-input-stock-19">
+          <mxGeometry x="0.000" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-task-stock-20" value="" style="html=1;rounded=0;fontSize=10;endArrow=none;strokeColor=#334155;startArrow=none;exitX=1;exitY=0.3614457831325301;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-task" target="cls-stock">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1690" y="760" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-task-stock-20-a" value="0..1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-task-stock-20">
+          <mxGeometry x="-0.934" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-task-stock-20-b" value="0..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-task-stock-20">
+          <mxGeometry x="0.934" relative="1" as="geometry"><mxPoint x="13" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-task-stock-20-n" value="génère" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;fontStyle=2;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel-task-stock-20">
+          <mxGeometry x="0.000" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="enum-UserRole" value="«enumeration»&#xa;UserRole" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=40;collapsible=0;fillColor=#f1f5f9;strokeColor=#64748b;fontColor=#334155;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="1360" width="236" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="enum-UserRole-attrs" value="ADMIN&#xa;MANAGER&#xa;TECHNICIAN" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="enum-UserRole">
+          <mxGeometry x="1" y="40" width="234" height="49" as="geometry" />
+        </mxCell>
+        <mxCell id="enum-FarmType" value="«enumeration»&#xa;FarmType" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=40;collapsible=0;fillColor=#f1f5f9;strokeColor=#64748b;fontColor=#334155;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="297" y="1360" width="236" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="enum-FarmType-attrs" value="INDIVIDUAL&#xa;COOPERATIVE" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="enum-FarmType">
+          <mxGeometry x="1" y="40" width="234" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="enum-InvitationStatus" value="«enumeration»&#xa;InvitationStatus" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=40;collapsible=0;fillColor=#f1f5f9;strokeColor=#64748b;fontColor=#334155;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="554" y="1360" width="236" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="enum-InvitationStatus-attrs" value="PENDING&#xa;ACCEPTED&#xa;REJECTED" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="enum-InvitationStatus">
+          <mxGeometry x="1" y="40" width="234" height="49" as="geometry" />
+        </mxCell>
+        <mxCell id="enum-IrrigationType" value="«enumeration»&#xa;IrrigationType" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=40;collapsible=0;fillColor=#f1f5f9;strokeColor=#64748b;fontColor=#334155;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="811" y="1360" width="236" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="enum-IrrigationType-attrs" value="DRIP&#xa;SPRINKLER&#xa;GRAVITY&#xa;RAINFED" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="enum-IrrigationType">
+          <mxGeometry x="1" y="40" width="234" height="63" as="geometry" />
+        </mxCell>
+        <mxCell id="enum-TaskType" value="«enumeration»&#xa;TaskType" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=40;collapsible=0;fillColor=#f1f5f9;strokeColor=#64748b;fontColor=#334155;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1068" y="1360" width="236" height="132" as="geometry" />
+        </mxCell>
+        <mxCell id="enum-TaskType-attrs" value="SOWING&#xa;FERTILIZATION&#xa;IRRIGATION&#xa;PHYTO_TREATMENT&#xa;WEEDING&#xa;HARVEST" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="enum-TaskType">
+          <mxGeometry x="1" y="40" width="234" height="91" as="geometry" />
+        </mxCell>
+        <mxCell id="enum-TaskStatus" value="«enumeration»&#xa;TaskStatus" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=40;collapsible=0;fillColor=#f1f5f9;strokeColor=#64748b;fontColor=#334155;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1325" y="1360" width="236" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="enum-TaskStatus-attrs" value="TODO&#xa;IN_PROGRESS&#xa;COMPLETED&#xa;CANCELLED" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="enum-TaskStatus">
+          <mxGeometry x="1" y="40" width="234" height="63" as="geometry" />
+        </mxCell>
+        <mxCell id="enum-LaborUnit" value="«enumeration»&#xa;LaborUnit" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=40;collapsible=0;fillColor=#f1f5f9;strokeColor=#64748b;fontColor=#334155;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1582" y="1360" width="236" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="enum-LaborUnit-attrs" value="HOUR&#xa;DAY" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="enum-LaborUnit">
+          <mxGeometry x="1" y="40" width="234" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="enum-InputCategory" value="«enumeration»&#xa;InputCategory" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=40;collapsible=0;fillColor=#f1f5f9;strokeColor=#64748b;fontColor=#334155;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="1515" width="236" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="enum-InputCategory-attrs" value="SEED&#xa;FERTILIZER&#xa;PHYTO&#xa;OTHER" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="enum-InputCategory">
+          <mxGeometry x="1" y="40" width="234" height="63" as="geometry" />
+        </mxCell>
+        <mxCell id="enum-InputUnit" value="«enumeration»&#xa;InputUnit" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=40;collapsible=0;fillColor=#f1f5f9;strokeColor=#64748b;fontColor=#334155;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="297" y="1515" width="236" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="enum-InputUnit-attrs" value="KG&#xa;LITER&#xa;BAG&#xa;UNIT" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="enum-InputUnit">
+          <mxGeometry x="1" y="40" width="234" height="63" as="geometry" />
+        </mxCell>
+        <mxCell id="enum-MovementType" value="«enumeration»&#xa;MovementType" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=40;collapsible=0;fillColor=#f1f5f9;strokeColor=#64748b;fontColor=#334155;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="554" y="1515" width="236" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="enum-MovementType-attrs" value="IN&#xa;OUT" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="enum-MovementType">
+          <mxGeometry x="1" y="40" width="234" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="enum-WeatherAlertType" value="«enumeration»&#xa;WeatherAlertType" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=40;collapsible=0;fillColor=#f1f5f9;strokeColor=#64748b;fontColor=#334155;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="811" y="1515" width="236" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="enum-WeatherAlertType-attrs" value="RAIN&#xa;HEATWAVE&#xa;LATE_FROST&#xa;STRONG_WIND" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="enum-WeatherAlertType">
+          <mxGeometry x="1" y="40" width="234" height="63" as="geometry" />
+        </mxCell>
+        <mxCell id="enum-SeverityLevel" value="«enumeration»&#xa;SeverityLevel" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=40;collapsible=0;fillColor=#f1f5f9;strokeColor=#64748b;fontColor=#334155;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1068" y="1515" width="236" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="enum-SeverityLevel-attrs" value="LOW&#xa;MEDIUM&#xa;HIGH" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="enum-SeverityLevel">
+          <mxGeometry x="1" y="40" width="234" height="49" as="geometry" />
+        </mxCell>
+        <mxCell id="enum-QualityGrade" value="«enumeration»&#xa;QualityGrade" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=40;collapsible=0;fillColor=#f1f5f9;strokeColor=#64748b;fontColor=#334155;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1325" y="1515" width="236" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="enum-QualityGrade-attrs" value="A&#xa;B&#xa;C" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="enum-QualityGrade">
+          <mxGeometry x="1" y="40" width="234" height="49" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
