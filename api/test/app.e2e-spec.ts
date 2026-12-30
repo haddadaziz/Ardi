@@ -4,6 +4,7 @@ import {
   Controller,
   Get,
   type INestApplication,
+  Logger,
   Post,
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -137,6 +138,19 @@ describe('API (e2e)', () => {
       .expect(status);
     expect(body).toMatchObject({ statusCode: status, code, path });
     expect(text).not.toContain('secret detail');
+  });
+
+  it('logs each request without its private values', async () => {
+    const log = vi.spyOn(Logger.prototype, 'log');
+    await request(app.getHttpServer())
+      .post('/api/sample?email=query@ardi.ma')
+      .send({ email: 'body@ardi.ma', area: { hectares: 1 } })
+      .expect(201);
+    const lines = log.mock.calls.map(([line]) => String(line));
+    log.mockRestore();
+    expect(lines).toEqual([
+      expect.stringMatching(/^POST \/api\/sample 201 \d+ms$/),
+    ]);
   });
 
   it('documents the health endpoint and the error shape', async () => {
