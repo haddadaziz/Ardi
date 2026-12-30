@@ -198,11 +198,11 @@ export class MapScene {
   }
 
   /** The parcel changed on the same page: a new outline, or another crop. */
-  refresh() {
+  refresh(duration?: number) {
     this.whenReady(() => {
       if (!this.hasSettledView || this.isDrawing) return;
       this.leave();
-      this.goToView();
+      this.goToView(duration);
     });
   }
 

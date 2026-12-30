@@ -161,15 +161,17 @@ export default function FarmMap(props: FarmMapProps) {
     [selectedId, is3D, isChosen],
   );
   // Saved again with another outline or another crop: the same page shows it anew.
-  const content = selected && JSON.stringify([selected.polygon, selected.crop]);
-  const shown = useRef({ selectedId, content });
+  const outlineKey = selected && JSON.stringify(selected.polygon);
+  const cropKey = selected && JSON.stringify(selected.crop);
+  const shown = useRef({ selectedId, outlineKey, cropKey });
   useEffect(() => {
-    const isEdited =
-      shown.current.selectedId === selectedId &&
-      shown.current.content !== content;
-    shown.current = { selectedId, content };
-    if (isEdited) scene.current?.refresh();
-  }, [selectedId, content]);
+    const before = shown.current;
+    shown.current = { selectedId, outlineKey, cropKey };
+    if (before.selectedId !== selectedId) return;
+    if (before.outlineKey !== outlineKey) scene.current?.refresh();
+    // Only planted again: there is nowhere to fly to.
+    else if (before.cropKey !== cropKey) scene.current?.refresh(300);
+  }, [selectedId, outlineKey, cropKey]);
 
   useEffect(() => scene.current?.setPointed(pointedId), [pointedId]);
 

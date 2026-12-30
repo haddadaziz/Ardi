@@ -11,15 +11,9 @@ import { PageHeading } from "@/components/page-heading";
 import { Button, buttonStyle } from "@/components/ui/button";
 import { FormAlert } from "@/components/ui/form-alert";
 import type { Parcel } from "@/lib/api";
+import { AlertBanner } from "@/components/rotation/rotation-alert";
+import { MiniStrip } from "@/components/rotation/season-strip";
 import { useCropName } from "./use-crop-name";
-
-const perennials = new Set([
-  "OLIVE",
-  "CITRUS",
-  "ALMOND",
-  "GRAPEVINE",
-  "DATE_PALM",
-]);
 
 /** The page of a parcel, next to its 3D view. */
 export function ParcelSheet({ id }: { id: string }) {
@@ -83,6 +77,8 @@ function Sheet({ parcel }: { parcel: Parcel }) {
         </p>
       )}
 
+      {parcel.rotationAlert && !isArchived && <AlertBanner parcel={parcel} />}
+
       <dl className="mt-4 divide-y divide-line border-y border-line">
         <Fact label={t("areaLabel")}>
           <span className="text-2xl font-bold tracking-tight tabular-nums rtl:tracking-normal">
@@ -92,6 +88,15 @@ function Sheet({ parcel }: { parcel: Parcel }) {
         {crop && <CropDate parcel={parcel} />}
         <Fact label={t("soil")}>{tSoils(soilType)}</Fact>
         <Fact label={t("irrigation")}>{tIrrigation(irrigationSystem)}</Fact>
+        <Fact label={t("rotation")}>
+          <Link
+            href={`/parcelles/${id}/rotation`}
+            className="-my-2.5 inline-flex min-h-11 items-center gap-2.5 text-lime underline-offset-4 hover:underline"
+          >
+            <MiniStrip parcel={parcel} />
+            {t("seasons", { count: parcel.seasons.length })}
+          </Link>
+        </Fact>
       </dl>
       {crop && is3D && (
         <p className="mt-3 text-sm text-pretty text-muted">
@@ -111,13 +116,14 @@ function Sheet({ parcel }: { parcel: Parcel }) {
 function CropDate({ parcel }: { parcel: Parcel }) {
   const t = useTranslations("Parcels");
   const format = useFormatter();
+  const { crops } = useFarmMap();
   const { code, sowingDate } = parcel.crop!;
   // The day of the parcel, not the one of the time zone of the browser.
   const date = new Date(`${sowingDate}T00:00:00Z`);
   const [isPlanned] = useState(() => date.getTime() > Date.now());
   const label = isPlanned
     ? "sowing.planned"
-    : perennials.has(code)
+    : crops.find((crop) => crop.code === code)?.isPerennial
       ? "planting"
       : "sowing.past";
 

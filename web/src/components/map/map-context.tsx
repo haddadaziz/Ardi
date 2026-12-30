@@ -2,7 +2,7 @@
 
 import { createContext, type Dispatch, useContext } from "react";
 import type { Bounds } from "@/lib/geometry";
-import type { Crop, Farm, Parcel, Position, User } from "@/lib/api";
+import type { ActiveCrop, Crop, Farm, Parcel, Position, User } from "@/lib/api";
 import type { Draft, DraftAction } from "./draft";
 import type { MyPosition } from "./use-my-position";
 
@@ -14,6 +14,8 @@ type MapContextValue = {
   crops: Crop[];
   draft: Draft | null;
   changeDraft: Dispatch<DraftAction>;
+  /** Shows another crop on the open parcel, such as the one of a past season. */
+  previewCrop: (crop: ActiveCrop | null) => void;
   pointedId: string | null;
   point: (id: string | null) => void;
   goTo: (target: Position | Bounds) => void;

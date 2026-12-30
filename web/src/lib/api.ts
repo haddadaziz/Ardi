@@ -61,6 +61,33 @@ export type IrrigationSystem = "DRIP" | "SPRINKLER" | "GRAVITY" | "RAINFED";
 
 export type ActiveCrop = { code: string; sowingDate: string };
 
+export type Season = {
+  id: string;
+  /** Such as "2026-2027". */
+  season: string;
+  code: string;
+  sowingDate: string;
+  /** Empty for the crop in place. */
+  endDate: string | null;
+};
+
+export type RotationAlert = {
+  kind: "SAME_CROP" | "SAME_FAMILY";
+  /** Seasons in a row, the latest included. */
+  seasons: number;
+};
+
+export type Suggestion = {
+  code: string;
+  reason: "FIXES_NITROGEN" | "USES_NITROGEN" | "OTHER_FAMILY";
+};
+
+export type NextCrops = {
+  suggestions: Suggestion[];
+  /** Every crop, with the alert it would raise. */
+  crops: { code: string; alert: RotationAlert | null }[];
+};
+
 export type Parcel = {
   id: string;
   name: string;
@@ -70,9 +97,17 @@ export type Parcel = {
   irrigationSystem: IrrigationSystem;
   isArchived: boolean;
   crop: ActiveCrop | null;
+  /** The latest first. */
+  seasons: Season[];
+  rotationAlert: RotationAlert | null;
 };
 
-export type Crop = { code: string; name: string; family: string };
+export type Crop = {
+  code: string;
+  name: string;
+  family: string;
+  isPerennial: boolean;
+};
 
 export type Tokens = {
   accessToken: string;

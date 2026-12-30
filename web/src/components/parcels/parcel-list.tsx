@@ -92,9 +92,10 @@ export function ParcelList() {
 function ParcelRow({ parcel }: { parcel: Parcel }) {
   const t = useTranslations("Parcels");
   const format = useFormatter();
+  const tRotation = useTranslations("Rotation");
   const cropName = useCropName();
   const { pointedId, point } = useFarmMap();
-  const { id, name, crop, areaHectares, polygon } = parcel;
+  const { id, name, crop, areaHectares, polygon, rotationAlert } = parcel;
 
   return (
     <Link
@@ -109,6 +110,12 @@ function ParcelRow({ parcel }: { parcel: Parcel }) {
         <span className="block truncate font-semibold">{name}</span>
         <span className="block truncate text-sm text-muted">
           {crop ? cropName(crop.code) : t("bare")}
+          {rotationAlert?.kind === "SAME_CROP" && (
+            <span className="text-alert">
+              {" · "}
+              {tRotation("inARow", { seasons: rotationAlert.seasons })}
+            </span>
+          )}
         </span>
       </span>
       <span className="shrink-0 text-sm font-semibold tabular-nums">

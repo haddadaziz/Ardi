@@ -168,7 +168,9 @@
     "UNKNOWN": "Une erreur est survenue. Réessayez dans un instant.",
     "PARCEL_NOT_FOUND": "Cette parcelle n'existe plus.",
     "PARCEL_ARCHIVED": "Cette parcelle est archivée. Remettez-la sur la carte pour la modifier.",
-    "CROP_IN_USE": "Des interventions ou des récoltes dépendent de cette culture."
+    "CROP_IN_USE": "Des interventions ou des récoltes dépendent de cette culture.",
+    "SEASON_OVERLAP": "Une autre culture occupait déjà la parcelle à ces dates.",
+    "SEASON_NOT_FOUND": "Cette saison n'existe plus."
   },
   "Error": {
     "title": "Le service ne répond pas",
@@ -233,7 +235,9 @@
     "boundTitle": "Délimitez votre domaine",
     "boundHint": "Tracez son contour une fois. Vos parcelles se dessineront ensuite à l'intérieur.",
     "bound": "Délimiter le domaine",
-    "changeBounds": "Contour du domaine"
+    "changeBounds": "Contour du domaine",
+    "rotation": "Rotation",
+    "seasons": "{count, plural, =0 {À compléter} one {# saison} other {# saisons}}"
   },
   "Draw": {
     "title": "Dessiner une parcelle",
@@ -292,7 +296,8 @@
       "soilType": "Requis",
       "irrigationSystem": "Requis",
       "polygon": "Contour refusé : vérifiez que ses côtés ne se croisent pas."
-    }
+    },
+    "correctsSeason": "Vous corrigez la culture en place. Pour en semer une autre, passez à la <link>saison suivante</link>."
   },
   "SoilTypes": {
     "TIRS": "Tirs (argile)",
@@ -336,5 +341,88 @@
     "save": "Enregistrer le domaine",
     "saving": "Enregistrement…",
     "refused": "Contour refusé : vérifiez que ses côtés ne se croisent pas."
+  },
+  "Rotation": {
+    "title": "Rotation",
+    "back": "Retour à la fiche",
+    "hint": "Touchez une saison pour la revoir sur la parcelle.",
+    "hintFlat": "Touchez une saison pour voir ses dates.",
+    "empty": "Aucune culture enregistrée. Ajoutez les saisons passées : Ardi repère alors les cultures qui se répètent.",
+    "strip": "Saisons, de la plus ancienne à la plus récente",
+    "rest": "Repos",
+    "inPlace": "En place",
+    "since": "Depuis le {date}",
+    "planned": "Prévu le {date}",
+    "dates": "{from} – {to}",
+    "correct": "Corriger",
+    "inARow": "{seasons, selectordinal, one {#re} other {#e}} de suite",
+    "alert": {
+      "SAME_CROP": "Monoculture : {seasons, selectordinal, one {#re} other {#e}} saison de suite",
+      "SAME_FAMILY": "Même famille : {seasons, selectordinal, one {#re} other {#e}} saison de suite"
+    },
+    "why": {
+      "SAME_CROP": "Le sol s'épuise, les maladies s'installent.",
+      "SAME_FAMILY": "Les {family} partagent leurs maladies."
+    },
+    "see": "Voir les cultures conseillées",
+    "suggestions": "Conseillé pour la suite",
+    "reasons": {
+      "FIXES_NITROGEN": "Une légumineuse enrichit le sol en azote.",
+      "USES_NITROGEN": "Une céréale profite de l'azote laissé par la légumineuse.",
+      "OTHER_FAMILY": "Changer de famille coupe le cycle des maladies."
+    },
+    "next": "Saison suivante",
+    "start": "Semer une culture",
+    "replace": "Changer de culture",
+    "addPast": "Saison passée"
+  },
+  "NextSeason": {
+    "title": "Saison suivante",
+    "end": "Fin de la culture : {crop}",
+    "crop": "Nouvelle culture",
+    "choose": "Choisir",
+    "rest": "Laisser au repos",
+    "sowingDate": "Semis",
+    "good": "Bon choix pour la rotation.",
+    "submit": "Démarrer la saison",
+    "submitAnyway": "Semer quand même",
+    "submitRest": "Terminer la culture",
+    "pending": "Enregistrement…",
+    "planned": "La culture prévue n'est pas encore semée. Vous pouvez la corriger dans la fiche.",
+    "edit": "Modifier la parcelle",
+    "errors": {
+      "endDate": "Entre le semis et aujourd'hui",
+      "crop": "Requise",
+      "sowingDate": "Après la fin de la précédente"
+    }
+  },
+  "PastSeason": {
+    "addTitle": "Saison passée",
+    "editTitle": "Corriger la saison",
+    "crop": "Culture",
+    "choose": "Choisir",
+    "sowingDate": "Semis",
+    "endDate": "Fin",
+    "add": "Ajouter",
+    "save": "Enregistrer",
+    "pending": "Enregistrement…",
+    "remove": "Retirer",
+    "removeQuestion": "Retirer cette saison de l'historique ?",
+    "keep": "Garder",
+    "cancel": "Annuler",
+    "errors": {
+      "crop": "Requise",
+      "sowingDate": "Invalide",
+      "endDate": "Après le semis"
+    }
+  },
+  "CropFamilies": {
+    "Poaceae": "céréales",
+    "Fabaceae": "légumineuses",
+    "Solanaceae": "solanacées",
+    "Amaryllidaceae": "alliacées",
+    "Cucurbitaceae": "cucurbitacées",
+    "Amaranthaceae": "amarantacées",
+    "Rosaceae": "rosacées"
   }
 }
