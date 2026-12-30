@@ -98,6 +98,9 @@ model Farm {
   inputItems  InputItem[]
   tasks       Task[]
   harvestLots HarvestLot[]
+  buildings   Building[]
+  herds       Herd[]
+  animals     Animal[]
 
   @@map("farms")
 }
@@ -152,6 +155,7 @@ model Parcel {
   weatherAlerts WeatherAlert[]
   tasks         Task[]
   harvestLots   HarvestLot[]
+  grazings      Grazing[]
 
   // Target of the foreign keys that check the farm.
   @@unique([id, farmId])
@@ -266,6 +270,174 @@ model WeatherAlert {
   // Reading the same forecast again updates the alert instead of repeating it.
   @@unique([parcelId, alertType, forecastDate])
   @@map("weather_alerts")
+}
+
+// --------------------------------------------------------------- Livestock
+
+enum BuildingType {
+  COWSHED
+  SHEEPFOLD
+  GOAT_SHED
+  POULTRY_HOUSE
+  OTHER
+
+  @@map("building_type")
+}
+
+model Building {
+  id        String       @id @default(uuid()) @db.Uuid
+  farmId    String       @map("farm_id") @db.Uuid
+  name      String
+  type      BuildingType
+  /// SQL: a real position.
+  longitude Float
+  latitude  Float
+  /// Animals it can hold. SQL: > 0.
+  capacity  Int
+
+  farm  Farm   @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  herds Herd[]
+
+  // Target of the foreign key that checks the farm.
+  @@unique([id, farmId])
+  @@index([farmId])
+  @@map("buildings")
+}
+
+enum Species {
+  CATTLE
+  CAMEL
+  SHEEP
+  GOAT
+  POULTRY
+
+  @@map("species")
+}
+
+enum HerdTracking {
+  /// Each animal has its ear tag.
+  INDIVIDUAL
+  /// Only the number of animals is known.
+  BATCH
+
+  @@map("herd_tracking")
+}
+
+/// The number of animals is never stored: it is the sum of the movements.
+model Herd {
+  id         String       @id @default(uuid()) @db.Uuid
+  farmId     String       @map("farm_id") @db.Uuid
+  /// Empty for a herd that lives outside.
+  buildingId String?      @map("building_id") @db.Uuid
+  name       String
+  species    Species
+  /// SQL: INDIVIDUAL for cattle and camels, BATCH for poultry.
+  tracking   HerdTracking
+  breed      String?
+  /// Farm, market or hatchery that the animals come from.
+  origin     String?
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  farm      Farm           @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  building  Building?      @relation(fields: [buildingId, farmId], references: [id, farmId], onDelete: Restrict)
+  animals   Animal[]
+  movements HerdMovement[]
+  grazings  Grazing[]
+
+  // Target of the foreign keys that check the farm.
+  @@unique([id, farmId])
+  @@index([farmId])
+  @@index([buildingId])
+  @@map("herds")
+}
+
+enum AnimalSex {
+  FEMALE
+  MALE
+
+  @@map("animal_sex")
+}
+
+/// Its status is read from its last movement.
+model Animal {
+  id         String    @id @default(uuid()) @db.Uuid
+  farmId     String    @map("farm_id") @db.Uuid
+  /// The herd it is in, or the last one before it left the farm.
+  herdId     String    @map("herd_id") @db.Uuid
+  /// SQL: trimmed and in upper case.
+  tagNumber  String    @map("tag_number")
+  /// Number of the national identification, once it exists.
+  nationalId String?   @map("national_id")
+  name       String?
+  breed      String?
+  sex        AnimalSex
+  birthDate  DateTime? @map("birth_date") @db.Date
+  motherId   String?   @map("mother_id") @db.Uuid
+
+  farm      Farm           @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  herd      Herd           @relation(fields: [herdId, farmId], references: [id, farmId], onDelete: Cascade)
+  mother    Animal?        @relation("Mother", fields: [motherId], references: [id], onDelete: SetNull)
+  children  Animal[]       @relation("Mother")
+  movements HerdMovement[]
+
+  @@unique([farmId, tagNumber])
+  @@index([herdId])
+  @@index([motherId])
+  @@map("animals")
+}
+
+enum HerdMovementType {
+  /// Already on the farm when Ardi started to count.
+  INITIAL
+  BIRTH
+  PURCHASE
+  TRANSFER_IN
+  SALE
+  DEATH
+  SLAUGHTER
+  TRANSFER_OUT
+
+  @@map("herd_movement_type")
+}
+
+model HerdMovement {
+  id         String           @id @default(uuid()) @db.Uuid
+  herdId     String           @map("herd_id") @db.Uuid
+  /// Empty for a herd counted as a batch.
+  animalId   String?          @map("animal_id") @db.Uuid
+  type       HerdMovementType
+  date       DateTime         @db.Date
+  /// Always positive: the type gives the direction. SQL: > 0, and 1 for a single animal.
+  quantity   Int
+  notes      String?
+  /// Shared by the two sides of a transfer (SQL: present for a transfer only).
+  transferId String?          @map("transfer_id") @db.Uuid
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  herd   Herd    @relation(fields: [herdId], references: [id], onDelete: Cascade)
+  animal Animal? @relation(fields: [animalId], references: [id], onDelete: Cascade)
+
+  @@index([herdId, date])
+  @@index([animalId])
+  @@index([transferId])
+  @@map("herd_movements")
+}
+
+/// SQL: a single grazing without end date per herd.
+model Grazing {
+  id        String    @id @default(uuid()) @db.Uuid
+  farmId    String    @map("farm_id") @db.Uuid
+  herdId    String    @map("herd_id") @db.Uuid
+  parcelId  String    @map("parcel_id") @db.Uuid
+  startDate DateTime  @map("start_date") @db.Date
+  endDate   DateTime? @map("end_date") @db.Date
+
+  herd   Herd   @relation(fields: [herdId, farmId], references: [id, farmId], onDelete: Cascade)
+  parcel Parcel @relation(fields: [parcelId, farmId], references: [id, farmId], onDelete: Restrict)
+
+  @@index([herdId, startDate])
+  @@index([parcelId])
+  @@map("grazings")
 }
 
 // ------------------------------------------------------------- Field tasks
