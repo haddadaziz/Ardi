@@ -110,6 +110,19 @@ describe('OpenMeteoClient', () => {
     await expect(client.read([SAFI])).rejects.toMatchObject({ status: 503 });
   });
 
+  it('leaves out a day that is not complete', async () => {
+    const body = answer(20);
+    const daily = Object.fromEntries(
+      Object.entries(body.daily).map(([name, values]) => [
+        name,
+        [...values, name === 'time' ? '2027-01-02' : null],
+      ]),
+    );
+    respond({ ...body, daily });
+    const forecasts = await createClient().read([SAFI]);
+    expect(forecasts.get(placeKey(SAFI))?.days).toHaveLength(1);
+  });
+
   it('refuses an answer it does not understand', async () => {
     respond({ daily: {} });
     await expect(createClient().read([SAFI])).rejects.toMatchObject({

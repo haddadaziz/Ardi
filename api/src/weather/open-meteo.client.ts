@@ -187,6 +187,24 @@ function parseForecast(place: unknown, readAt: Date): Forecast {
   };
   // The model may have no probability of rain for a day: the rain is then trusted.
   const chances = daily.precipitation_probability_max;
+  const columns = DAILY.filter(
+    (name) => name !== 'precipitation_probability_max',
+  );
+  const days = daily.time.flatMap((date, index) =>
+    // The last day can be incomplete: the others are still worth showing.
+    columns.some((name) => daily[name][index] === null)
+      ? []
+      : {
+          date: String(date),
+          weatherCode: toNumber(daily.weather_code[index]),
+          min: toNumber(daily.temperature_2m_min[index]),
+          max: toNumber(daily.temperature_2m_max[index]),
+          rain: toNumber(daily.precipitation_sum[index]),
+          rainChance: toNumber(chances[index] ?? 100),
+          gusts: toNumber(daily.wind_gusts_10m_max[index]),
+        },
+  );
+  if (days.length === 0) throw new Error('No complete day');
   return {
     readAt,
     current: {
@@ -196,15 +214,7 @@ function parseForecast(place: unknown, readAt: Date): Forecast {
       humidity: toNumber(current.relative_humidity_2m),
       wind: toNumber(current.wind_speed_10m),
     },
-    days: daily.time.map((date, index) => ({
-      date: String(date),
-      weatherCode: toNumber(daily.weather_code[index]),
-      min: toNumber(daily.temperature_2m_min[index]),
-      max: toNumber(daily.temperature_2m_max[index]),
-      rain: toNumber(daily.precipitation_sum[index]),
-      rainChance: toNumber(chances[index] ?? 100),
-      gusts: toNumber(daily.wind_gusts_10m_max[index]),
-    })),
+    days,
   };
 }
 
