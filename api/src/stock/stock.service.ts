@@ -22,6 +22,11 @@ import type {
 import { FIELD_REASONS, levelAfter, levelOf, totalOf } from './stock-level.js';
 
 const JOURNAL_PAGE = 50;
+/** By day, then as they were written down: a movement is often recorded days later. */
+const latestFirst = [
+  { date: 'desc' },
+  { position: 'desc' },
+] satisfies Prisma.StockMovementOrderByWithRelationInput[];
 const withAuthor = {
   recordedBy: { select: { fullName: true } },
   task: { select: { id: true, title: true } },
@@ -42,18 +47,33 @@ export class StockService {
     return readItem(this.prisma, farmId, id);
   }
 
-  /** The movements of every item, a page at a time. */
+  /** The movements of every item, a page at a time. `before` ends the previous page. */
   async readJournal(
     farmId: string,
     before?: number,
   ): Promise<{ movements: JournalMovement[]; next: number | null }> {
+    // Undone since then: the journal starts again.
+    const last =
+      before === undefined
+        ? null
+        : await this.prisma.stockMovement.findFirst({
+            where: { inputItem: { farmId }, position: before },
+          });
     const movements = await this.prisma.stockMovement.findMany({
-      where: { inputItem: { farmId }, position: { lt: before } },
+      where: {
+        inputItem: { farmId },
+        ...(last && {
+          OR: [
+            { date: { lt: last.date } },
+            { date: last.date, position: { lt: last.position } },
+          ],
+        }),
+      },
       include: {
         ...withAuthor,
         inputItem: { select: { id: true, name: true, unit: true } },
       },
-      orderBy: { position: 'desc' },
+      orderBy: latestFirst,
       take: JOURNAL_PAGE + 1,
     });
     const page = movements.slice(0, JOURNAL_PAGE);
@@ -171,8 +191,8 @@ export class StockService {
   }
 
   /**
-   * Takes back the last movement, written by mistake. An older one stays: the price
-   * of those that follow was worked out from it.
+   * Takes back the last movement written down, whatever its day. An older one stays:
+   * the price of those that follow was worked out from it.
    */
   undo(
     farmId: string,
@@ -194,7 +214,7 @@ export class StockService {
       if (movement !== movements.at(-1) || movement.taskId) {
         throw conflict(
           'STOCK_MOVEMENT_LOCKED',
-          'Only the last movement can be removed, and not the one of a task',
+          'Only the last movement recorded can be removed, and not the one of a task',
         );
       }
       await tx.stockMovement.delete({ where: { id: movementId } });
@@ -302,7 +322,7 @@ async function readItem(
   const movements = await client.stockMovement.findMany({
     where: { inputItemId: id },
     include: withAuthor,
-    orderBy: { position: 'desc' },
+    orderBy: latestFirst,
   });
   return { item, movements, isRemovable: await isRemovable(client, id) };
 }

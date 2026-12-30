@@ -350,13 +350,13 @@ Les sources sont affichées sur la carte (« Powered by Esri ⓘ »). Ne les ret
 | `POST /api/stock/items`, `PATCH /api/stock/items/:id` | Le gérant ajoute un article, avec ce qui est déjà en stock, ou le corrige |
 | `POST /api/stock/items/:id/archive` et `/restore`, `DELETE /api/stock/items/:id` | Le gérant archive un article, le remet en stock, ou supprime une erreur de saisie |
 | `POST /api/stock/items/:id/movements` | Enregistre un achat, une utilisation, une perte ou un inventaire |
-| `DELETE /api/stock/items/:id/movements/:movementId` | Le gérant annule le dernier mouvement d'un article |
-| `GET /api/stock/movements` | Journal de tous les articles, 50 mouvements à la fois |
+| `DELETE /api/stock/items/:id/movements/:movementId` | Le gérant annule le dernier mouvement enregistré d'un article |
+| `GET /api/stock/movements` | Journal de tous les articles par date, 50 mouvements à la fois |
 
 - **Quantité et prix** : ils changent seulement par un mouvement, dans la même transaction. La ligne de l'article est verrouillée, donc deux sorties simultanées ne peuvent pas prendre le même stock. Une sortie trop grande est refusée (409 `NOT_ENOUGH_STOCK`).
 - **Prix d'achat moyen** : un achat est mélangé au stock restant (100 kg à 4 DH puis 50 kg à 7 DH donnent 5 DH le kg). Une sortie part à ce prix, conservé dans le journal. Le calcul est dans `api/src/stock/stock-level.ts`.
 - **Inventaire** : on saisit la quantité comptée, et le journal enregistre l'écart.
-- **Annulation** : le dernier mouvement seulement, car le prix des suivants en dépend. Pour une erreur plus ancienne, faire un inventaire.
+- **Annulation** : le dernier mouvement enregistré seulement, quelle que soit sa date, car le prix des suivants en dépend. Pour une erreur plus ancienne, faire un inventaire.
 - **Alerte** : quand il reste moins que le seuil choisi. Un seuil de 0 ne donne aucune alerte. Le menu affiche le nombre d'articles à racheter.
 - **Interventions** : terminer une intervention sort ses intrants du stock (voir ci-dessous). Le journal donne le lien vers elle.
 - **Technicien** : il déclare les utilisations et les pertes. L'API ne lui envoie aucun prix.

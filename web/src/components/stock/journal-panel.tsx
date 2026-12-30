@@ -9,7 +9,7 @@ import { MovementRow } from "./parts";
 
 type JournalPanelProps = { journal: StockJournal; isLatest: boolean };
 
-/** The movements of every item, the last recorded first. */
+/** The movements of every item, the latest day first. */
 export function JournalPanel({ journal, isLatest }: JournalPanelProps) {
   const t = useTranslations("Stock");
   const { movements, next } = journal;
