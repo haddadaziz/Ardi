@@ -9,8 +9,11 @@ RUN npm run build
 FROM build AS migrate
 CMD ["npx", "prisma", "migrate", "deploy"]
 
-FROM build AS production-dependencies
-RUN npm prune --omit=dev
+# Installed apart from the build: "npm prune" can take many minutes on some machines
+FROM node:24-alpine AS production-dependencies
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --no-audit --no-fund
 
 FROM node:24-alpine
 WORKDIR /app
