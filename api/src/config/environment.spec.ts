@@ -9,10 +9,21 @@ describe('validateEnvironment', () => {
     expect(validateEnvironment(valid)).toMatchObject({
       API_PORT: 3001,
       WEB_ORIGIN: 'http://localhost:3000',
+      LOG_FORMAT: 'text',
+      API_DOCS: 'on',
     });
     expect(validateEnvironment({ ...valid, API_PORT: '4000' })).toMatchObject({
       API_PORT: 4000,
     });
+  });
+
+  it('hides the documentation in production, unless it is asked for', () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    expect(validateEnvironment(valid).API_DOCS).toBe('off');
+    expect(validateEnvironment({ ...valid, API_DOCS: 'on' }).API_DOCS).toBe(
+      'on',
+    );
+    vi.unstubAllEnvs();
   });
 
   it.each([
@@ -24,6 +35,8 @@ describe('validateEnvironment', () => {
     ],
     ['wrong port', { ...valid, API_PORT: 'abc' }, /API_PORT/],
     ['wrong origin', { ...valid, WEB_ORIGIN: 'ardi' }, /WEB_ORIGIN/],
+    ['wrong log format', { ...valid, LOG_FORMAT: 'xml' }, /LOG_FORMAT/],
+    ['wrong docs setting', { ...valid, API_DOCS: 'true' }, /API_DOCS/],
     ['missing secret', { DATABASE_URL }, /JWT_ACCESS_SECRET/],
     [
       'short secret',
