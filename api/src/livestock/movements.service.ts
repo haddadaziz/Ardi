@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { conflict, invalidField } from '../common/errors/refusals.js';
 import { PrismaService } from '../database/prisma.service.js';
 import type {
   Herd,
@@ -12,7 +13,6 @@ import type {
   UserRole,
 } from '../generated/prisma/client.js';
 import { lockParcel } from '../parcels/parcels.service.js';
-import { invalidField } from '../parcels/season-rules.js';
 import { isEntry, isExit, isPossible } from './headcount.js';
 import type {
   EndGrazingDto,
@@ -21,7 +21,7 @@ import type {
   StartGrazingDto,
 } from './herd.dto.js';
 import { readHerd } from './herds.service.js';
-import { conflict, findHerd, lockLivestock } from './livestock-rules.js';
+import { findHerd, lockLivestock } from './livestock-rules.js';
 
 /** Everything that makes the number of animals, or their place, change. */
 @Injectable()

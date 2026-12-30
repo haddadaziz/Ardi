@@ -75,7 +75,7 @@ Pour voir les tables dans le navigateur, ouvrez http://localhost:8080/?pgsql=db&
 | `npm run db:deploy` | Applique les migrations existantes |
 | `npm run db:studio` | Ouvre Prisma Studio, autre façon de voir et modifier les données |
 
-Certaines règles sont écrites en SQL, car Prisma ne sait pas les exprimer (`..._business_rules/migration.sql`) : stock jamais négatif, superficie positive, DAR obligatoire pour un traitement, une seule saison en cours par parcelle, une seule invitation en attente par e-mail. Celles de l'élevage sont dans `..._livestock/migration.sql` : capacité positive, suivi imposé par l'espèce, un seul pâturage en cours par troupeau. La base refuse aussi une tâche ou un lot rattaché à la parcelle d'une autre exploitation.
+Certaines règles sont écrites en SQL, car Prisma ne sait pas les exprimer (`..._business_rules/migration.sql`) : stock jamais négatif, superficie positive, DAR obligatoire pour un traitement, une seule saison en cours par parcelle, une seule invitation en attente par e-mail. Celles de l'élevage sont dans `..._livestock/migration.sql` : capacité positive, suivi imposé par l'espèce, un seul pâturage en cours par troupeau. Celles des stocks sont dans `..._stock/migration.sql` : nom d'article unique dans l'exploitation, motif cohérent avec le sens du mouvement. La base refuse aussi une tâche ou un lot rattaché à la parcelle d'une autre exploitation.
 
 ## Vérifier le code
 
@@ -240,6 +240,26 @@ Les sources sont affichées sur la carte (« Powered by Esri ⓘ »). Ne les ret
 - **Capacité** : la dépasser donne une alerte, sans rien interdire.
 - **Pâturage** : un seul en cours par troupeau. En commencer un autre termine le précédent.
 - **Volailles** : au-delà de 500 par bande, le site rappelle les obligations de la loi 49-99.
+
+## Stocks
+
+| Route | Effet |
+| --- | --- |
+| `GET /api/stock/items` et `GET /api/stock/items/:id` | Articles, archivés compris, puis l'un d'eux avec son journal |
+| `POST /api/stock/items`, `PATCH /api/stock/items/:id` | Le gérant ajoute un article, avec ce qui est déjà en stock, ou le corrige |
+| `POST /api/stock/items/:id/archive` et `/restore`, `DELETE /api/stock/items/:id` | Le gérant archive un article, le remet en stock, ou supprime une erreur de saisie |
+| `POST /api/stock/items/:id/movements` | Enregistre un achat, une utilisation, une perte ou un inventaire |
+| `DELETE /api/stock/items/:id/movements/:movementId` | Le gérant annule le dernier mouvement d'un article |
+| `GET /api/stock/movements` | Journal de tous les articles, 50 mouvements à la fois |
+
+- **Quantité et prix** : ils changent seulement par un mouvement, dans la même transaction. La ligne de l'article est verrouillée, donc deux sorties simultanées ne peuvent pas prendre le même stock. Une sortie trop grande est refusée (409 `NOT_ENOUGH_STOCK`).
+- **Prix d'achat moyen** : un achat est mélangé au stock restant (100 kg à 4 DH puis 50 kg à 7 DH donnent 5 DH le kg). Une sortie part à ce prix, conservé dans le journal. Le calcul est dans `api/src/stock/stock-level.ts`.
+- **Inventaire** : on saisit la quantité comptée, et le journal enregistre l'écart.
+- **Annulation** : le dernier mouvement seulement, car le prix des suivants en dépend. Pour une erreur plus ancienne, faire un inventaire.
+- **Alerte** : quand il reste moins que le seuil choisi. Un seuil de 0 ne donne aucune alerte. Le menu affiche le nombre d'articles à racheter.
+- **Technicien** : il déclare les utilisations et les pertes. L'API ne lui envoie aucun prix.
+- **Unité** : elle ne change plus après la création, car tout le journal en dépend.
+- **Suppression** : possible tant que rien n'est sorti. Ensuite, l'article s'archive et garde son journal.
 
 ## Langues
 

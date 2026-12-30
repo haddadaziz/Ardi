@@ -1,12 +1,12 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { isUniqueConstraintError } from '../database/errors.js';
+import { conflict, invalidField } from '../common/errors/refusals.js';
 import { PrismaService } from '../database/prisma.service.js';
 import type { Herd, Prisma, UserRole } from '../generated/prisma/client.js';
-import { invalidField } from '../parcels/season-rules.js';
 import { isEntry } from './headcount.js';
 import type { AddAnimalDto, HerdDetail, UpdateAnimalDto } from './herd.dto.js';
 import { readHerd } from './herds.service.js';
-import { conflict, findHerd, lockLivestock } from './livestock-rules.js';
+import { findHerd, lockLivestock } from './livestock-rules.js';
 import { requireRole } from './movements.service.js';
 
 /** The animals followed one by one, by their ear tag. */

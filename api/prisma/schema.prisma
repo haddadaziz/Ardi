@@ -60,6 +60,7 @@ model User {
   refreshTokens   RefreshToken[]
   sentInvitations Invitation[]
   assignedTasks   Task[]
+  stockMovements  StockMovement[]
 
   @@index([farmId])
   @@map("users")
@@ -528,6 +529,8 @@ enum InputCategory {
   SEED
   FERTILIZER
   PHYTO
+  FEED
+  VETERINARY
   OTHER
 
   @@map("input_category")
@@ -549,16 +552,34 @@ enum MovementType {
   @@map("movement_type")
 }
 
+/// SQL: INITIAL and PURCHASE come in, USE and LOSS go out, COUNT does both.
+enum StockReason {
+  /// Already in the store when Ardi started to count.
+  INITIAL
+  PURCHASE
+  USE
+  LOSS
+  /// The gap found by counting what is really there.
+  COUNT
+
+  @@map("stock_reason")
+}
+
+/// Its quantity and its cost always follow from its movements: src/stock/stock-level.ts.
 model InputItem {
   id                String        @id @default(uuid()) @db.Uuid
   farmId            String        @map("farm_id") @db.Uuid
+  /// SQL: unique in the farm, whatever the case.
   name              String
   category          InputCategory
   unit              InputUnit
   /// SQL: >= 0.
   quantityInStock   Decimal       @default(0) @map("quantity_in_stock") @db.Decimal(12, 3)
-  unitCost          Decimal       @map("unit_cost") @db.Decimal(12, 2)
+  /// Average purchase price of what is in stock.
+  unitCost          Decimal       @default(0) @map("unit_cost") @db.Decimal(12, 4)
+  /// Zero for no alert.
   lowStockThreshold Decimal       @default(0) @map("low_stock_threshold") @db.Decimal(12, 3)
+  isArchived        Boolean       @default(false) @map("is_archived")
 
   farm           Farm            @relation(fields: [farmId], references: [id], onDelete: Restrict)
   taskInputs     TaskInput[]
@@ -569,22 +590,30 @@ model InputItem {
 }
 
 model StockMovement {
-  id          String       @id @default(uuid()) @db.Uuid
-  inputItemId String       @map("input_item_id") @db.Uuid
-  taskId      String?      @map("task_id") @db.Uuid
-  type        MovementType
+  id           String       @id @default(uuid()) @db.Uuid
+  /// Order in which the movements were written down: the average price depends on it.
+  position     Int          @unique @default(autoincrement())
+  inputItemId  String       @map("input_item_id") @db.Uuid
+  taskId       String?      @map("task_id") @db.Uuid
+  recordedById String?      @map("recorded_by_id") @db.Uuid
+  type         MovementType
+  reason       StockReason
+  date         DateTime     @db.Date
   /// Always positive: the type gives the direction (SQL: > 0).
-  quantity    Decimal      @db.Decimal(12, 3)
+  quantity     Decimal      @db.Decimal(12, 3)
   /// Price at the time of the movement, kept when the item's price changes.
-  unitCost    Decimal      @map("unit_cost") @db.Decimal(12, 2)
-  totalCost   Decimal      @map("total_cost") @db.Decimal(14, 2)
-  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  unitCost     Decimal      @map("unit_cost") @db.Decimal(12, 4)
+  totalCost    Decimal      @map("total_cost") @db.Decimal(14, 2)
+  notes        String?
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  inputItem InputItem @relation(fields: [inputItemId], references: [id], onDelete: Restrict)
-  task      Task?     @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  inputItem  InputItem @relation(fields: [inputItemId], references: [id], onDelete: Restrict)
+  task       Task?     @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  recordedBy User?     @relation(fields: [recordedById], references: [id], onDelete: SetNull)
 
-  @@index([inputItemId, createdAt])
+  @@index([inputItemId, position])
   @@index([taskId])
+  @@index([recordedById])
   @@map("stock_movements")
 }
 

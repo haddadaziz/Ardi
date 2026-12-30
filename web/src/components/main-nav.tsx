@@ -22,6 +22,12 @@ const pages = [
     icon: BARN,
   },
   {
+    key: "stock",
+    href: "/stocks",
+    isOpen: (path: string) => path.startsWith("/stocks"),
+    icon: "M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8M7.5 5.5l9 5",
+  },
+  {
     key: "team",
     href: "/equipe",
     isOpen: (path: string) => path.startsWith("/equipe"),
@@ -29,8 +35,11 @@ const pages = [
   },
 ] as const;
 
-/** A bar at the top on a desktop, and at the bottom under the thumb on a phone. */
-export function MainNav() {
+/**
+ * A bar at the top on a desktop, and at the bottom under the thumb on a phone.
+ * The number of items to buy again stays in sight from every page.
+ */
+export function MainNav({ lowStock }: { lowStock: number }) {
   const t = useTranslations("Nav");
   const path = usePathname();
 
@@ -50,8 +59,23 @@ export function MainNav() {
               aria-current={isOpen(path) ? "page" : undefined}
               className="flex items-center gap-2 rounded-xl px-3.5 font-semibold transition-colors duration-200 hover:bg-surface aria-[current=page]:bg-lime aria-[current=page]:text-ground max-lg:h-13 max-lg:flex-col max-lg:justify-center max-lg:gap-0.5 max-lg:text-xs lg:h-11"
             >
-              <Icon path={icon} />
+              <span className="relative">
+                <Icon path={icon} />
+                {key === "stock" && lowStock > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -end-1.5 -top-2 grid h-4 min-w-4 place-items-center rounded-full bg-alert px-1 text-[0.6875rem] leading-none font-bold text-ground tabular-nums ring-2 ring-ground"
+                  >
+                    {lowStock}
+                  </span>
+                )}
+              </span>
               {t(key)}
+              {key === "stock" && lowStock > 0 && (
+                <span className="sr-only">
+                  {t("lowStock", { count: lowStock })}
+                </span>
+              )}
             </Link>
           </li>
         ))}

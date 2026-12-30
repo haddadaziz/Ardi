@@ -148,3 +148,29 @@ export function Remove(props: RemoveProps) {
     </div>
   );
 }
+
+/** Rows shown before the person asks for the others. */
+export const FIRST_ROWS = 6;
+
+/** A long list stays short until the person asks for the rest. */
+export function Rows({ rows }: { rows: ReactNode[] }) {
+  const t = useTranslations("Livestock");
+  const [isOpen, setIsOpen] = useState(false);
+  const hidden = isOpen ? 0 : Math.max(0, rows.length - FIRST_ROWS);
+  return (
+    <div>
+      <ul className="divide-y divide-line">
+        {hidden > 0 ? rows.slice(0, FIRST_ROWS) : rows}
+      </ul>
+      {hidden > 0 && (
+        <button
+          type="button"
+          onClick={() => setIsOpen(true)}
+          className="min-h-11 w-full cursor-pointer text-sm font-semibold text-lime underline-offset-4 hover:underline"
+        >
+          {t("showAll", { count: hidden })}
+        </button>
+      )}
+    </div>
+  );
+}

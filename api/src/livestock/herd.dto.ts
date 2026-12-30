@@ -19,11 +19,11 @@ import {
   Length,
   Matches,
   Max,
-  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
 import { NormalizeSpaces } from '../common/validation/normalize.js';
+import { OptionalText } from '../common/validation/optional-text.js';
 import {
   type Animal,
   AnimalSex,
@@ -45,19 +45,6 @@ import {
 import type { HerdSummary } from './livestock-rules.js';
 
 const MAX_ANIMALS = 1_000_000;
-
-/** An empty text means that the information is not known. */
-const OptionalText = (maxLength: number) => (target: object, key: string) => {
-  Transform(({ value }: { value: unknown }) =>
-    typeof value === 'string'
-      ? value.trim().replace(/\s+/g, ' ') || null
-      : value,
-  )(target, key);
-  IsOptional()(target, key);
-  IsString()(target, key);
-  MaxLength(maxLength)(target, key);
-  ApiPropertyOptional({ type: String, nullable: true, maxLength })(target, key);
-};
 
 /** The first animals of a batch. */
 export class HerdEntryDto {

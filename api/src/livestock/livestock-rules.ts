@@ -1,4 +1,4 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import type {
   Building,
   Grazing,
@@ -86,6 +86,3 @@ export async function summarizeHerds(
     };
   });
 }
-
-export const conflict = (code: string, message: string) =>
-  new ConflictException({ code, message });

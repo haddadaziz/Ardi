@@ -1,11 +1,10 @@
 import { Injectable } from '@nestjs/common';
+import { conflict, invalidField } from '../common/errors/refusals.js';
 import { PrismaService } from '../database/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
-import { invalidField } from '../parcels/season-rules.js';
 import { canTrack } from './headcount.js';
 import type { CreateHerdDto, HerdDetail, UpdateHerdDto } from './herd.dto.js';
 import {
-  conflict,
   findBuilding,
   findHerd,
   type HerdSummary,

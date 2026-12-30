@@ -10,6 +10,7 @@ import type {
   Herd,
   Parcel,
   Position,
+  StockItem,
   User,
 } from "@/lib/api";
 import type { Draft, DraftAction } from "./draft";
@@ -26,6 +27,8 @@ type MapContextValue = {
   crops: Crop[];
   buildings: Building[];
   herds: Herd[];
+  /** Every item, archived ones included. */
+  stock: StockItem[];
   placing: Placing | null;
   /** Null when no building is being placed. */
   setPlacing: (placing: Placing | null) => void;
