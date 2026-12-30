@@ -203,22 +203,36 @@ model CropRotation {
   @@map("crop_rotations")
 }
 
+/// How the laboratory measured the electrical conductivity.
+enum SalinityMethod {
+  SATURATED_PASTE
+  EXTRACT_1_5
+
+  @@map("salinity_method")
+}
+
+/// The advice depends on the crop: src/parcels/soil-rules.ts works it out on each read.
 model SoilAnalysis {
-  id              String   @id @default(uuid()) @db.Uuid
-  parcelId        String   @map("parcel_id") @db.Uuid
-  analysisDate    DateTime @map("analysis_date") @db.Date
+  id             String         @id @default(uuid()) @db.Uuid
+  parcelId       String         @map("parcel_id") @db.Uuid
+  analysisDate   DateTime       @map("analysis_date") @db.Date
   /// SQL: between 0 and 14.
-  ph              Float
-  nitrogenN       Float    @map("nitrogen_n")
-  phosphorusP     Float    @map("phosphorus_p")
-  potassiumK      Float    @map("potassium_k")
-  organicMatter   Float    @map("organic_matter")
-  salinityEC      Float    @map("salinity_ec")
-  recommendations Json     @default("[]")
+  ph             Float
+  /// Mineral nitrogen, mg/kg.
+  nitrogenN      Float          @map("nitrogen_n")
+  /// P2O5 by the Olsen method, mg/kg.
+  phosphorusP    Float          @map("phosphorus_p")
+  /// Exchangeable K2O, mg/kg.
+  potassiumK     Float          @map("potassium_k")
+  /// %.
+  organicMatter  Float          @map("organic_matter")
+  /// dS/m, as the laboratory wrote it.
+  salinityEC     Float          @map("salinity_ec")
+  salinityMethod SalinityMethod @map("salinity_method")
 
   parcel Parcel @relation(fields: [parcelId], references: [id], onDelete: Cascade)
 
-  @@index([parcelId, analysisDate])
+  @@unique([parcelId, analysisDate])
   @@map("soil_analyses")
 }
 

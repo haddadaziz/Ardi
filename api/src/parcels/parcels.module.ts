@@ -4,10 +4,17 @@ import { CropsController, ParcelsController } from './parcels.controller.js';
 import { ParcelsService } from './parcels.service.js';
 import { SeasonsController } from './seasons.controller.js';
 import { SeasonsService } from './seasons.service.js';
+import { SoilController } from './soil.controller.js';
+import { SoilService } from './soil.service.js';
 
 @Module({
   imports: [DatabaseModule],
-  controllers: [ParcelsController, SeasonsController, CropsController],
-  providers: [ParcelsService, SeasonsService],
+  controllers: [
+    ParcelsController,
+    SeasonsController,
+    SoilController,
+    CropsController,
+  ],
+  providers: [ParcelsService, SeasonsService, SoilService],
 })
 export class ParcelsModule {}

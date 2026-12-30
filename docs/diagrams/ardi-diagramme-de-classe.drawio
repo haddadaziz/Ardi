@@ -50,16 +50,16 @@
           <mxGeometry x="1" y="156" width="258" height="35" as="geometry" />
         </mxCell>
         <mxCell id="cls-soil" value="SoilAnalysis" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=28;collapsible=0;fillColor=#dcfce7;strokeColor=#16a34a;fontColor=#14532d;fontSize=13;" vertex="1" parent="1">
-          <mxGeometry x="420" y="430" width="260" height="206" as="geometry" />
+          <mxGeometry x="420" y="430" width="260" height="220" as="geometry" />
         </mxCell>
-        <mxCell id="cls-soil-attrs" value="+ id: UUID&#xa;+ parcelId: UUID&#xa;+ analysisDate: DateTime&#xa;+ ph: float&#xa;+ nitrogenN: float&#xa;+ phosphorusP: float&#xa;+ potassiumK: float&#xa;+ organicMatter: float&#xa;+ salinityEC: float&#xa;+ recommendations: Json" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-soil">
-          <mxGeometry x="1" y="28" width="258" height="147" as="geometry" />
+        <mxCell id="cls-soil-attrs" value="+ id: UUID&#xa;+ parcelId: UUID&#xa;+ analysisDate: DateTime&#xa;+ ph: float&#xa;+ nitrogenN: float&#xa;+ phosphorusP: float&#xa;+ potassiumK: float&#xa;+ organicMatter: float&#xa;+ salinityEC: float&#xa;+ salinityMethod: SalinityMethod&#xa;+ /recommendations: Json" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-soil">
+          <mxGeometry x="1" y="28" width="258" height="161" as="geometry" />
         </mxCell>
         <mxCell id="cls-soil-sep" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#16a34a;" vertex="1" parent="cls-soil">
-          <mxGeometry x="0" y="176" width="260" height="8" as="geometry" />
+          <mxGeometry x="0" y="190" width="260" height="8" as="geometry" />
         </mxCell>
         <mxCell id="cls-soil-methods" value="+ evaluateRules(crop): SoilAlert[]" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-soil">
-          <mxGeometry x="1" y="184" width="258" height="21" as="geometry" />
+          <mxGeometry x="1" y="198" width="258" height="21" as="geometry" />
         </mxCell>
         <mxCell id="cls-weather" value="WeatherAlert (Open-Meteo)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=28;collapsible=0;fillColor=#e0f2fe;strokeColor=#0284c7;fontColor=#0c4a6e;fontSize=13;" vertex="1" parent="1">
           <mxGeometry x="420" y="666" width="260" height="120" as="geometry" />
@@ -453,6 +453,12 @@
         </mxCell>
         <mxCell id="enum-QualityGrade-attrs" value="A&#xa;B&#xa;C" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="enum-QualityGrade">
           <mxGeometry x="1" y="40" width="234" height="49" as="geometry" />
+        </mxCell>
+        <mxCell id="enum-SalinityMethod" value="«enumeration»&#xa;SalinityMethod" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=40;collapsible=0;fillColor=#f1f5f9;strokeColor=#64748b;fontColor=#334155;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1582" y="1515" width="236" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="enum-SalinityMethod-attrs" value="SATURATED_PASTE&#xa;EXTRACT_1_5" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="enum-SalinityMethod">
+          <mxGeometry x="1" y="40" width="234" height="35" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>

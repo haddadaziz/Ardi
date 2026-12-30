@@ -128,6 +128,7 @@ describe('Parcels', () => {
         },
       ],
       rotationAlert: null,
+      soil: null,
     });
     const { body: list } = await call('get', 'parcels', manager).expect(200);
     expect(list).toEqual([parcel]);
@@ -549,6 +550,147 @@ describe('Parcels', () => {
         manager,
       ).expect(409);
       expect(refusal.code).toBe('CROP_IN_USE');
+    });
+  });
+
+  describe('soil', () => {
+    const ANALYSIS = {
+      analysisDate: '2026-10-12',
+      ph: 7.4,
+      nitrogenN: 14,
+      phosphorusP: 40,
+      potassiumK: 350,
+      organicMatter: 2.5,
+      salinityEC: 1.8,
+      salinityMethod: 'SATURATED_PASTE',
+    };
+    const TOMATO = { code: 'TOMATO', sowingDate: '2026-03-10' };
+
+    it('is compared with the crop in place, or with another one', async () => {
+      const manager = await managerWithFarm();
+      const { id } = await createParcel(manager, { crop: TOMATO });
+      const path = `parcels/${id}/soil-analyses`;
+      const { body: empty } = await call('get', path, manager).expect(200);
+      expect(empty).toEqual({ crop: 'TOMATO', analyses: [] });
+
+      const { body } = await call('post', path, manager, ANALYSIS).expect(201);
+      expect(body.crop).toBe('TOMATO');
+      expect(body.analyses).toHaveLength(1);
+      expect(body.analyses[0]).toMatchObject({ ...ANALYSIS, level: 'WATCH' });
+      expect(
+        body.analyses[0].advice.map(({ kind }: { kind: string }) => kind),
+      ).toEqual(['ACIDIFY', 'NITROGEN']);
+
+      // An olive tree accepts this pH.
+      const { body: olive } = await call('get', `${path}?crop=OLIVE`, manager);
+      expect(olive).toMatchObject({ crop: 'OLIVE' });
+      expect(olive.analyses[0].measures[0]).toMatchObject({ status: 'OK' });
+      await call('get', `${path}?crop=CACTUS`, manager).expect(400);
+      await call('get', `${path}?crop=OLIVE&crop=CORN`, manager).expect(400);
+    });
+
+    it('shows the latest analysis on the parcel', async () => {
+      const manager = await managerWithFarm();
+      const { id } = await createParcel(manager, { crop: TOMATO });
+      const path = `parcels/${id}/soil-analyses`;
+      await call('post', path, manager, ANALYSIS).expect(201);
+      const older = { ...ANALYSIS, analysisDate: '2024-10-12', ph: 9 };
+      const { body } = await call('post', path, manager, older).expect(201);
+      expect(
+        body.analyses.map((one: typeof ANALYSIS) => one.analysisDate),
+      ).toEqual(['2026-10-12', '2024-10-12']);
+
+      const { body: parcel } = await call('get', `parcels/${id}`, manager);
+      expect(parcel.soil).toEqual({
+        analysisDate: '2026-10-12',
+        level: 'WATCH',
+        alerts: 2,
+      });
+    });
+
+    it('is corrected and removed, with one analysis a day', async () => {
+      const manager = await managerWithFarm();
+      const { id } = await createParcel(manager);
+      const path = `parcels/${id}/soil-analyses`;
+      const older = { ...ANALYSIS, analysisDate: '2024-10-12' };
+      await call('post', path, manager, older).expect(201);
+      const { body } = await call('post', path, manager, ANALYSIS);
+      const latest = `${path}/${body.analyses[0].id}`;
+
+      const { body: twice } = await call('post', path, manager, ANALYSIS);
+      expect(twice).toMatchObject({
+        statusCode: 409,
+        code: 'SOIL_ANALYSIS_EXISTS',
+      });
+      await call('put', latest, manager, older).expect(409);
+      const change = { ...ANALYSIS, ph: 6.6 };
+      const { body: corrected } = await call(
+        'put',
+        latest,
+        manager,
+        change,
+      ).expect(200);
+      expect(corrected.analyses[0]).toMatchObject(change);
+
+      await call('delete', latest, manager).expect(200);
+      await call('delete', latest, manager).expect(404);
+      await call('put', latest, manager, ANALYSIS).expect(404);
+      const { body: parcel } = await call('get', `parcels/${id}`, manager);
+      expect(parcel.soil.analysisDate).toBe('2024-10-12');
+    });
+
+    it('refuses impossible values and wrong units', async () => {
+      const manager = await managerWithFarm();
+      const { id } = await createParcel(manager);
+      for (const wrong of [
+        { ph: 74 },
+        { ph: null },
+        { nitrogenN: -1 },
+        { potassiumK: '350' },
+        { organicMatter: 101 },
+        { salinityMethod: 'OTHER' },
+        { analysisDate: '2999-01-01' },
+        { analysisDate: '2026-02-30' },
+        { level: 'GOOD' },
+      ]) {
+        const body = { ...ANALYSIS, ...wrong };
+        await call('post', `parcels/${id}/soil-analyses`, manager, body).expect(
+          400,
+        );
+      }
+    });
+
+    it('is read by a technician, and only by the farm', async () => {
+      const manager = await managerWithFarm();
+      const technician = await technicianOf(manager);
+      const stranger = await managerWithFarm();
+      const { id } = await createParcel(manager);
+      const path = `parcels/${id}/soil-analyses`;
+      const { body } = await call('post', path, manager, ANALYSIS).expect(201);
+      const one = `${path}/${body.analyses[0].id}`;
+      const change = { ...ANALYSIS, ph: 5 };
+
+      const tryAll = async (user: SessionDto, status: number) => {
+        const other = { ...ANALYSIS, analysisDate: '2020-01-01' };
+        await call('post', path, user, other).expect(status);
+        await call('put', one, user, change).expect(status);
+        await call('delete', one, user).expect(status);
+      };
+      await tryAll(technician, 403);
+      await tryAll(stranger, 404);
+      await call('get', path, technician).expect(200);
+      await call('get', path, stranger).expect(404);
+
+      // An analysis of another parcel, even with one's own parcel in the address.
+      const own = await createParcel(stranger);
+      const mixed = `parcels/${own.id}/soil-analyses/${body.analyses[0].id}`;
+      await call('put', mixed, stranger, change).expect(404);
+      await call('delete', mixed, stranger).expect(404);
+
+      await call('post', `parcels/${id}/archive`, manager).expect(200);
+      await tryAll(manager, 409);
+      const { body: after } = await call('get', path, manager).expect(200);
+      expect(after.analyses).toEqual(body.analyses);
     });
   });
 });
