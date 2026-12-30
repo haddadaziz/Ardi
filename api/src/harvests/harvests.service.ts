@@ -14,7 +14,8 @@ import type {
   LotWithCrop,
   SaveHarvestDto,
 } from './harvest.dto.js';
-import { drawLotCode } from './lot-code.js';
+import { drawLotCode, readLotCode } from './lot-code.js';
+import { PUBLIC_WORKS, type PublicLot } from './public-lot.dto.js';
 
 const withCrop = {
   cropRotation: { include: { crop: true } },
@@ -39,6 +40,40 @@ export class HarvestsService {
 
   find(farmId: string, id: string): Promise<LotWithCrop> {
     return findLot(this.prisma, farmId, id);
+  }
+
+  /** For anyone who has the code. A perennial crop shows the works of its last year. */
+  async findPublic(text: string): Promise<PublicLot> {
+    const lotCode = readLotCode(text);
+    const lot =
+      lotCode &&
+      (await this.prisma.harvestLot.findUnique({
+        where: { lotCode },
+        include: {
+          ...withCrop,
+          farm: { select: { name: true, region: true, type: true } },
+        },
+      }));
+    if (!lot) {
+      throw new NotFoundException({
+        code: 'LOT_NOT_FOUND',
+        message: 'No lot has this code',
+      });
+    }
+    const yearBefore = new Date(lot.harvestDate);
+    yearBefore.setUTCFullYear(yearBefore.getUTCFullYear() - 1);
+    const works = await this.prisma.task.findMany({
+      where: {
+        cropRotationId: lot.cropRotationId,
+        status: 'COMPLETED',
+        type: { in: [...PUBLIC_WORKS] },
+        completedAt: { gt: yearBefore, lte: lot.harvestDate },
+      },
+      select: { type: true, completedAt: true, darEndDate: true },
+      orderBy: { completedAt: 'asc' },
+    });
+    const [{ brokenDar }] = await withBrokenDar(this.prisma, [lot]);
+    return { ...lot, brokenDar, works };
   }
 
   create(
