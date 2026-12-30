@@ -1,0 +1,18 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { PageHeading } from "@/components/page-heading";
+import { Button } from "@/components/ui/button";
+
+export default function PortalError({ retry }: { retry: () => void }) {
+  const t = useTranslations("Error");
+
+  return (
+    <div role="alert" className="animate-rise">
+      <PageHeading title={t("title")} subtitle={t("subtitle")} />
+      <Button onClick={retry} className="mt-6">
+        {t("retry")}
+      </Button>
+    </div>
+  );
+}
