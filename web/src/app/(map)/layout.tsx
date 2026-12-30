@@ -16,7 +16,11 @@ import { callAsUser, readAsUser, requireMember } from "@/lib/session";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Map");
-  return { title: t("title") };
+  const tApp = await getTranslations("App");
+  // A plain title would drop the name of Ardi from the pages below.
+  return {
+    title: { default: t("title"), template: `%s · ${tApp("name")}` },
+  };
 }
 
 export default async function MapLayout({ children }: LayoutProps<"/">) {
