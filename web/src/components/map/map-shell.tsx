@@ -207,7 +207,7 @@ export function MapShell({
         <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between bg-linear-to-b from-ground/70 to-transparent p-4 pb-8 lg:hidden">
           <Logo className="h-9 origin-top-left scale-90" />
         </div>
-        <MainNav tasks={tasks} stock={stock} />
+        <MainNav user={user} tasks={tasks} stock={stock} />
         <div className="absolute end-4 top-4 z-3 flex items-center gap-2 lg:end-5 lg:top-5">
           <WeatherChip />
           <AccountMenu user={user} />

@@ -1,11 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { logout } from "@/app/actions";
 import type { User } from "@/lib/api";
 import { Avatar } from "./ui/avatar";
-import { Button } from "./ui/button";
+import { Button, buttonStyle } from "./ui/button";
 
 export function AccountMenu({ user }: { user: User }) {
   const t = useTranslations("Account");
@@ -46,7 +47,17 @@ export function AccountMenu({ user }: { user: User }) {
           <p className="font-semibold wrap-anywhere">{user.fullName}</p>
           <p className="text-sm wrap-anywhere text-muted">{user.email}</p>
           <p className="mt-1 text-sm text-lime">{t(`roles.${user.role}`)}</p>
-          <form action={logout} className="mt-4">
+          {/* The bar of a phone has no room for it. */}
+          {user.role === "MANAGER" && user.farmId && (
+            <Link
+              href="/equipe"
+              onClick={() => setIsOpen(false)}
+              className={`${buttonStyle("outline")} mt-4 lg:hidden`}
+            >
+              {t("team")}
+            </Link>
+          )}
+          <form action={logout} className="mt-4 max-lg:mt-3">
             <Button variant="outline">{t("logout")}</Button>
           </form>
         </div>
