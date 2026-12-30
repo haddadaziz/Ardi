@@ -1,37 +1,66 @@
 import { getTranslations } from "next-intl/server";
-import { logout } from "@/app/actions";
-import { PageHeading } from "@/components/page-heading";
-import { Button } from "@/components/ui/button";
-import { requireUser } from "@/lib/session";
+import Link from "next/link";
+import { AccountMenu } from "@/components/account-menu";
+import { AutoRefresh } from "@/components/auto-refresh";
+import { Caption, PortalView } from "@/components/portal-view";
+import { TeamPanel } from "@/components/team/team-panel";
+import type { Farm, Invitation, Member } from "@/lib/api";
+import { readAsUser, requireMember } from "@/lib/session";
 
-/** Shows the account until the dashboard exists. */
-export default async function HomePage() {
-  const { fullName, email, role } = await requireUser();
-  const t = await getTranslations("Home");
-  const details = [
-    [t("fullName"), fullName],
-    [t("email"), email],
-    [t("role"), t(`roles.${role}`)],
-  ];
+/** The farm and its team, until the map of the parcels exists. */
+export default async function FarmPage() {
+  const user = await requireMember();
+  const isManager = user.role === "MANAGER";
+  const [farm, members, invitations] = await Promise.all([
+    readAsUser<Farm>("/farms/mine"),
+    readAsUser<Member[]>("/farms/mine/members"),
+    isManager ? readAsUser<Invitation[]>("/invitations") : [],
+  ]);
+  const t = await getTranslations("Farm");
+  const tRegions = await getTranslations("Regions");
 
   return (
-    <div className="animate-rise lg:my-auto">
-      <PageHeading
-        title={t("greeting", { name: fullName.split(" ")[0] })}
-        subtitle={t("subtitle")}
+    <PortalView
+      showCaptionOnPhone
+      caption={
+        <Caption
+          title={farm.name}
+          subtitle={`${t(`kinds.${farm.type}`)} · ${tRegions(farm.region)}`}
+        >
+          {farm.description && (
+            <p className="mt-1 text-pretty wrap-anywhere max-lg:hidden">
+              {farm.description}
+            </p>
+          )}
+          {isManager && (
+            <Link
+              href="/exploitation"
+              className="pointer-events-auto mt-2 inline-flex min-h-9 items-center font-semibold text-lime underline-offset-4 hover:underline lg:mt-4"
+            >
+              {t("edit.link")}
+            </Link>
+          )}
+        </Caption>
+      }
+      corner={<AccountMenu user={user} />}
+    >
+      <TeamPanel
+        userId={user.id}
+        members={members}
+        invitations={withoutAnswered(invitations)}
+        canInvite={isManager}
       />
-      <dl className="mt-6 divide-y divide-line rounded-2xl border border-line bg-surface">
-        {details.map(([label, value]) => (
-          <div key={label} className="px-5 py-3">
-            <dt className="text-sm text-muted">{label}</dt>
-            <dd className="font-semibold wrap-anywhere">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <p className="mt-5 text-pretty text-muted">{t(`next.${role}`)}</p>
-      <form action={logout} className="mt-6">
-        <Button variant="outline">{t("logout")}</Button>
-      </form>
-    </div>
+      <AutoRefresh />
+    </PortalView>
   );
+}
+
+/** Keeps the last invitation of each address: a refusal disappears once sent again. */
+function withoutAnswered(invitations: Invitation[]): Invitation[] {
+  const seen = new Set<string>();
+  return invitations.filter(({ email, status }) => {
+    if (seen.has(email)) return false;
+    seen.add(email);
+    return status !== "ACCEPTED";
+  });
 }

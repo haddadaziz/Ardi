@@ -8,6 +8,9 @@ const tour = [7, 6, 12, 11];
 /** The field the camera comes down to. */
 const focus = 7;
 
+/** Where the page of the farm puts its team, see team-pins.tsx. */
+export const pinsLayerId = "landscape-pins";
+
 /** Decorative: the parcels draw themselves, then answer to the pointer. */
 export function Landscape({ className = "" }: { className?: string }) {
   const t = useTranslations("Crops");
@@ -56,6 +59,7 @@ export function Landscape({ className = "" }: { className?: string }) {
               </g>
             );
           })}
+          <g id={pinsLayerId} />
         </svg>
       </Parallax>
       <div className="cloud cloud-1" />

@@ -9,7 +9,16 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-export default async function RegisterPage() {
+/** The link that a manager sends to a technician carries the invited address. */
+export default async function RegisterPage({
+  searchParams,
+}: PageProps<"/inscription">) {
   if (await getCurrentUser()) redirect("/");
-  return <AuthPage mode="register" />;
+  const { email } = await searchParams;
+  return (
+    <AuthPage
+      mode="register"
+      invitedEmail={typeof email === "string" ? email : undefined}
+    />
+  );
 }

@@ -1,0 +1,24 @@
+import { useTranslations } from "next-intl";
+
+const knownCodes = [
+  "INVALID_CREDENTIALS",
+  "TOO_MANY_REQUESTS",
+  "API_UNREACHABLE",
+  "INVITEE_UNAVAILABLE",
+  "INVITATION_NOT_FOUND",
+] as const;
+
+/** The error of a whole form. Its place exists from the start, so that it is read aloud. */
+export function FormAlert({ code }: { code?: string }) {
+  const t = useTranslations("Errors");
+
+  return (
+    <div role="alert" className="empty:hidden">
+      {code && (
+        <p className="animate-reveal rounded-2xl border border-alert/40 bg-alert/10 px-4 py-3 text-pretty text-alert">
+          {t(knownCodes.find((known) => known === code) ?? "UNKNOWN")}
+        </p>
+      )}
+    </div>
+  );
+}
