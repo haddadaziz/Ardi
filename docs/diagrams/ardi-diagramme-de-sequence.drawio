@@ -217,10 +217,10 @@
         <mxCell id="msg4-6" value="4. create(parcelId, dto, user)" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#0f172a;fontColor=#0f172a;endArrow=block;endFill=1;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry"><mxPoint x="670" y="385" as="sourcePoint" /><mxPoint x="950" y="385" as="targetPoint" /></mxGeometry>
         </mxCell>
-        <mxCell id="msg4-7" value="5. Lire Parcel + saison en cours (id, farmId)" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#0f172a;fontColor=#0f172a;endArrow=block;endFill=1;" edge="1" parent="1">
+        <mxCell id="msg4-7" value="5. Lire Parcel + saison à la date de récolte (id, farmId)" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#0f172a;fontColor=#0f172a;endArrow=block;endFill=1;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry"><mxPoint x="950" y="427" as="sourcePoint" /><mxPoint x="1340" y="427" as="targetPoint" /></mxGeometry>
         </mxCell>
-        <mxCell id="msg4-8" value="6. Parcelle et CropRotation active" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#0f172a;fontColor=#0f172a;endArrow=open;dashed=1;" edge="1" parent="1">
+        <mxCell id="msg4-8" value="6. Parcelle et CropRotation" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#0f172a;fontColor=#0f172a;endArrow=open;dashed=1;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry"><mxPoint x="1340" y="469" as="sourcePoint" /><mxPoint x="950" y="469" as="targetPoint" /></mxGeometry>
         </mxCell>
         <mxCell id="msg4-9" value="7. 404 Not Found" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#dc2626;fontColor=#dc2626;endArrow=open;dashed=1;" edge="1" parent="1">
@@ -247,7 +247,7 @@
         <mxCell id="msg4-17" value="13. 201 Created (lot + QR Code)" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#15803d;fontColor=#15803d;endArrow=open;dashed=1;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry"><mxPoint x="950" y="953" as="sourcePoint" /><mxPoint x="400" y="953" as="targetPoint" /></mxGeometry>
         </mxCell>
-        <mxCell id="guard4-19" value="[date courante &lt; darEndDate : DAR actif]" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;fontStyle=2;fontColor=#334155;labelBackgroundColor=#ffffff;" vertex="1" parent="1">
+        <mxCell id="guard4-19" value="[date de récolte &lt; darEndDate : DAR actif]" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;fontStyle=2;fontColor=#334155;labelBackgroundColor=#ffffff;" vertex="1" parent="1">
           <mxGeometry x="430" y="734" width="420" height="20" as="geometry" />
         </mxCell>
         <mxCell id="else4-20" value="" style="endArrow=none;dashed=1;html=1;strokeColor=#64748b;" edge="1" parent="1">
