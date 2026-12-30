@@ -11,6 +11,7 @@ import { RotationHeader } from "@/components/rotation/rotation-header";
 import { useAmounts } from "@/components/stock/use-amounts";
 import { Button, buttonStyle } from "@/components/ui/button";
 import { FormAlert } from "@/components/ui/form-alert";
+import { TaskWeather } from "@/components/weather/task-weather";
 import type { Task } from "@/lib/api";
 import { isLate, isOpen, roundDose } from "@/lib/tasks";
 import { MissingTask, StatusName, usePlaceName } from "./parts";
@@ -75,6 +76,7 @@ function Sheet({ task }: { task: Task }) {
           </Link>
         )}
       </div>
+      {isOpen(task) && <TaskWeather id={id} />}
       <dl className="divide-y divide-line border-y border-line">
         <Fact label={t("where")}>
           <Link

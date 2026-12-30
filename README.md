@@ -105,6 +105,7 @@ L'API et le site vérifient leurs réglages au démarrage. L'API s'arrête si l'
 | --- | --- |
 | `API_DOCS` | `on` ou `off` : affiche Swagger. Masqué par défaut quand `NODE_ENV=production`, affiché par `docker-compose.yml` |
 | `LOG_FORMAT` | `text` (par défaut) ou `json`, plus facile à filtrer chez un hébergeur |
+| `OPEN_METEO_URL`, `OPEN_METEO_API_KEY` | Serveur des prévisions, et sa clé avec un abonnement. Le serveur gratuit par défaut |
 | `API_URL` | Adresse de l'API pour le site, obligatoire en production |
 
 L'API écrit une ligne par requête : méthode, chemin, statut et durée. Le contenu, les jetons et les paramètres de l'adresse n'y sont jamais.
@@ -227,6 +228,8 @@ Le navigateur appelle ces hôtes, à autoriser dans une future Content-Security-
 | `basemapstyles-api.arcgis.com`, `basemaps-api.arcgis.com`, `ibasemaps-api.arcgis.com` et `cdn.arcgis.com` | Noms des lieux et des routes, pendant le dessin seulement | Leurs tuiles s'ajoutent à la consommation, même droit de la clé que les photos |
 | `s3.amazonaws.com/elevation-tiles-prod` | Relief ([Terrain Tiles](https://registry.opendata.aws/terrain-tiles)) | Données ouvertes, sources à citer, sans garantie de service |
 
+L'API appelle `api.open-meteo.com`, voir [Météo](#météo).
+
 Le serveur du site appelle aussi `maps.app.goo.gl` et `goo.gl/maps`, pour lire le lieu d'un lien court que l'utilisateur a collé.
 
 Les sources sont affichées sur la carte (« Powered by Esri ⓘ »). Ne les retirez pas.
@@ -292,6 +295,27 @@ Les sources sont affichées sur la carte (« Powered by Esri ⓘ »). Ne les ret
 - **Traitement phytosanitaire** : il demande un produit de cette catégorie et son délai avant récolte (DAR), écrit sur l'étiquette. Une récolte ne peut pas être terminée avant la fin du délai (409 `DAR_ACTIVE`).
 - **Produits vétérinaires** : refusés ici, en attendant le suivi de la santé animale.
 
+## Météo
+
+| Route | Effet |
+| --- | --- |
+| `GET /api/weather` | Prévisions sur sept jours, alertes et conseils pour chaque parcelle et chaque bâtiment |
+
+- **Prévisions** : [Open-Meteo](https://open-meteo.com), aux coordonnées de chaque parcelle, arrondies au centième de degré (environ 1 km). Les lieux voisins partagent une prévision. Rien d'autre n'est envoyé.
+- **En mémoire pendant une heure** : si Open-Meteo ne répond plus, la dernière prévision sert encore 12 heures. Ensuite, l'API répond 503 (`WEATHER_UNAVAILABLE`), et le reste du site fonctionne sans météo.
+- **Alertes** (`api/src/weather/weather-rules.ts`) : recalculées à chaque lecture, jamais enregistrées. Les jours qui se suivent forment une seule alerte. Une parcelle sans culture en place n'en a pas.
+
+| Alerte | Seuil |
+| --- | --- |
+| Pluie | 5 mm dans la journée (20 mm en bour), avec au moins 50 % de probabilité |
+| Forte chaleur | 38 °C pour une culture ou un bâtiment, 35 °C pour des volailles |
+| Gel | 2 °C au-dessus de la température qui abîme la culture à son stade |
+| Vent violent | Rafales de 60 km/h |
+
+- **Stade de la culture** (`api/src/weather/crop-stages.ts`) : estimé d'après la date de semis, ou le mois pour un verger. Durées tirées du [bulletin 56 de la FAO](https://www.fao.org/4/x0490e/x0490e0b.htm), températures de gel de son [guide sur le gel](https://www.fao.org/4/y7223e/y7223e0a.htm), complétées par des choix d'Ardi. **Ce sont des repères, à faire valider par un agronome et un vétérinaire.**
+- **Interventions gênées** : une irrigation ou un traitement prévu au mauvais moment est cité dans l'alerte, et sa fiche conseille de le déplacer.
+- **Usage commercial** : le serveur gratuit est [réservé à un usage non commercial](https://open-meteo.com/en/terms). Avec un abonnement, mettez `OPEN_METEO_URL=https://customer-api.open-meteo.com` et `OPEN_METEO_API_KEY=...` dans `.env`. La mention d'Open-Meteo est obligatoire : ne la retirez pas.
+
 ## Langues
 
 Les textes sont dans `web/src/messages/`. Le MVP est en français. L'arabe est prêt côté technique (sens de lecture, logo, police) : il reste à traduire `ar.json`, et un texte manquant s'affiche en français. Pour l'essayer, créez un cookie `locale` de valeur `ar`.
@@ -302,7 +326,7 @@ Les diagrammes sont au format **draw.io**, un fichier par diagramme, à ouvrir s
 
 | Diagramme | Contenu |
 | --- | --- |
-| [Classes](docs/diagrams/ardi-diagramme-de-classe.drawio) | `User`, `RefreshToken`, `Farm`, `Invitation`, `Parcel`, `Crop`, `CropRotation`, `SoilAnalysis`, `CropIssue`, `Task`, `TaskInput`, `WeatherAlert`, `InputItem`, `StockMovement`, `HarvestLot`, `Building`, `Herd`, `Animal`, `HerdMovement`, `Grazing` et les énumérations |
+| [Classes](docs/diagrams/ardi-diagramme-de-classe.drawio) | `User`, `RefreshToken`, `Farm`, `Invitation`, `Parcel`, `Crop`, `CropRotation`, `SoilAnalysis`, `CropIssue`, `Task`, `TaskInput`, `WeatherAlert` (calculée, sans table), `InputItem`, `StockMovement`, `HarvestLot`, `Building`, `Herd`, `Animal`, `HerdMovement`, `Grazing` et les énumérations |
 | [Cas d'utilisation](docs/diagrams/ardi-diagramme-de-cas-d-utilisation.drawio) | `Gérant`, `Technicien`, `Membre de l'exploitation`, `Administrateur Plateforme`, `Visiteur / Acheteur`, `API Open-Meteo` |
 | [Séquence](docs/diagrams/ardi-diagramme-de-sequence.drawio) | 2 pages : validation d'une tâche avec décrémentation atomique du stock (`prisma.$transaction`), puis déclaration d'une récolte avec contrôle DAR |
 | [Gantt](docs/diagrams/ardi-diagramme-de-gantt.drawio) | Planning du MVP sur 12 semaines (6 sprints) |

@@ -53,6 +53,13 @@ export function hectaresOf({ coordinates: [ring] }: Polygon): number {
   return Math.round(hectares * 10_000) / 10_000;
 }
 
+/** Middle of the box around the outline: near enough for a weather forecast. */
+export function centerOf({ coordinates: [ring] }: Polygon): Position {
+  const middle = (values: number[]) =>
+    (Math.min(...values) + Math.max(...values)) / 2;
+  return [middle(ring.map(([x]) => x)), middle(ring.map(([, y]) => y))];
+}
+
 /**
  * Lays the corners flat around their centre, with the scale of the ellipsoid at that
  * latitude, then applies the shoelace formula. Positive when it turns counterclockwise.

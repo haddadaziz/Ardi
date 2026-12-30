@@ -52,6 +52,9 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Ajoutez JWT_ACCESS_SECRET dans .env, voir le README}
       WEB_ORIGIN: http://localhost:${WEB_PORT:-3000}
+      # Prévisions météo, voir le README
+      OPEN_METEO_URL: ${OPEN_METEO_URL:-https://api.open-meteo.com}
+      OPEN_METEO_API_KEY: ${OPEN_METEO_API_KEY:-}
       # Swagger est masqué en production, sauf demande explicite comme ici
       API_DOCS: 'on'
     ports:

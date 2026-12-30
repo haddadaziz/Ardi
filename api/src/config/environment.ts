@@ -2,6 +2,7 @@ import { plainToInstance } from 'class-transformer';
 import {
   IsIn,
   IsInt,
+  IsString,
   IsUrl,
   Matches,
   Max,
@@ -28,6 +29,14 @@ export class Environment {
 
   @IsUrl({ require_tld: false, require_protocol: true })
   WEB_ORIGIN: string = 'http://localhost:3000';
+
+  /** The free server is for non-commercial use: the paid one has its own address. */
+  @IsUrl({ require_tld: false, require_protocol: true })
+  OPEN_METEO_URL: string = 'https://api.open-meteo.com';
+
+  /** Empty with the free server. */
+  @IsString()
+  OPEN_METEO_API_KEY: string = '';
 
   /** Lines that a person reads, or JSON that a hosting service can search. */
   @IsIn(['text', 'json'])

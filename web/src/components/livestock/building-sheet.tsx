@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useFarmMap } from "@/components/map/map-context";
 import { RotationHeader } from "@/components/rotation/rotation-header";
 import { buttonStyle } from "@/components/ui/button";
+import { BuildingAlerts } from "@/components/weather/building-alerts";
 import { HerdRow, Missing, OccupancyBar } from "./parts";
 
 export function BuildingSheet({ id }: { id: string }) {
@@ -35,6 +36,7 @@ export function BuildingSheet({ id }: { id: string }) {
             </p>
           )}
         </div>
+        <BuildingAlerts id={id} />
       </div>
       <div className="px-2">
         {housed.length > 0 ? (

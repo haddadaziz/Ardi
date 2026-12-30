@@ -61,10 +61,10 @@
         <mxCell id="cls-soil-methods" value="+ evaluateRules(crop): SoilAlert[]" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-soil">
           <mxGeometry x="1" y="198" width="258" height="21" as="geometry" />
         </mxCell>
-        <mxCell id="cls-weather" value="WeatherAlert (Open-Meteo)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=28;collapsible=0;fillColor=#e0f2fe;strokeColor=#0284c7;fontColor=#0c4a6e;fontSize=13;" vertex="1" parent="1">
+        <mxCell id="cls-weather" value="WeatherAlert (calculée, sans table)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=28;collapsible=0;fillColor=#e0f2fe;strokeColor=#0284c7;fontColor=#0c4a6e;fontSize=13;" vertex="1" parent="1">
           <mxGeometry x="420" y="666" width="260" height="120" as="geometry" />
         </mxCell>
-        <mxCell id="cls-weather-attrs" value="+ id: UUID&#xa;+ parcelId: UUID&#xa;+ alertType: WeatherAlertType&#xa;+ severity: SeverityLevel&#xa;+ forecastDate: DateTime&#xa;+ recommendation: string" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-weather">
+        <mxCell id="cls-weather-attrs" value="+ type: WeatherAlertType&#xa;+ severity: SeverityLevel&#xa;+ from, to: DateTime&#xa;+ value: number&#xa;+ stage: CropStage?&#xa;+ advice: string[]" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-weather">
           <mxGeometry x="1" y="28" width="258" height="91" as="geometry" />
         </mxCell>
         <mxCell id="cls-crop" value="Crop (Culture de référence)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=28;collapsible=0;fillColor=#dcfce7;strokeColor=#16a34a;fontColor=#14532d;fontSize=13;" vertex="1" parent="1">

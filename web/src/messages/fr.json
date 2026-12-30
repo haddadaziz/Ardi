@@ -275,7 +275,8 @@
     "analyseSoil": "Analyser",
     "health": "État sanitaire",
     "tasks": "Travaux",
-    "seeTasks": "Voir et planifier"
+    "seeTasks": "Voir et planifier",
+    "weather": "Météo"
   },
   "Draw": {
     "title": "Dessiner une parcelle",
@@ -1140,5 +1141,75 @@
       "DISEASE": "Mildiou, Oïdium, Rouille jaune, Rouille brune, Septoriose, Fusariose, Botrytis, Alternariose, Œil de paon, Verticilliose, Tuberculose de l'olivier, Tristeza, Bayoud",
       "PEST": "Pucerons, Aleurode, Tuta absoluta, Acariens, Thrips, Mouche de l'olive, Teigne de l'olivier, Cératite, Cochenille, Cicadelle, Cécidomyie, Criquets, Nématodes, Mineuse des agrumes"
     }
+  },
+  "Weather": {
+    "title": "Météo",
+    "open": "Météo",
+    "back": "Retour à la carte",
+    "backToParcel": "Retour à la fiche",
+    "chip": "Météo : {temperature}{count, plural, =0 {} one {, # alerte} other {, # alertes}}",
+    "degrees": "{value, number, integer}°",
+    "now": "{sky}, vent {wind, number, integer} km/h, humidité {humidity, number, integer} %",
+    "days": "Sept jours",
+    "today": "Aujourd'hui",
+    "rain": "{rain, number, integer} mm",
+    "range": "de {min, number, integer} à {max, number, integer} °C",
+    "skies": {
+      "CLEAR": "Ciel dégagé",
+      "PARTLY": "Nuages et éclaircies",
+      "CLOUDY": "Couvert",
+      "FOG": "Brouillard",
+      "RAIN": "Pluie",
+      "SNOW": "Neige",
+      "STORM": "Orage"
+    },
+    "alerts": "Alertes",
+    "noAlert": "Aucune alerte dans les sept prochains jours.",
+    "noAlertHere": "Rien à craindre pour cette culture dans les sept prochains jours.",
+    "bare": "Sans culture en place, Ardi ne donne pas d'alerte pour cette parcelle.",
+    "types": {
+      "RAIN": "Pluie",
+      "HEATWAVE": "Forte chaleur",
+      "LATE_FROST": "Risque de gel",
+      "STRONG_WIND": "Vent violent"
+    },
+    "values": {
+      "RAIN": "{value, number, integer} mm",
+      "HEATWAVE": "{value, number, integer} °C",
+      "LATE_FROST": "{value, number, integer} °C",
+      "STRONG_WIND": "{value, number, integer} km/h"
+    },
+    "onDay": "le {day}",
+    "fromTo": "du {from} au {to}",
+    "stages": {
+      "FLOWERING": "en fleur",
+      "RIPENING": "proche de la récolte"
+    },
+    "advice": {
+      "SUSPEND_IRRIGATION": "Suspendez l'arrosage : la pluie suffira.",
+      "DRAIN": "Dégagez les rigoles pour que l'eau s'évacue.",
+      "HARVEST_BEFORE": "Récoltez avant la pluie ce qui est mûr.",
+      "COOL_BY_IRRIGATION": "Arrosez tôt le matin ou le soir, en petites quantités, pour rafraîchir la culture.",
+      "KEEP_SOIL_COVERED": "Ne travaillez pas le sol : il garde mieux son humidité.",
+      "COVER_PLANTS": "Couvrez les plants avant la nuit.",
+      "SPRINKLE_AT_NIGHT": "Lancez l'aspersion avant que l'air passe sous 0 °C, et gardez-la jusqu'au dégel.",
+      "WATER_BEFORE_FROST": "Arrosez la veille : un sol humide rend sa chaleur pendant la nuit.",
+      "WATCH_FROST": "Vérifiez la culture au matin.",
+      "SECURE_COVERS": "Fixez les bâches, les serres et les tuteurs.",
+      "DELAY_TREATMENT": "Reportez les traitements.",
+      "WATER_ANIMALS": "Donnez de l'eau fraîche à volonté.",
+      "VENTILATE": "Aérez le bâtiment et évitez de déplacer les animaux."
+    },
+    "onlyFor": "{places} : {advice}",
+    "disturbs": "Travaux à déplacer",
+    "taskOn": "{title}, {day}",
+    "taskWarning": "{type} {when} : mieux vaut déplacer cette intervention.",
+    "see": "Voir la météo",
+    "more": "{count, plural, one {et # autre alerte} other {et # autres alertes}}",
+    "unavailable": "La météo ne répond pas. Réessayez dans quelques minutes.",
+    "noPlace": "Dessinez une parcelle ou votre domaine : Ardi affichera la météo de cet endroit.",
+    "updated": "Lu à {time}.",
+    "source": "Prévisions : <link>Open-Meteo.com</link>, licence CC BY 4.0. Les conseils sont des repères, à adapter à votre terrain.",
+    "cropStage": "Culture {stage}"
   }
 }
