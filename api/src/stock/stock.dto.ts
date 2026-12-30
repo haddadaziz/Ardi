@@ -211,7 +211,16 @@ export class StockItemDto {
 
 export type MovementWithAuthor = StockMovement & {
   recordedBy: { fullName: string } | null;
+  task: { id: string; title: string } | null;
 };
+
+export class MovementTaskDto {
+  @ApiProperty({ format: 'uuid' })
+  id: string;
+
+  @ApiProperty({ example: 'Urée au tallage' })
+  title: string;
+}
 
 export class StockMovementDto {
   @ApiProperty({ format: 'uuid' })
@@ -253,6 +262,13 @@ export class StockMovementDto {
   })
   recordedBy: string | null;
 
+  @ApiProperty({
+    type: MovementTaskDto,
+    nullable: true,
+    description: 'Intervention qui a utilisé l’article',
+  })
+  task: MovementTaskDto | null;
+
   static from(
     movement: MovementWithAuthor,
     withCosts: boolean,
@@ -268,6 +284,7 @@ export class StockMovementDto {
       totalCost: withCosts ? movement.totalCost.toNumber() : null,
       notes,
       recordedBy: movement.recordedBy?.fullName ?? null,
+      task: movement.task,
     };
   }
 }

@@ -75,7 +75,7 @@ Pour voir les tables dans le navigateur, ouvrez http://localhost:8080/?pgsql=db&
 | `npm run db:deploy` | Applique les migrations existantes |
 | `npm run db:studio` | Ouvre Prisma Studio, autre façon de voir et modifier les données |
 
-Certaines règles sont écrites en SQL, car Prisma ne sait pas les exprimer (`..._business_rules/migration.sql`) : stock jamais négatif, superficie positive, DAR obligatoire pour un traitement, une seule saison en cours par parcelle, une seule invitation en attente par e-mail. Celles de l'élevage sont dans `..._livestock/migration.sql` : capacité positive, suivi imposé par l'espèce, un seul pâturage en cours par troupeau. Celles des stocks sont dans `..._stock/migration.sql` : nom d'article unique dans l'exploitation, motif cohérent avec le sens du mouvement. La base refuse aussi une tâche ou un lot rattaché à la parcelle d'une autre exploitation.
+Certaines règles sont écrites en SQL, car Prisma ne sait pas les exprimer (`..._business_rules/migration.sql`) : stock jamais négatif, superficie positive, DAR obligatoire pour un traitement, une seule saison en cours par parcelle, une seule invitation en attente par e-mail. Celles de l'élevage sont dans `..._livestock/migration.sql` : capacité positive, suivi imposé par l'espèce, un seul pâturage en cours par troupeau. Celles des stocks sont dans `..._stock/migration.sql` : nom d'article unique dans l'exploitation, motif cohérent avec le sens du mouvement. Celles des interventions sont dans `..._tasks_and_crop_issues/migration.sql` : une parcelle ou un troupeau, jamais les deux, et un travail qui leur convient. La base refuse aussi une tâche ou un lot rattaché à la parcelle d'une autre exploitation.
 
 ## Vérifier le code
 
@@ -158,7 +158,7 @@ Les en-têtes de sécurité du site sont dans `web/next.config.ts`.
 - **Domaine** : le gérant le délimite juste après avoir créé son exploitation, sur `/domaine`. Une exploitation sans contour reste utilisable, et la carte propose de l'ajouter. Les parcelles se dessinent ensuite sur le domaine. Une parcelle qui en dépasse est signalée sans être refusée, car certaines exploitations ont des terres séparées.
 - **Retrouver sa ferme** : par la position GPS (avec l'ajout d'un coin là où l'on se trouve), par un village, par des coordonnées ou par un lien Google Maps. Les noms des lieux et des routes s'affichent pendant le dessin. Sur un téléphone, la position GPS exige HTTPS.
 - **Culture en place** : c'est la saison (`crop_rotations`) sans date de fin. Modifier la parcelle corrige cette saison, sans en ajouter une autre.
-- **Rotation et analyses de sol** : voir ci-dessous.
+- **Rotation, analyses de sol, maladies et ravageurs** : voir ci-dessous.
 - **Archivage** : rien n'est supprimé. Une parcelle archivée ne se modifie plus (409 `PARCEL_ARCHIVED`).
 - **Valeurs agronomiques** (`crops`) : ordres de grandeur, à faire vérifier par un agronome avant d'en tirer des conseils.
 - **Vue 3D** : la photo est posée sur le relief, et les plants sont une illustration, choisie selon la culture et sa date. La vue du dessus la remplace sur un appareil modeste ou trop lent, et le bouton « 3D » permet de choisir.
@@ -195,6 +195,17 @@ Le diagnostic et les conseils ne sont pas enregistrés : ils sont recalculés à
 - **Phosphore et potassium** : sol pauvre sous 17,5 mg/kg de P₂O₅ ou 225 mg/kg de K₂O, riche au-dessus de 35 ou 300. La dose est de 120 % du besoin sur un sol pauvre, 100 % sur un sol moyen, rien sur un sol riche. Repères tirés des [normes établies dans les Doukkala](https://agrimaroc.net/intensificationagricole/10-badraoui.pdf) pour le blé et la betterave irrigués, étendus ici aux autres cultures. Le seuil de 35 est un choix d'Ardi.
 - **Matière organique** : 20 t/ha de fumier ou de compost sous 2 %.
 - **État du sol** (`soil` de chaque parcelle, couleurs de la carte) : bon, à surveiller, ou à corriger si une valeur est très loin du seuil.
+
+### Maladies et ravageurs
+
+| Route | Effet |
+| --- | --- |
+| `GET` et `POST /api/parcels/:id/issues` | Problèmes signalés sur la parcelle, puis en signaler un |
+| `PUT /api/parcels/:id/issues/:issueId` | Corrige un signalement, ou indique la date où il a pris fin |
+| `DELETE /api/parcels/:id/issues/:issueId` | Le gérant retire un signalement fait par erreur |
+
+- **État sanitaire** (`health` de chaque parcelle, couleurs de la carte) : rien de signalé, à surveiller, ou attaque forte. Il dépend du problème le plus grave parmi ceux qui durent encore (`api/src/parcels/health-rules.ts`).
+- **Traitement** : un signalement mène à une intervention déjà remplie. Terminer ce traitement ne ferme pas le signalement : c'est à l'équipe de constater que le problème a disparu.
 
 ### Clé Esri
 
@@ -257,9 +268,29 @@ Les sources sont affichées sur la carte (« Powered by Esri ⓘ »). Ne les ret
 - **Inventaire** : on saisit la quantité comptée, et le journal enregistre l'écart.
 - **Annulation** : le dernier mouvement seulement, car le prix des suivants en dépend. Pour une erreur plus ancienne, faire un inventaire.
 - **Alerte** : quand il reste moins que le seuil choisi. Un seuil de 0 ne donne aucune alerte. Le menu affiche le nombre d'articles à racheter.
+- **Interventions** : terminer une intervention sort ses intrants du stock (voir ci-dessous). Le journal donne le lien vers elle.
 - **Technicien** : il déclare les utilisations et les pertes. L'API ne lui envoie aucun prix.
 - **Unité** : elle ne change plus après la création, car tout le journal en dépend.
 - **Suppression** : possible tant que rien n'est sorti. Ensuite, l'article s'archive et garde son journal.
+
+## Interventions
+
+| Route | Effet |
+| --- | --- |
+| `GET /api/tasks` | Interventions à faire et en cours, ou toutes celles d'un mois (`?month=2026-12`), d'une parcelle (`?parcelId=`) ou d'un troupeau (`?herdId=`) |
+| `GET /api/tasks/:id` | Une intervention |
+| `POST /api/tasks`, `PUT /api/tasks/:id` | Planifie une intervention, ou corrige celle qui n'est pas terminée |
+| `POST /api/tasks/:id/start`, `/complete` et `/cancel` | La commence, la termine ou l'annule |
+| `POST /api/tasks/:id/reopen` | Rouvre une intervention annulée. Seul le gérant rouvre une intervention terminée |
+| `DELETE /api/tasks/:id` | Le gérant supprime une erreur de saisie, tant que rien n'est sorti du stock |
+
+- **Lieu** : une parcelle ou un troupeau. Les travaux proposés en dépendent (`api/src/tasks/task-rules.ts`).
+- **Validation** : les quantités réelles remplacent celles prévues. L'intervention, le stock et le journal changent dans une seule transaction : s'il manque un seul article, rien n'est enregistré (409 `NOT_ENOUGH_STOCK`). Les lignes sont verrouillées, donc une intervention ne se termine pas deux fois.
+- **Réouverture** : les intrants reviennent en stock au prix où ils étaient sortis, avec le motif `RETURN`.
+- **Main-d'œuvre** : un nombre d'heures ou de journées, et un prix par unité.
+- **Coûts** : le technicien voit la main-d'œuvre, qu'il saisit. Le prix des intrants et le coût total ne sont envoyés qu'au gérant.
+- **Traitement phytosanitaire** : il demande un produit de cette catégorie et son délai avant récolte (DAR), écrit sur l'étiquette. Une récolte ne peut pas être terminée avant la fin du délai (409 `DAR_ACTIVE`).
+- **Produits vétérinaires** : refusés ici, en attendant le suivi de la santé animale.
 
 ## Langues
 
@@ -271,7 +302,7 @@ Les diagrammes sont au format **draw.io**, un fichier par diagramme, à ouvrir s
 
 | Diagramme | Contenu |
 | --- | --- |
-| [Classes](docs/diagrams/ardi-diagramme-de-classe.drawio) | `User`, `RefreshToken`, `Farm`, `Invitation`, `Parcel`, `Crop`, `CropRotation`, `SoilAnalysis`, `Task`, `TaskInput`, `WeatherAlert`, `InputItem`, `StockMovement`, `HarvestLot`, `Building`, `Herd`, `Animal`, `HerdMovement`, `Grazing` et les énumérations |
+| [Classes](docs/diagrams/ardi-diagramme-de-classe.drawio) | `User`, `RefreshToken`, `Farm`, `Invitation`, `Parcel`, `Crop`, `CropRotation`, `SoilAnalysis`, `CropIssue`, `Task`, `TaskInput`, `WeatherAlert`, `InputItem`, `StockMovement`, `HarvestLot`, `Building`, `Herd`, `Animal`, `HerdMovement`, `Grazing` et les énumérations |
 | [Cas d'utilisation](docs/diagrams/ardi-diagramme-de-cas-d-utilisation.drawio) | `Gérant`, `Technicien`, `Membre de l'exploitation`, `Administrateur Plateforme`, `Visiteur / Acheteur`, `API Open-Meteo` |
 | [Séquence](docs/diagrams/ardi-diagramme-de-sequence.drawio) | 2 pages : validation d'une tâche avec décrémentation atomique du stock (`prisma.$transaction`), puis déclaration d'une récolte avec contrôle DAR |
 | [Gantt](docs/diagrams/ardi-diagramme-de-gantt.drawio) | Planning du MVP sur 12 semaines (6 sprints) |

@@ -24,13 +24,14 @@ import type {
   Parcel,
   Position,
   StockItem,
+  Task,
   User,
 } from "@/lib/api";
 import { type Bounds, cornersOf, labelPointOf } from "@/lib/geometry";
-import { isLowStock } from "@/lib/low-stock";
 import { reduceDraft } from "./draft";
 import type { FarmMapHandle } from "./farm-map";
-import { MapContext, type Placing } from "./map-context";
+import type { Colours } from "./map-scene";
+import { MapContext, type Place, type Placing } from "./map-context";
 import { useMyPosition } from "./use-my-position";
 
 /** Loaded apart: the other pages do without the code of the map. */
@@ -44,6 +45,7 @@ type MapShellProps = {
   buildings: Building[];
   herds: Herd[];
   stock: StockItem[];
+  tasks: Task[];
   esriKey: string;
   children: ReactNode;
 };
@@ -57,12 +59,13 @@ export function MapShell({
   buildings,
   herds,
   stock,
+  tasks,
   esriKey,
   children,
 }: MapShellProps) {
   const t = useTranslations("Map");
   const router = useRouter();
-  const { id: selectedId = null, ...params } = useParams<{
+  const params = useParams<{
     id?: string;
     buildingId?: string;
     herdId?: string;
@@ -70,7 +73,10 @@ export function MapShell({
   const [draft, changeDraft] = useReducer(reduceDraft, null);
   const [pointedId, point] = useState<string | null>(null);
   const [preview, previewCrop] = useState<ActiveCrop | null>(null);
-  const [isSoilShown, showSoil] = useState(false);
+  const [colours, colourBy] = useState<Colours>(null);
+  const [place, showPlace] = useState<Place | null>(null);
+  // A task shows its parcel, always from above: only the map matters there.
+  const selectedId = params.id ?? place?.parcelId ?? null;
   const [placing, setPlacing] = useState<Placing | null>(null);
   const { here, startLocating, stopLocating } = useMyPosition();
   const map = useRef<FarmMapHandle>(null);
@@ -89,6 +95,7 @@ export function MapShell({
       buildings,
       herds,
       stock,
+      tasks,
       placing,
       setPlacing,
       draft,
@@ -96,6 +103,7 @@ export function MapShell({
       previewCrop,
       pointedId,
       point,
+      showPlace,
       goTo,
       here,
       startLocating,
@@ -110,6 +118,7 @@ export function MapShell({
       buildings,
       herds,
       stock,
+      tasks,
       placing,
       draft,
       pointedId,
@@ -132,8 +141,8 @@ export function MapShell({
         ),
     [parcels, selectedId, preview],
   );
-  // The page of a building or of a herd shows where the animals are.
-  const herd = herds.find(({ id }) => id === params.herdId);
+  // The page of a building, a herd or a task shows where it is.
+  const herd = herds.find(({ id }) => id === (params.herdId ?? place?.herdId));
   const building = buildings.find(
     ({ id }) => id === (params.buildingId ?? herd?.buildingId),
   );
@@ -174,19 +183,20 @@ export function MapShell({
             placing={placing}
             onPlace={(at) => setPlacing({ at })}
             selectedId={selectedId}
+            isFlat={!params.id}
             draft={draft}
             onDraft={changeDraft}
             pointedId={pointedId}
             onPoint={point}
-            isSoilShown={isSoilShown}
-            onShowSoil={showSoil}
+            colours={colours}
+            onColour={colourBy}
             onSelect={(id) => router.push(`/parcelles/${id}`)}
           />
         </div>
         <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between bg-linear-to-b from-ground/70 to-transparent p-4 pb-8 lg:hidden">
           <Logo className="h-9 origin-top-left scale-90" />
         </div>
-        <MainNav lowStock={stock.filter(isLowStock).length} />
+        <MainNav tasks={tasks} stock={stock} />
         <div className="absolute end-4 top-4 z-3 lg:end-5 lg:top-5">
           <AccountMenu user={user} />
         </div>

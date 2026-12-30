@@ -3,14 +3,14 @@ const FIRST_YEAR = 1900;
 const FIRST_MONTH = 9;
 
 /** A farm lives on the time of Morocco, wherever the server runs. */
-const today = () =>
+export const today = () =>
   new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Casablanca' });
 
 /** A real day that has already come, such as the end of a crop. */
 export const isPastDay = (value: string) =>
   isSowingDate(value) && value <= today();
 
-/** A real day, from an old orchard to a sowing planned within a year. */
+/** A real day, from an old orchard to a task planned within a year. */
 export function isSowingDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(`${value}T00:00:00Z`);

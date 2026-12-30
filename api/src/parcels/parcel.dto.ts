@@ -21,11 +21,17 @@ import type { Polygon } from '../common/geo/polygon.js';
 import { NormalizeSpaces } from '../common/validation/normalize.js';
 import {
   type Crop,
+  type CropIssue,
   type CropRotation,
   IrrigationType,
   type Parcel,
   type SoilAnalysis,
 } from '../generated/prisma/client.js';
+import {
+  HEALTH_LEVELS,
+  type HealthLevel,
+  summarizeHealth,
+} from './health-rules.js';
 import { findRotationAlert, type RotationAlert } from './rotation.js';
 import { isSowingDate, toDay } from './season.js';
 import { diagnoseSoil, SOIL_LEVELS, type SoilLevel } from './soil-rules.js';
@@ -110,6 +116,8 @@ export type ParcelWithSeasons = Parcel & {
   cropRotations: Season[];
   /** Only the latest one. */
   soilAnalyses: SoilAnalysis[];
+  /** Only those that last. */
+  issues: CropIssue[];
 };
 
 export class SeasonDto {
@@ -172,6 +180,21 @@ export class SoilSummaryDto {
   alerts: number;
 }
 
+export class HealthSummaryDto {
+  @ApiProperty({
+    enum: HEALTH_LEVELS,
+    description: 'Rien de signalé, à surveiller, ou attaque forte',
+  })
+  level: HealthLevel;
+
+  @ApiProperty({
+    type: [String],
+    example: ['Mildiou'],
+    description: 'Maladies et ravageurs présents, le plus grave d’abord',
+  })
+  issues: string[];
+}
+
 export class ParcelDto {
   @ApiProperty({ format: 'uuid' })
   id: string;
@@ -221,6 +244,9 @@ export class ParcelDto {
   })
   soil: SoilSummaryDto | null;
 
+  @ApiProperty({ type: HealthSummaryDto })
+  health: HealthSummaryDto;
+
   static from(parcel: ParcelWithSeasons): ParcelDto {
     const { id, name, areaHectares, soilType, irrigationSystem, isArchived } =
       parcel;
@@ -246,6 +272,7 @@ export class ParcelDto {
           )
         : null,
       soil: summarizeSoil(parcel, current?.crop ?? null),
+      health: summarizeHealth(parcel.issues),
     };
   }
 }

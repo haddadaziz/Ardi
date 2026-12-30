@@ -106,7 +106,10 @@ export class HerdsController {
   @ApiOperation({ summary: 'Supprime un troupeau créé par erreur' })
   @ApiNoContentResponse()
   @ApiNotFoundResponse({ type: ErrorResponseDto })
-  @ApiConflictResponse({ type: ErrorResponseDto, description: 'HERD_IN_USE' })
+  @ApiConflictResponse({
+    type: ErrorResponseDto,
+    description: 'HERD_IN_USE ou HERD_HAS_TASKS',
+  })
   remove(
     @FarmId() farmId: string,
     @Param('id', ParseUUIDPipe) id: string,

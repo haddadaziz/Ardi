@@ -35,7 +35,7 @@ export function MovementRow(props: MovementRowProps) {
   const showDay = useShowDay();
   const { showQuantity, showMoney } = useAmounts();
   const { type, reason, date, quantity, totalCost } = movement;
-  const { notes, recordedBy } = movement;
+  const { notes, recordedBy, task } = movement;
   const isIn = type === "IN";
   const reasonName = t(`reasons.${reason}`);
   return (
@@ -47,6 +47,14 @@ export function MovementRow(props: MovementRowProps) {
             .filter(Boolean)
             .join(" · ")}
         </p>
+        {task && (
+          <Link
+            href={`/interventions/${task.id}`}
+            className="text-sm font-semibold wrap-anywhere text-lime underline-offset-4 hover:underline"
+          >
+            {task.title}
+          </Link>
+        )}
       </div>
       <div className="shrink-0 text-end tabular-nums">
         <p className={`font-semibold ${isIn ? "text-lime" : ""}`}>

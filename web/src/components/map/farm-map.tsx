@@ -16,7 +16,7 @@ import { type Bounds, findProblem } from "@/lib/geometry";
 import { useCropName } from "@/components/parcels/use-crop-name";
 import type { Draft, DraftAction } from "./draft";
 import { MapControls } from "./map-controls";
-import { MapScene } from "./map-scene";
+import { type Colours, MapScene } from "./map-scene";
 import type { Placing } from "./map-context";
 import type { MyPosition } from "./use-my-position";
 import { useViewMode } from "./use-view-mode";
@@ -42,14 +42,15 @@ type FarmMapProps = {
   placing: Placing | null;
   onPlace: (position: Position) => void;
   selectedId: string | null;
+  /** No 3D on this page. */
+  isFlat: boolean;
   draft: Draft | null;
   onDraft: (action: DraftAction) => void;
   pointedId: string | null;
   onPoint: (id: string | null) => void;
   onSelect: (id: string) => void;
-  /** Colours the parcels by the state of their soil. */
-  isSoilShown: boolean;
-  onShowSoil: (isShown: boolean) => void;
+  colours: Colours;
+  onColour: (colours: Colours) => void;
 };
 
 /** Gives the state of the page to the scene, which moves from one to the next. */
@@ -57,18 +58,21 @@ export default function FarmMap(props: FarmMapProps) {
   const { ref, panel, parcels, selectedId, draft, pointedId, esriKey } = props;
   const { outline, here, buildings, herds, placing, focus } = props;
   const hasSoil = parcels.some(({ soil }) => soil !== null);
-  const isSoilShown =
-    props.isSoilShown && hasSoil && draft === null && placing === null;
+  const canColour = parcels.length > 0 && draft === null && placing === null;
+  const colours =
+    canColour && (props.colours !== "soil" || hasSoil) ? props.colours : null;
   const t = useTranslations("Map");
   const tDraw = useTranslations("Draw");
   const tParcels = useTranslations("Parcels");
   const tSoil = useTranslations("Soil");
+  const tHealth = useTranslations("Health");
   const tLivestock = useTranslations("Livestock");
   const format = useFormatter();
   const cropName = useCropName();
   const container = useRef<HTMLDivElement>(null);
   const scene = useRef<MapScene | null>(null);
-  const { is3D, isChosen, set3D, giveUp3D } = useViewMode();
+  const { isChosen, set3D, giveUp3D, ...mode } = useViewMode();
+  const is3D = mode.is3D && !props.isFlat;
   const [notice, setNotice] = useState<
     "noKey" | "keyRefused" | "slow" | "unavailable" | null
   >(esriKey ? null : "noKey");
@@ -155,8 +159,13 @@ export default function FarmMap(props: FarmMapProps) {
   const labels = useMemo(
     () =>
       new Map(
-        parcels.map(({ id, name, crop, areaHectares, soil }) => {
-          if (isSoilShown) {
+        parcels.map(({ id, name, crop, areaHectares, soil, health }) => {
+          if (colours === "health") {
+            const { level, issues } = health;
+            const detail = issues.join(", ") || tHealth(`levels.${level}`);
+            return [id, { name, detail }];
+          }
+          if (colours === "soil") {
             const detail = soil
               ? tSoil("onMap", { level: tSoil(`levels.${soil.level}`) })
               : tSoil("notAnalysed");
@@ -181,10 +190,11 @@ export default function FarmMap(props: FarmMapProps) {
     [
       parcels,
       herds,
-      isSoilShown,
+      colours,
       format,
       tParcels,
       tSoil,
+      tHealth,
       tLivestock,
       cropName,
     ],
@@ -216,7 +226,7 @@ export default function FarmMap(props: FarmMapProps) {
     [pins, props.selectedBuildingId],
   );
 
-  useEffect(() => scene.current?.setSoilShown(isSoilShown), [isSoilShown]);
+  useEffect(() => scene.current?.setColours(colours), [colours]);
 
   const selected = parcels.find(({ id }) => id === selectedId);
   const [longitude, latitude] = focus ?? [];
@@ -257,10 +267,11 @@ export default function FarmMap(props: FarmMapProps) {
         notice={notice}
         onCloseNotice={() => setNotice(null)}
         hasImagery={Boolean(esriKey)}
-        canTilt={selected !== undefined && draft === null}
-        hasSoil={hasSoil && draft === null && placing === null}
-        isSoilShown={isSoilShown}
-        onShowSoil={() => props.onShowSoil(!isSoilShown)}
+        canTilt={selected !== undefined && !props.isFlat && draft === null}
+        canColour={canColour}
+        hasSoil={hasSoil}
+        colours={colours}
+        onColour={props.onColour}
         is3D={is3D}
         onTilt={() => {
           setNotice(null);

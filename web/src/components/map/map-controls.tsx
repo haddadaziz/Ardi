@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import type { Colours } from "./map-scene";
 
 type MapControlsProps = {
   notice: "noKey" | "keyRefused" | "slow" | "unavailable" | null;
@@ -9,8 +10,9 @@ type MapControlsProps = {
   hasImagery: boolean;
   canTilt: boolean;
   hasSoil: boolean;
-  isSoilShown: boolean;
-  onShowSoil: () => void;
+  canColour: boolean;
+  colours: Colours;
+  onColour: (colours: Colours) => void;
   is3D: boolean;
   onTilt: () => void;
   onZoom: (steps: number) => void;
@@ -18,7 +20,8 @@ type MapControlsProps = {
 
 export function MapControls(props: MapControlsProps) {
   const t = useTranslations("Map");
-  const { notice } = props;
+  const { notice, colours, onColour } = props;
+  const canColour = props.canColour && notice !== "unavailable";
 
   return (
     <>
@@ -34,11 +37,21 @@ export function MapControls(props: MapControlsProps) {
             </span>
           </ControlButton>
         )}
-        {props.hasSoil && notice !== "unavailable" && (
+        {canColour && (
           <ControlButton
-            label={t(props.isSoilShown ? "hideSoil" : "showSoil")}
-            onClick={props.onShowSoil}
-            isActive={props.isSoilShown}
+            label={t(colours === "health" ? "hideHealth" : "showHealth")}
+            onClick={() => onColour(colours === "health" ? null : "health")}
+            isActive={colours === "health"}
+          >
+            {/* A bug, seen from above. */}
+            <Icon path="M8 10a4 4 0 0 1 8 0v5a4 4 0 0 1-8 0zM9.5 6.5L8 4M14.5 6.5L16 4M8 12H3.5M20.5 12H16M8 9L4.5 7M16 9l3.5-2M8.5 16.5L5 19M15.5 16.5L19 19M12 11v8" />
+          </ControlButton>
+        )}
+        {canColour && props.hasSoil && (
+          <ControlButton
+            label={t(colours === "soil" ? "hideSoil" : "showSoil")}
+            onClick={() => onColour(colours === "soil" ? null : "soil")}
+            isActive={colours === "soil"}
           >
             {/* A plant above the layers of the soil. */}
             <Icon path="M12 11V6M12 8c0-3 2-5 5-5 0 3-2 5-5 5ZM12 9C12 7 10 5 7 5c0 3 2 4 5 4ZM3 12h18M3 16.5h18M3 21h18" />

@@ -161,6 +161,23 @@ export type Parcel = {
   rotationAlert: RotationAlert | null;
   /** From the latest analysis. */
   soil: { analysisDate: string; level: SoilLevel; alerts: number } | null;
+  /** From the diseases and the pests that last, the gravest first. */
+  health: { level: SoilLevel; issues: string[] };
+};
+
+export type Severity = "LOW" | "MEDIUM" | "HIGH";
+
+/** A disease or a pest seen on a parcel. */
+export type CropIssue = {
+  id: string;
+  kind: "DISEASE" | "PEST";
+  name: string;
+  severity: Severity;
+  observedOn: string;
+  /** Empty while it lasts. */
+  resolvedOn: string | null;
+  notes: string | null;
+  reportedBy: string | null;
 };
 
 export type Crop = {
@@ -268,7 +285,8 @@ export type StockItem = {
   value: number | null;
 };
 
-export type StockReason = "INITIAL" | "PURCHASE" | "USE" | "LOSS" | "COUNT";
+export type StockReason =
+  "INITIAL" | "PURCHASE" | "USE" | "LOSS" | "COUNT" | "RETURN";
 
 export type StockMovement = {
   id: string;
@@ -281,6 +299,8 @@ export type StockMovement = {
   totalCost: number | null;
   notes: string | null;
   recordedBy: string | null;
+  /** The task that used the item. */
+  task: { id: string; title: string } | null;
 };
 
 export type StockItemDetail = StockItem & {
@@ -300,6 +320,55 @@ export type StockJournal = {
   })[];
   /** Where the next page starts, if there is one. */
   next: number | null;
+};
+
+export type TaskType =
+  | "SOWING"
+  | "FERTILIZATION"
+  | "IRRIGATION"
+  | "PHYTO_TREATMENT"
+  | "WEEDING"
+  | "HARVEST"
+  | "FEEDING"
+  | "CLEANING"
+  | "OTHER";
+
+export type Labor = {
+  quantity: number;
+  unit: "HOUR" | "DAY";
+  unitCost: number;
+};
+
+export type Task = {
+  id: string;
+  title: string;
+  type: TaskType;
+  status: "TODO" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
+  /** A parcel or a herd, never both. */
+  parcelId: string | null;
+  herdId: string | null;
+  assignedTo: { id: string; fullName: string };
+  scheduledDate: string;
+  completedOn: string | null;
+  notes: string | null;
+  /** Planned first, then what was really used. */
+  inputs: {
+    itemId: string;
+    name: string;
+    category: StockCategory;
+    unit: StockUnit;
+    quantity: number;
+    dosePerHectare: number | null;
+    cost: number | null;
+  }[];
+  labor: Labor | null;
+  waterVolumeM3: number | null;
+  /** Days to wait before a harvest. */
+  darDays: number | null;
+  darEndDate: string | null;
+  laborCost: number;
+  /** Once finished, and empty for a technician. */
+  totalCost: number | null;
 };
 
 export type Tokens = {

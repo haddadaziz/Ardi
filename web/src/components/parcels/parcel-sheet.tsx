@@ -11,6 +11,7 @@ import { PageHeading } from "@/components/page-heading";
 import { Button, buttonStyle } from "@/components/ui/button";
 import { FormAlert } from "@/components/ui/form-alert";
 import type { Parcel } from "@/lib/api";
+import { HealthBadge } from "@/components/health/health-badge";
 import { AlertBanner } from "@/components/rotation/rotation-alert";
 import { MiniStrip } from "@/components/rotation/season-strip";
 import { SoilBadge } from "@/components/soil/soil-badge";
@@ -42,7 +43,8 @@ function Sheet({ parcel }: { parcel: Parcel }) {
   const tIrrigation = useTranslations("Irrigation");
   const format = useFormatter();
   const cropName = useCropName();
-  const { user } = useFarmMap();
+  const tTasks = useTranslations("Tasks");
+  const { user, tasks } = useFarmMap();
   const { is3D } = useViewMode();
   const {
     id,
@@ -54,6 +56,7 @@ function Sheet({ parcel }: { parcel: Parcel }) {
     isArchived,
   } = parcel;
   const isManager = user.role === "MANAGER";
+  const taskCount = tasks.filter(({ parcelId }) => parcelId === id).length;
   const area = format.number(areaHectares, { maximumFractionDigits: 2 });
 
   return (
@@ -103,6 +106,24 @@ function Sheet({ parcel }: { parcel: Parcel }) {
               </Link>
             )}
           </span>
+        </Fact>
+        <Fact label={t("health")}>
+          <Link
+            href={`/parcelles/${id}/sante`}
+            className="-my-2.5 inline-flex min-h-11 items-center underline-offset-4 hover:underline"
+          >
+            <HealthBadge health={parcel.health} />
+          </Link>
+        </Fact>
+        <Fact label={t("tasks")}>
+          <Link
+            href={`/parcelles/${id}/travaux`}
+            className="-my-2.5 inline-flex min-h-11 items-center text-lime underline-offset-4 hover:underline"
+          >
+            {taskCount > 0
+              ? tTasks("summary", { count: taskCount })
+              : t("seeTasks")}
+          </Link>
         </Fact>
         <Fact label={t("irrigation")}>{tIrrigation(irrigationSystem)}</Fact>
         <Fact label={t("rotation")}>

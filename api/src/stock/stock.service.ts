@@ -22,7 +22,10 @@ import type {
 import { FIELD_REASONS, levelAfter, levelOf, totalOf } from './stock-level.js';
 
 const JOURNAL_PAGE = 50;
-const withAuthor = { recordedBy: { select: { fullName: true } } } as const;
+const withAuthor = {
+  recordedBy: { select: { fullName: true } },
+  task: { select: { id: true, title: true } },
+} as const;
 
 @Injectable()
 export class StockService {
@@ -221,7 +224,7 @@ export class StockService {
 }
 
 /** Two changes of one item cannot both read the same quantity. Reading does not wait. */
-async function lockItem(
+export async function lockItem(
   client: Prisma.TransactionClient,
   farmId: string,
   id: string,
@@ -249,13 +252,13 @@ async function findItem(
 }
 
 /** One line in the journal, and the stock that follows. The item must be locked. */
-async function writeMovement(
+export async function writeMovement(
   client: Prisma.TransactionClient,
   item: InputItem,
   movement: Pick<
     StockMovement,
     'type' | 'reason' | 'date' | 'quantity' | 'unitCost' | 'recordedById'
-  > & { notes?: string | null },
+  > & { notes?: string | null; taskId?: string },
 ): Promise<void> {
   const { quantity, unitCost } = levelAfter(
     { quantity: item.quantityInStock, unitCost: item.unitCost },

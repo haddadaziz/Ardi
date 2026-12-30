@@ -58,7 +58,7 @@
         <mxCell id="part3-t" value="TasksService" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f3e8ff;strokeColor=#7c3aed;fontSize=12;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="815" y="70" width="170" height="46" as="geometry" />
         </mxCell>
-        <mxCell id="part3-i" value="InventoryService" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fef3c7;strokeColor=#d97706;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+        <mxCell id="part3-i" value="StockService" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fef3c7;strokeColor=#d97706;fontSize=12;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="1105" y="70" width="170" height="46" as="geometry" />
         </mxCell>
         <mxCell id="part3-d" value="PostgreSQL (via Prisma)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e2e8f0;strokeColor=#475569;fontSize=12;fontStyle=1;" vertex="1" parent="1">
@@ -67,7 +67,7 @@
         <mxCell id="msg3-1" value="1. Valide l&#39;intervention&lt;br&gt;(main-d&#39;œuvre, eau)" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#0f172a;fontColor=#0f172a;endArrow=block;endFill=1;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry"><mxPoint x="130" y="179" as="sourcePoint" /><mxPoint x="380" y="179" as="targetPoint" /></mxGeometry>
         </mxCell>
-        <mxCell id="msg3-2" value="2. PATCH /tasks/:id/complete" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#0f172a;fontColor=#0f172a;endArrow=block;endFill=1;" edge="1" parent="1">
+        <mxCell id="msg3-2" value="2. POST /tasks/:id/complete" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#0f172a;fontColor=#0f172a;endArrow=block;endFill=1;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry"><mxPoint x="380" y="221" as="sourcePoint" /><mxPoint x="630" y="221" as="targetPoint" /></mxGeometry>
         </mxCell>
         <mxCell id="msg3-3" value="3. 401 Unauthorized" style="html=1;rounded=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;strokeColor=#dc2626;fontColor=#dc2626;endArrow=open;dashed=1;" edge="1" parent="1">
