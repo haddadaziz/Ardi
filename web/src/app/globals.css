@@ -10,10 +10,35 @@
   --color-ground: #0f1712;
   --color-surface: #1c2820;
   --color-line: #334038;
+  --color-field: #7a877d;
   --color-lime: #c8f169;
+  --color-lime-bright: #dcfa94;
   --color-ink: #f1f5ee;
   --color-muted: #aab5ab;
   --color-alert: #ffb38a;
+
+  /* Controls follow the height of the window, so that a form fits without scrolling. */
+  --spacing-control: clamp(2.625rem, 6.2dvh, 3.25rem);
+  --spacing-gap: clamp(0.625rem, 2.1dvh, 1.25rem);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-reveal: reveal 0.3s var(--ease-out-soft) backwards;
+  --animate-rise: rise 0.7s var(--ease-out-soft)
+    calc(0.1s + var(--order, 0) * 0.1s) backwards;
+
+  @keyframes reveal {
+    from {
+      opacity: 0;
+      translate: 0 -0.25rem;
+    }
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 1rem;
+    }
+  }
 }
 
 @layer base {
@@ -27,5 +52,211 @@
 
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-lime;
+  }
+}
+
+/* The landscape of the login pages. Each page has its own point of view. */
+@layer components {
+  .portal {
+    /* Point of view close to a parcel: how far it moves to be in full view. */
+    --wide: translate(0, -10%);
+    --closer: translate(8%, -20%);
+    --label-size: 1.9rem;
+  }
+
+  .portal[data-page="accueil"] {
+    --closer: translate(8%, -12%);
+  }
+
+  @media (width >= 64rem) {
+    .portal[data-page] {
+      --wide: none;
+      --closer: translate(-15%, 9%);
+      --label-size: 1.125rem;
+    }
+
+    [dir="rtl"] .portal[data-page] {
+      --closer: translate(18%, 9%);
+    }
+  }
+
+  .camera {
+    transform: var(--wide);
+    transform-origin: 48.4% 34.2%;
+    transition: transform 1.4s var(--ease-out-soft);
+  }
+
+  .portal[data-page="inscription"] .camera {
+    transform: translate(-3%, 3%) scale(1.2);
+  }
+
+  /* A manager sees the whole farm, a technician comes down to a parcel. */
+  .portal[data-page="accueil"] .camera,
+  .portal:has(input[value="TECHNICIAN"]:checked) .camera {
+    transform: var(--closer) scale(2.2);
+  }
+
+  .portal-sky {
+    height: 34dvh;
+    transition: height 0.8s var(--ease-out-soft);
+  }
+
+  .portal[data-page="inscription"] .portal-sky {
+    height: 20dvh;
+  }
+
+  .parcel-trace {
+    fill: none;
+    stroke: var(--color-lime);
+    stroke-width: 3;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    opacity: 0;
+  }
+
+  .parcel-light {
+    fill: var(--color-lime);
+    fill-opacity: 0.16;
+    stroke: var(--color-lime);
+    stroke-width: 4;
+    stroke-linejoin: round;
+  }
+
+  .parcel-label {
+    font-size: var(--label-size);
+    fill: var(--color-ink);
+    paint-order: stroke;
+    stroke: rgb(15 23 18 / 0.75);
+    stroke-width: 5;
+    stroke-linejoin: round;
+  }
+
+  .parcel-light,
+  .parcel-label {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+
+  .parcel:hover > :is(.parcel-light, .parcel-label) {
+    animation: none;
+    opacity: 1;
+    transition-duration: 0.1s;
+  }
+
+  /* The tour stops for the parcel under the pointer, or the one seen from close. */
+  .camera:has(.parcel:hover) .parcel-tour:not(:hover) > .parcel-light,
+  .camera:has(.parcel:hover) .parcel-tour:not(:hover) > .parcel-label,
+  .portal[data-page="accueil"] .parcel-tour > :is(.parcel-light, .parcel-label),
+  .portal:has(input[value="TECHNICIAN"]:checked)
+    .parcel-tour
+    > :is(.parcel-light, .parcel-label) {
+    animation: none;
+  }
+
+  .portal[data-page="accueil"]
+    .parcel-focus
+    > :is(.parcel-light, .parcel-label),
+  .portal:has(input[value="TECHNICIAN"]:checked)
+    .parcel-focus
+    > :is(.parcel-light, .parcel-label) {
+    opacity: 1;
+    font-size: calc(var(--label-size) * 0.65);
+    transition: opacity 0.6s ease 0.7s;
+  }
+
+  /* Shadows of clouds passing over the fields. */
+  .cloud {
+    position: absolute;
+    left: 0;
+    width: 60rem;
+    height: 26rem;
+    background: radial-gradient(closest-side, rgb(8 14 10 / 0.5), transparent);
+    pointer-events: none;
+    transform: translateX(-60rem);
+  }
+
+  .cloud-1 {
+    top: 2%;
+  }
+
+  .cloud-2 {
+    top: 48%;
+    scale: 0.8;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .parcel-ground {
+      animation: ground-appear 0.9s ease calc(0.5s + var(--delay)) backwards;
+    }
+
+    .parcel-trace {
+      animation: trace 1.6s var(--ease-out-soft) var(--delay) backwards;
+    }
+
+    :where(.parcel-tour > :is(.parcel-light, .parcel-label)) {
+      animation: tour 20s ease calc(3s + var(--turn) * 5s) infinite;
+    }
+
+    .cloud {
+      animation: drift 70s linear -14s infinite;
+    }
+
+    .cloud-2 {
+      animation-duration: 95s;
+      animation-delay: -55s;
+    }
+  }
+}
+
+@keyframes ground-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes trace {
+  from {
+    opacity: 1;
+    stroke-dashoffset: 1;
+  }
+
+  60% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+
+  to {
+    opacity: 0;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes tour {
+  0%,
+  25%,
+  100% {
+    opacity: 0;
+  }
+
+  4%,
+  20% {
+    opacity: 1;
+  }
+}
+
+@keyframes drift {
+  to {
+    transform: translateX(110vw);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }

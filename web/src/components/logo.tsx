@@ -1,5 +1,9 @@
 import { useLocale, useTranslations } from "next-intl";
 
+export const stem = "M27 60 V27 Q27 22 32 22 Q37 22 37 27 V60 Z";
+export const upperLeaf = "M33 17 C31 4 44 0 60 2 C60 17 48 23 33 17 Z";
+export const lowerLeaf = "M23 42 C9 44 3 36 2 24 C16 23 24 30 23 42 Z";
+
 /** "Ardi" to the right of the mark in French, "أرضي" to its left in Arabic. */
 export function Logo({ className = "" }: { className?: string }) {
   const t = useTranslations("App");
@@ -20,18 +24,9 @@ export function Logo({ className = "" }: { className?: string }) {
 export function LogoMark({ className = "" }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" aria-hidden="true" className={className}>
-      <path
-        d="M27 60 V27 Q27 22 32 22 Q37 22 37 27 V60 Z"
-        className="fill-current"
-      />
-      <path
-        d="M33 17 C31 4 44 0 60 2 C60 17 48 23 33 17 Z"
-        className="fill-lime"
-      />
-      <path
-        d="M23 42 C9 44 3 36 2 24 C16 23 24 30 23 42 Z"
-        className="fill-lime"
-      />
+      <path d={stem} className="fill-current" />
+      <path d={upperLeaf} className="fill-lime" />
+      <path d={lowerLeaf} className="fill-lime" />
     </svg>
   );
 }

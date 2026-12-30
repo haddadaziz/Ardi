@@ -13,6 +13,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { setupApp } from '../src/app.setup.js';
+import { Public } from '../src/auth/decorators/public.decorator.js';
 import { PrismaService } from '../src/database/prisma.service.js';
 
 class AreaDto {
@@ -30,6 +31,7 @@ class SampleDto {
 }
 
 /** Exists only in this test, to exercise the global pipe and filter. */
+@Public()
 @Controller('sample')
 class SampleController {
   @Post()

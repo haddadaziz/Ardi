@@ -3,18 +3,82 @@
     "name": "Ardi",
     "description": "Pilotage d'exploitations et de coopératives agricoles"
   },
-  "Home": {
+  "Portal": {
     "title": "Votre terre, vue du ciel",
-    "subtitle": "Parcelles, interventions, stocks et récoltes au même endroit.",
-    "statusTitle": "État de l'application",
-    "statusSubtitle": "Le socle technique est en place.",
-    "web": "Site web",
-    "api": "API",
-    "database": "Base de données",
-    "up": "En ligne",
-    "down": "Hors ligne",
-    "unknown": "Inconnu",
-    "checking": "Vérification…",
-    "documentation": "Ouvrir la documentation de l'API"
+    "subtitle": "Parcelles, interventions, stocks et récoltes au même endroit."
+  },
+  "Crops": {
+    "wheat": "Blé tendre",
+    "alfalfa": "Luzerne",
+    "olive": "Oliviers",
+    "citrus": "Agrumes",
+    "fallow": "Jachère",
+    "potato": "Pomme de terre",
+    "area": "{area} ha"
+  },
+  "Auth": {
+    "email": "E-mail",
+    "emailPlaceholder": "nom@exemple.com",
+    "password": "Mot de passe",
+    "showPassword": "Afficher le mot de passe",
+    "passwordRule": "{count} caractères minimum",
+    "passwordMissing": "{count, plural, one {Encore # caractère} other {Encore # caractères}}",
+    "passwordReady": "Bonne longueur",
+    "fullName": "Nom complet",
+    "role": "Vous êtes",
+    "roles": {
+      "MANAGER": "Gérant",
+      "TECHNICIAN": "Technicien"
+    },
+    "login": {
+      "title": "Connexion",
+      "subtitle": "Retrouvez vos parcelles et vos interventions.",
+      "submit": "Se connecter",
+      "pending": "Connexion…",
+      "question": "Pas encore de compte ?",
+      "otherPage": "Créer un compte"
+    },
+    "register": {
+      "title": "Créer un compte",
+      "subtitle": "Prêt en quelques secondes.",
+      "submit": "Créer mon compte",
+      "pending": "Création du compte…",
+      "question": "Déjà un compte ?",
+      "otherPage": "Se connecter"
+    },
+    "errors": {
+      "emailTaken": "E-mail déjà utilisé",
+      "fullName": "Nom requis",
+      "email": "Adresse e-mail invalide",
+      "password": "{count} caractères minimum",
+      "passwordEmpty": "Mot de passe requis",
+      "INVALID_CREDENTIALS": "E-mail ou mot de passe incorrect.",
+      "TOO_MANY_REQUESTS": "Trop d'essais pour cet e-mail. Réessayez dans une minute.",
+      "API_UNREACHABLE": "Le service ne répond pas. Réessayez dans un instant.",
+      "UNKNOWN": "Une erreur est survenue. Réessayez dans un instant."
+    }
+  },
+  "Home": {
+    "greeting": "Bonjour, {name}",
+    "subtitle": "Bienvenue sur Ardi.",
+    "fullName": "Nom complet",
+    "email": "E-mail",
+    "role": "Rôle",
+    "roles": {
+      "ADMIN": "Administrateur",
+      "MANAGER": "Gérant",
+      "TECHNICIAN": "Technicien"
+    },
+    "next": {
+      "ADMIN": "La gestion de la plateforme arrivera ici.",
+      "MANAGER": "Bientôt ici : la création de votre exploitation.",
+      "TECHNICIAN": "Bientôt ici : les invitations des exploitations qui veulent travailler avec vous."
+    },
+    "logout": "Se déconnecter"
+  },
+  "Error": {
+    "title": "Le service ne répond pas",
+    "subtitle": "Votre session est conservée. Réessayez dans un instant.",
+    "retry": "Réessayer"
   }
 }
