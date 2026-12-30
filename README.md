@@ -8,6 +8,8 @@ Dépôt du projet fil rouge **Ardi** (NestJS, Next.js, PostgreSQL / Prisma).
 api/                 API REST NestJS (validation, format d'erreur commun, Swagger)
 web/                 Site Next.js (App Router, Tailwind CSS, traductions)
 docs/diagrams/       Diagrammes UML et Gantt
+docs/lancement.md    Ce qui reste à faire avant l'ouverture au public
+.github/workflows/   Vérifications automatiques
 docker-compose.yml   PostgreSQL, API et site web
 .env.example         Modèle de configuration
 ```
@@ -75,15 +77,35 @@ Certaines règles sont écrites en SQL, car Prisma ne sait pas les exprimer (`..
 
 | Dossier | Commandes |
 | --- | --- |
-| `api/` | `npm run lint`, `npm test`, `npm run test:e2e`, `npm run test:db`, `npm run build` |
+| `api/` | `npm run format:check`, `npm run lint`, `npm test`, `npm run test:e2e`, `npm run test:db`, `npm run build` |
 | `web/` | `npm run lint`, `npm run typecheck`, `npm run build` |
 
 `npm run test:db` demande une base démarrée (`docker compose up -d db`). Il utilise une base séparée, `ardi_test`, recréée à chaque fois.
+
+À chaque envoi sur GitHub, `.github/workflows/checks.yml` lance ces commandes, démarre le projet complet avec Docker et cherche les failles connues des dépendances. Le résultat est dans l'onglet **Actions** du dépôt.
+
+Pour voir les mises à jour disponibles : `npm outdated`, dans `api/` et dans `web/`. Aucun outil n'ouvre de branche ou ne fait de commit tout seul.
+
+Dans `api/package.json`, `overrides` impose des versions corrigées de deux paquets installés par Prisma 7. À retirer quand Prisma les aura mis à jour.
 
 ## Conventions de l'API
 
 - Les entrées passent par des DTO `class-validator`. Un champ inconnu ou invalide donne une erreur 400.
 - Toutes les erreurs ont la même forme : `statusCode`, `code`, `message`, `path`, `timestamp`, et `fields` pour les champs refusés. Le site web traduit les `code` et les `rules`.
+
+## Réglages et journaux
+
+L'API et le site vérifient leurs réglages au démarrage. L'API s'arrête si l'un d'eux manque ou est invalide. En production, le site affiche l'erreur dans ses journaux et ne sert aucune page.
+
+| Variable | Effet |
+| --- | --- |
+| `API_DOCS` | `on` ou `off` : affiche Swagger. Masqué par défaut quand `NODE_ENV=production`, affiché par `docker-compose.yml` |
+| `LOG_FORMAT` | `text` (par défaut) ou `json`, plus facile à filtrer chez un hébergeur |
+| `API_URL` | Adresse de l'API pour le site, obligatoire en production |
+
+L'API écrit une ligne par requête : méthode, chemin, statut et durée. Le contenu, les jetons et les paramètres de l'adresse n'y sont jamais.
+
+Les en-têtes de sécurité du site sont dans `web/next.config.ts`.
 
 ## Comptes et rôles
 
