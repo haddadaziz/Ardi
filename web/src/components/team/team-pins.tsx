@@ -8,8 +8,8 @@ import { initials } from "@/components/ui/avatar";
 
 type Person = { id: string; name: string; isPending?: boolean };
 
-/** Fields that the panel and the caption leave visible, the best placed first. */
-const places = [7, 6, 2, 12, 1, 5, 11];
+/** Fields that the menu, the panel and the caption leave visible, the best placed first. */
+const places = [7, 6, 12, 11, 5];
 
 type TeamPinsProps = {
   people: Person[];

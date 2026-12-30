@@ -209,6 +209,13 @@
     }
   }
 
+  /* On a small desktop, the name of the farm and the edge of the window hide the last fields. */
+  @media (width < 80rem) {
+    .pin:nth-child(n + 4) {
+      display: none;
+    }
+  }
+
   .pin-field {
     fill: var(--color-lime);
     fill-opacity: 0;
