@@ -128,6 +128,7 @@ describe('Parcels', () => {
         },
       ],
       rotationAlert: null,
+      health: { level: 'GOOD', issues: [] },
       soil: null,
     });
     const { body: list } = await call('get', 'parcels', manager).expect(200);

@@ -208,6 +208,34 @@ describe('Database schema', () => {
         }),
     ],
     [
+      'a task without parcel nor herd',
+      /tasks_one_target/,
+      () =>
+        prisma.task.create({
+          data: { ...mine.task, parcelId: null, cropRotationId: null },
+        }),
+    ],
+    [
+      'feeding a parcel',
+      /tasks_type_of_target/,
+      () => prisma.task.create({ data: { ...mine.task, type: 'FEEDING' } }),
+    ],
+    [
+      'an issue that ends before it starts',
+      /crop_issues_dates_ordered/,
+      () =>
+        prisma.cropIssue.create({
+          data: {
+            parcelId: mine.parcel.id,
+            kind: 'PEST',
+            name: 'Pucerons',
+            severity: 'LOW',
+            observedOn: DAY,
+            resolvedOn: new Date('2026-10-31'),
+          },
+        }),
+    ],
+    [
       'a treatment without DAR',
       /tasks_dar_required_for_treatment/,
       () =>

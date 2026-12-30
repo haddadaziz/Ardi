@@ -55,12 +55,13 @@ model User {
   farmId       String?  @map("farm_id") @db.Uuid
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  farm            Farm?          @relation("FarmMembers", fields: [farmId], references: [id], onDelete: Restrict)
-  ownedFarm       Farm?          @relation("FarmOwner")
+  farm            Farm?           @relation("FarmMembers", fields: [farmId], references: [id], onDelete: Restrict)
+  ownedFarm       Farm?           @relation("FarmOwner")
   refreshTokens   RefreshToken[]
   sentInvitations Invitation[]
   assignedTasks   Task[]
   stockMovements  StockMovement[]
+  cropIssues      CropIssue[]
 
   @@index([farmId])
   @@map("users")
@@ -153,6 +154,7 @@ model Parcel {
   farm          Farm           @relation(fields: [farmId], references: [id], onDelete: Restrict)
   cropRotations CropRotation[]
   soilAnalyses  SoilAnalysis[]
+  issues        CropIssue[]
   weatherAlerts WeatherAlert[]
   tasks         Task[]
   harvestLots   HarvestLot[]
@@ -239,6 +241,35 @@ model SoilAnalysis {
 
   @@unique([parcelId, analysisDate])
   @@map("soil_analyses")
+}
+
+enum CropIssueKind {
+  DISEASE
+  PEST
+
+  @@map("crop_issue_kind")
+}
+
+/// A disease or a pest seen on a parcel. The state of the parcel comes from those that last.
+model CropIssue {
+  id           String        @id @default(uuid()) @db.Uuid
+  parcelId     String        @map("parcel_id") @db.Uuid
+  reportedById String?       @map("reported_by_id") @db.Uuid
+  kind         CropIssueKind
+  /// Such as "Mildiou".
+  name         String
+  severity     SeverityLevel
+  observedOn   DateTime      @map("observed_on") @db.Date
+  /// Empty while it lasts. SQL: not before observedOn.
+  resolvedOn   DateTime?     @map("resolved_on") @db.Date
+  notes        String?
+
+  parcel     Parcel @relation(fields: [parcelId], references: [id], onDelete: Cascade)
+  reportedBy User?  @relation(fields: [reportedById], references: [id], onDelete: SetNull)
+
+  @@index([parcelId, observedOn])
+  @@index([reportedById])
+  @@map("crop_issues")
 }
 
 enum WeatherAlertType {
@@ -344,6 +375,7 @@ model Herd {
   animals   Animal[]
   movements HerdMovement[]
   grazings  Grazing[]
+  tasks     Task[]
 
   // Target of the foreign keys that check the farm.
   @@unique([id, farmId])
@@ -441,7 +473,7 @@ model Grazing {
   @@map("grazings")
 }
 
-// ------------------------------------------------------------- Field tasks
+// ------------------------------------------------------------------- Tasks
 
 enum TaskType {
   SOWING
@@ -450,6 +482,9 @@ enum TaskType {
   PHYTO_TREATMENT
   WEEDING
   HARVEST
+  FEEDING
+  CLEANING
+  OTHER
 
   @@map("task_type")
 }
@@ -470,18 +505,22 @@ enum LaborUnit {
   @@map("labor_unit")
 }
 
+/// SQL: on a parcel or on a herd, never both. FEEDING and CLEANING are for a herd, the
+/// other types for a parcel, and OTHER for both.
 model Task {
   id             String     @id @default(uuid()) @db.Uuid
   farmId         String     @map("farm_id") @db.Uuid
-  parcelId       String     @map("parcel_id") @db.Uuid
+  parcelId       String?    @map("parcel_id") @db.Uuid
+  herdId         String?    @map("herd_id") @db.Uuid
+  /// The crop in place on the day the task was done, if there was one.
   cropRotationId String?    @map("crop_rotation_id") @db.Uuid
   assignedToId   String     @map("assigned_to_id") @db.Uuid
   title          String
   type           TaskType
   status         TaskStatus @default(TODO)
   scheduledDate  DateTime   @map("scheduled_date") @db.Date
-  /// SQL: required once COMPLETED.
-  completedAt    DateTime?  @map("completed_at") @db.Timestamptz(3)
+  /// The day it was done. SQL: required once COMPLETED.
+  completedAt    DateTime?  @map("completed_at") @db.Date
   notes          String?
   /// SQL: comes with its unit and its unit cost.
   laborQuantity  Decimal?   @map("labor_quantity") @db.Decimal(10, 2)
@@ -494,7 +533,8 @@ model Task {
   darEndDate     DateTime?  @map("dar_end_date") @db.Date
 
   farm           Farm            @relation(fields: [farmId], references: [id], onDelete: Restrict)
-  parcel         Parcel          @relation(fields: [parcelId, farmId], references: [id, farmId], onDelete: Restrict)
+  parcel         Parcel?         @relation(fields: [parcelId, farmId], references: [id, farmId], onDelete: Restrict)
+  herd           Herd?           @relation(fields: [herdId, farmId], references: [id, farmId], onDelete: Restrict)
   cropRotation   CropRotation?   @relation(fields: [cropRotationId, parcelId], references: [id, parcelId], onDelete: Restrict)
   assignedTo     User            @relation(fields: [assignedToId], references: [id], onDelete: Restrict)
   inputs         TaskInput[]
@@ -502,6 +542,7 @@ model Task {
 
   @@index([farmId, scheduledDate])
   @@index([parcelId, darEndDate])
+  @@index([herdId])
   @@index([cropRotationId])
   @@index([assignedToId])
   @@map("tasks")
@@ -552,7 +593,7 @@ enum MovementType {
   @@map("movement_type")
 }
 
-/// SQL: INITIAL and PURCHASE come in, USE and LOSS go out, COUNT does both.
+/// SQL: INITIAL, PURCHASE and RETURN come in, USE and LOSS go out, COUNT does both.
 enum StockReason {
   /// Already in the store when Ardi started to count.
   INITIAL
@@ -561,6 +602,8 @@ enum StockReason {
   LOSS
   /// The gap found by counting what is really there.
   COUNT
+  /// Put back when a task validated by mistake is reopened.
+  RETURN
 
   @@map("stock_reason")
 }

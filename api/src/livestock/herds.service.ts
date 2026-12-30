@@ -91,6 +91,10 @@ export class HerdsService {
           'The number of animals of another herd depends on this one',
         );
       }
+      const task = await tx.task.findFirst({ where: { herdId: id } });
+      if (task) {
+        throw conflict('HERD_HAS_TASKS', 'Tasks are attached to this herd');
+      }
       await tx.herd.delete({ where: { id } });
     });
   }
