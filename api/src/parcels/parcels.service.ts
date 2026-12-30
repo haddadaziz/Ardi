@@ -7,22 +7,31 @@ import { hectaresOf, type Polygon } from '../common/geo/polygon.js';
 import { isForeignKeyError } from '../database/errors.js';
 import { PrismaService } from '../database/prisma.service.js';
 import type { Crop, Prisma } from '../generated/prisma/client.js';
+import { blocksHarvestOn } from './dar.js';
 import type {
   ActiveCropDto,
   CreateParcelDto,
   ParcelWithSeasons,
   UpdateParcelDto,
 } from './parcel.dto.js';
+import { today } from './season.js';
 import { refuseOverlap, toSeason } from './season-rules.js';
 
-const withSeasons = {
-  cropRotations: { include: { crop: true }, orderBy: { sowingDate: 'desc' } },
-  soilAnalyses: { orderBy: { analysisDate: 'desc' }, take: 1 },
-  issues: {
-    where: { resolvedOn: null },
-    orderBy: [{ severity: 'desc' }, { observedOn: 'desc' }],
-  },
-} satisfies Prisma.ParcelInclude;
+const withSeasons = () =>
+  ({
+    cropRotations: { include: { crop: true }, orderBy: { sowingDate: 'desc' } },
+    soilAnalyses: { orderBy: { analysisDate: 'desc' }, take: 1 },
+    issues: {
+      where: { resolvedOn: null },
+      orderBy: [{ severity: 'desc' }, { observedOn: 'desc' }],
+    },
+    // The one that blocks the harvest the longest, today.
+    tasks: {
+      where: blocksHarvestOn(new Date(today())),
+      orderBy: { darEndDate: 'desc' },
+      take: 1,
+    },
+  }) satisfies Prisma.ParcelInclude;
 
 @Injectable()
 export class ParcelsService {
@@ -35,7 +44,7 @@ export class ParcelsService {
   findAll(farmId: string): Promise<ParcelWithSeasons[]> {
     return this.prisma.parcel.findMany({
       where: { farmId },
-      include: withSeasons,
+      include: withSeasons(),
       orderBy: [{ name: 'asc' }, { id: 'asc' }],
     });
   }
@@ -116,7 +125,7 @@ export async function findParcel(
 ): Promise<ParcelWithSeasons> {
   const parcel = await client.parcel.findFirst({
     where: { id, farmId },
-    include: withSeasons,
+    include: withSeasons(),
   });
   if (!parcel) {
     throw new NotFoundException({

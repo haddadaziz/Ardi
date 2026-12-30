@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { AuthModule } from './auth/auth.module.js';
 import { validateEnvironment } from './config/environment.js';
 import { FarmsModule } from './farms/farms.module.js';
+import { HarvestsModule } from './harvests/harvests.module.js';
 import { HealthModule } from './health/health.module.js';
 import { InvitationsModule } from './invitations/invitations.module.js';
 import { LivestockModule } from './livestock/livestock.module.js';
@@ -26,6 +27,7 @@ import { WeatherModule } from './weather/weather.module.js';
     LivestockModule,
     StockModule,
     TasksModule,
+    HarvestsModule,
     WeatherModule,
     HealthModule,
   ],

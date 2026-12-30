@@ -5,7 +5,9 @@ import {
   type Position,
 } from '../common/geo/polygon.js';
 import { PrismaService } from '../database/prisma.service.js';
+import type { Task } from '../generated/prisma/client.js';
 import { summarizeHerds } from '../livestock/livestock-rules.js';
+import { blocksHarvestOn } from '../parcels/dar.js';
 import { today, toDay } from '../parcels/season.js';
 import { OpenMeteoClient, placeKey } from './open-meteo.client.js';
 import type { WeatherDto } from './weather.dto.js';
@@ -27,7 +29,12 @@ export class WeatherService {
         include: {
           cropRotations: { where: { endDate: null }, include: { crop: true } },
           tasks: {
-            where: { status: { in: ['TODO', 'IN_PROGRESS'] } },
+            where: {
+              OR: [
+                { status: { in: ['TODO', 'IN_PROGRESS'] } },
+                blocksHarvestOn(new Date(today())),
+              ],
+            },
             orderBy: [{ scheduledDate: 'asc' }, { id: 'asc' }],
           },
         },
@@ -81,10 +88,13 @@ export class WeatherService {
                 }
               : null,
             irrigationSystem,
-            tasks: tasks.map((task) => ({
-              ...task,
-              scheduledDate: toDay(task.scheduledDate),
-            })),
+            tasks: tasks
+              .filter(({ status }) => status !== 'COMPLETED')
+              .map((task) => ({
+                ...task,
+                scheduledDate: toDay(task.scheduledDate),
+              })),
+            harvestFrom: harvestFrom(tasks),
           }),
         }),
       ),
@@ -103,3 +113,10 @@ export class WeatherService {
     };
   }
 }
+
+/** The latest end of the pre-harvest intervals. A task still to do has none. */
+const harvestFrom = (tasks: Task[]): string | null =>
+  tasks
+    .flatMap(({ darEndDate }) => (darEndDate ? [toDay(darEndDate)] : []))
+    .toSorted()
+    .at(-1) ?? null;

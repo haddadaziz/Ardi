@@ -128,6 +128,7 @@ describe('Parcels', () => {
         },
       ],
       rotationAlert: null,
+      dar: null,
       health: { level: 'GOOD', issues: [] },
       soil: null,
     });

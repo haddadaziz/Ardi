@@ -4,6 +4,12 @@ import type { Prisma } from '../generated/prisma/client.js';
 import type { ActiveCropDto } from './parcel.dto.js';
 import { seasonOf } from './season.js';
 
+/** The day a crop ends can also be the day of the next sowing: both are in place. */
+export const isInPlace = (
+  { sowingDate, endDate }: { sowingDate: Date; endDate: Date | null },
+  day: Date,
+): boolean => sowingDate <= day && (!endDate || endDate >= day);
+
 /** What the database keeps of a sowing. */
 export async function toSeason(
   client: Prisma.TransactionClient,

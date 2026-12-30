@@ -26,7 +26,9 @@ import {
   IrrigationType,
   type Parcel,
   type SoilAnalysis,
+  type Task,
 } from '../generated/prisma/client.js';
+import { DarDto } from './dar.dto.js';
 import {
   HEALTH_LEVELS,
   type HealthLevel,
@@ -118,6 +120,8 @@ export type ParcelWithSeasons = Parcel & {
   soilAnalyses: SoilAnalysis[];
   /** Only those that last. */
   issues: CropIssue[];
+  /** Only the treatment that blocks a harvest today, if there is one. */
+  tasks: Task[];
 };
 
 export class SeasonDto {
@@ -247,6 +251,13 @@ export class ParcelDto {
   @ApiProperty({ type: HealthSummaryDto })
   health: HealthSummaryDto;
 
+  @ApiProperty({
+    type: DarDto,
+    nullable: true,
+    description: 'Traitement qui interdit de récolter aujourd’hui',
+  })
+  dar: DarDto | null;
+
   static from(parcel: ParcelWithSeasons): ParcelDto {
     const { id, name, areaHectares, soilType, irrigationSystem, isArchived } =
       parcel;
@@ -273,6 +284,7 @@ export class ParcelDto {
         : null,
       soil: summarizeSoil(parcel, current?.crop ?? null),
       health: summarizeHealth(parcel.issues),
+      dar: DarDto.from(parcel.tasks.at(0)),
     };
   }
 }
