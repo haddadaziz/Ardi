@@ -248,6 +248,60 @@ export type HerdDetail = Herd & {
   grazings: Grazing[];
 };
 
+export type StockCategory =
+  "SEED" | "FERTILIZER" | "PHYTO" | "FEED" | "VETERINARY" | "OTHER";
+
+export type StockUnit = "KG" | "LITER" | "BAG" | "UNIT";
+
+export type StockItem = {
+  id: string;
+  name: string;
+  category: StockCategory;
+  unit: StockUnit;
+  quantity: number;
+  /** Zero for no alert. */
+  lowStockThreshold: number;
+  status: "OK" | "LOW" | "OUT";
+  isArchived: boolean;
+  /** Average purchase price, in dirhams. The costs are empty for a technician. */
+  unitCost: number | null;
+  value: number | null;
+};
+
+export type StockReason = "INITIAL" | "PURCHASE" | "USE" | "LOSS" | "COUNT";
+
+export type StockMovement = {
+  id: string;
+  type: "IN" | "OUT";
+  reason: StockReason;
+  date: string;
+  /** Always positive: the type gives the direction. */
+  quantity: number;
+  unitCost: number | null;
+  totalCost: number | null;
+  notes: string | null;
+  recordedBy: string | null;
+};
+
+export type StockItemDetail = StockItem & {
+  /** The last recorded first. */
+  movements: StockMovement[];
+  /** The only movement that the manager can take back. */
+  undoableId: string | null;
+  /** False once something was taken: it can only be archived. */
+  isRemovable: boolean;
+};
+
+export type StockJournal = {
+  movements: (StockMovement & {
+    itemId: string;
+    itemName: string;
+    unit: StockUnit;
+  })[];
+  /** Where the next page starts, if there is one. */
+  next: number | null;
+};
+
 export type Tokens = {
   accessToken: string;
   accessTokenExpiresAt: string;

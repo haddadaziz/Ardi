@@ -182,7 +182,13 @@
     "ANIMAL_GONE": "Un de ces animaux a déjà quitté l'exploitation.",
     "MOVEMENT_NOT_FOUND": "Ce mouvement n'existe plus.",
     "MOVEMENT_LOCKED": "Seul le dernier mouvement d'un animal peut être annulé.",
-    "GRAZING_NOT_FOUND": "Ce pâturage n'existe plus."
+    "GRAZING_NOT_FOUND": "Ce pâturage n'existe plus.",
+    "ITEM_NOT_FOUND": "Cet article n'existe plus.",
+    "ITEM_ARCHIVED": "Cet article est archivé. Remettez-le en stock pour le modifier.",
+    "ITEM_IN_USE": "Cet article a déjà servi. Vous pouvez seulement l'archiver.",
+    "NOT_ENOUGH_STOCK": "Il n'y a pas assez de stock pour cette sortie.",
+    "STOCK_MOVEMENT_NOT_FOUND": "Ce mouvement n'existe plus.",
+    "STOCK_MOVEMENT_LOCKED": "Seul le dernier mouvement d'un article peut être annulé."
   },
   "Error": {
     "title": "Le service ne répond pas",
@@ -193,7 +199,9 @@
     "label": "Navigation principale",
     "map": "Carte",
     "livestock": "Élevage",
-    "team": "Équipe"
+    "stock": "Stocks",
+    "team": "Équipe",
+    "lowStock": "{count, plural, one {# article à racheter} other {# articles à racheter}}"
   },
   "Map": {
     "title": "Carte",
@@ -788,6 +796,135 @@
       "taken": "Déjà utilisé",
       "mother": "Trop jeune",
       "isMother": "Cet animal a des petits : c'est une femelle."
+    }
+  },
+  "Stock": {
+    "title": "Stocks",
+    "back": "Retour aux stocks",
+    "empty": "Ajoutez vos semences, engrais, aliments et produits. Ardi vous prévient quand il faut en racheter.",
+    "emptyTechnician": "Votre gérant n'a pas encore ajouté d'article.",
+    "count": "{count, plural, =0 {Aucun article} one {# article} other {# articles}}",
+    "worth": "{amount} en stock",
+    "money": "{amount} DH",
+    "moneyPerUnit": "{amount} / {unit}",
+    "addFirst": "Ajouter un article",
+    "add": "Nouvel article",
+    "journal": "Journal",
+    "search": "Chercher un article",
+    "noMatch": "Aucun article trouvé.",
+    "toBuy": "À racheter",
+    "threshold": "Seuil d'alerte",
+    "thresholdOf": "seuil {quantity}",
+    "noThreshold": "Aucune alerte",
+    "archived": "{count, plural, one {# article archivé} other {# articles archivés}}",
+    "isArchived": "Cet article est archivé. Son journal est conservé, mais il ne change plus.",
+    "restore": "Remettre en stock",
+    "low": "Il en reste moins que le seuil de {threshold}. Pensez à en racheter.",
+    "out": "Il n'y en a plus. Pensez à en racheter.",
+    "averagePrice": "Prix d'achat moyen",
+    "value": "Valeur du stock",
+    "edit": "Modifier",
+    "takeOut": "Sortie",
+    "buy": "Achat",
+    "movements": "Mouvements",
+    "noMovement": "Aucun mouvement. Enregistrez un achat pour commencer.",
+    "undo": "Annuler",
+    "undoQuestion": "Annuler ce mouvement ?",
+    "noJournal": "Aucun mouvement pour l'instant.",
+    "journalHint": "Toutes les entrées et sorties",
+    "older": "Mouvements plus anciens",
+    "latest": "Revenir aux derniers",
+    "categories": {
+      "SEED": "Semences",
+      "FERTILIZER": "Engrais",
+      "PHYTO": "Produits phytosanitaires",
+      "FEED": "Aliments du bétail",
+      "VETERINARY": "Produits vétérinaires",
+      "OTHER": "Autres"
+    },
+    "units": {
+      "KG": "{quantity, number} kg",
+      "LITER": "{quantity, number} L",
+      "BAG": "{quantity, plural, one {# sac} other {# sacs}}",
+      "UNIT": "{quantity, plural, one {# unité} other {# unités}}"
+    },
+    "unitNames": {
+      "KG": "kg",
+      "LITER": "L",
+      "BAG": "sac",
+      "UNIT": "unité"
+    },
+    "reasons": {
+      "INITIAL": "Déjà en stock",
+      "PURCHASE": "Achat",
+      "USE": "Utilisation",
+      "LOSS": "Perte",
+      "COUNT": "Inventaire"
+    },
+    "missing": "Article introuvable",
+    "missingHint": "Il n'existe plus, ou il appartient à une autre exploitation.",
+    "countStock": "Inventaire"
+  },
+  "StockItemForm": {
+    "title": "Nouvel article",
+    "subtitle": "Un produit que vous gardez en stock",
+    "editTitle": "Modifier l'article",
+    "cancel": "Annuler",
+    "name": "Nom",
+    "namePlaceholder": "Urée 46 %",
+    "category": "Catégorie",
+    "unit": "Unité",
+    "choose": "Choisir",
+    "units": {
+      "KG": "Kilo (kg)",
+      "LITER": "Litre (L)",
+      "BAG": "Sac",
+      "UNIT": "Unité"
+    },
+    "threshold": "M'alerter en dessous de",
+    "thresholdHint": "0 : aucune alerte",
+    "quantity": "Déjà en stock",
+    "price": "Prix d'achat",
+    "optional": "Facultatif",
+    "create": "Ajouter l'article",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "remove": "Supprimer",
+    "removeQuestion": "Supprimer cet article ?",
+    "removeHint": "Rien n'en est encore sorti : il disparaît avec ses entrées.",
+    "archive": "Archiver",
+    "archiveQuestion": "Archiver cet article ?",
+    "archiveHint": "Il quitte la liste et ne donne plus d'alerte. Son journal est conservé.",
+    "errors": {
+      "name": "2 caractères minimum",
+      "taken": "Ce nom existe déjà",
+      "required": "À choisir",
+      "quantity": "Invalide",
+      "price": "Invalide"
+    }
+  },
+  "StockMovementForm": {
+    "title": "Mouvement de stock",
+    "inStock": "{quantity} en stock",
+    "cancel": "Annuler",
+    "reason": "Type de mouvement",
+    "quantity": "Quantité",
+    "counted": "Quantité comptée",
+    "date": "Date",
+    "price": "Prix d'achat",
+    "notes": "Note",
+    "optional": "Facultatif",
+    "total": "Total",
+    "after": "Stock après",
+    "gap": "Écart",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "errors": {
+      "quantity": "Invalide",
+      "tooMuch": "{quantity} au maximum",
+      "same": "Le stock est déjà juste",
+      "date": "Invalide",
+      "price": "Invalide"
     }
   }
 }

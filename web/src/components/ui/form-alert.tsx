@@ -23,6 +23,12 @@ const knownCodes = [
   "MOVEMENT_NOT_FOUND",
   "MOVEMENT_LOCKED",
   "GRAZING_NOT_FOUND",
+  "ITEM_NOT_FOUND",
+  "ITEM_ARCHIVED",
+  "ITEM_IN_USE",
+  "NOT_ENOUGH_STOCK",
+  "STOCK_MOVEMENT_NOT_FOUND",
+  "STOCK_MOVEMENT_LOCKED",
 ] as const;
 
 /** The error of a whole form. Its place exists from the start, so that it is read aloud. */

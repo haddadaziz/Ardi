@@ -23,9 +23,11 @@ import type {
   Herd,
   Parcel,
   Position,
+  StockItem,
   User,
 } from "@/lib/api";
 import { type Bounds, cornersOf, labelPointOf } from "@/lib/geometry";
+import { isLowStock } from "@/lib/low-stock";
 import { reduceDraft } from "./draft";
 import type { FarmMapHandle } from "./farm-map";
 import { MapContext, type Placing } from "./map-context";
@@ -41,6 +43,7 @@ type MapShellProps = {
   crops: Crop[];
   buildings: Building[];
   herds: Herd[];
+  stock: StockItem[];
   esriKey: string;
   children: ReactNode;
 };
@@ -53,6 +56,7 @@ export function MapShell({
   crops,
   buildings,
   herds,
+  stock,
   esriKey,
   children,
 }: MapShellProps) {
@@ -84,6 +88,7 @@ export function MapShell({
       crops,
       buildings,
       herds,
+      stock,
       placing,
       setPlacing,
       draft,
@@ -104,6 +109,7 @@ export function MapShell({
       crops,
       buildings,
       herds,
+      stock,
       placing,
       draft,
       pointedId,
@@ -180,7 +186,7 @@ export function MapShell({
         <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between bg-linear-to-b from-ground/70 to-transparent p-4 pb-8 lg:hidden">
           <Logo className="h-9 origin-top-left scale-90" />
         </div>
-        <MainNav />
+        <MainNav lowStock={stock.filter(isLowStock).length} />
         <div className="absolute end-4 top-4 z-3 lg:end-5 lg:top-5">
           <AccountMenu user={user} />
         </div>

@@ -2,19 +2,17 @@
 
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { removeGrazing, removeMovement } from "@/app/livestock-actions";
 import { useFarmMap } from "@/components/map/map-context";
 import { RotationHeader } from "@/components/rotation/rotation-header";
 import { buttonStyle } from "@/components/ui/button";
 import type { Animal, HerdDetail, HerdMovement } from "@/lib/api";
-import { Fact, linkStyle, Missing, Remove } from "./parts";
+import { Fact, FIRST_ROWS, linkStyle, Missing, Remove, Rows } from "./parts";
 import { useShowDay } from "./use-show-day";
 
 /** Above, law 49-99 asks for an authorization and a veterinarian. */
 const MAX_FREE_POULTRY = 500;
-/** Rows shown before the person asks for the others. */
-const FIRST_ROWS = 6;
 
 type Tab = "animals" | "movements" | "grazings";
 
@@ -290,28 +288,5 @@ function Grazings({
         </li>
       ))}
     />
-  );
-}
-
-/** A long list stays short until the person asks for the rest. */
-function Rows({ rows }: { rows: ReactNode[] }) {
-  const t = useTranslations("Livestock");
-  const [isOpen, setIsOpen] = useState(false);
-  const hidden = isOpen ? 0 : Math.max(0, rows.length - FIRST_ROWS);
-  return (
-    <div>
-      <ul className="divide-y divide-line">
-        {hidden > 0 ? rows.slice(0, FIRST_ROWS) : rows}
-      </ul>
-      {hidden > 0 && (
-        <button
-          type="button"
-          onClick={() => setIsOpen(true)}
-          className="min-h-11 w-full cursor-pointer text-sm font-semibold text-lime underline-offset-4 hover:underline"
-        >
-          {t("showAll", { count: hidden })}
-        </button>
-      )}
-    </div>
   );
 }

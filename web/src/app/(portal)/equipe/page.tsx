@@ -6,7 +6,8 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { MainNav } from "@/components/main-nav";
 import { Caption, PortalView } from "@/components/portal-view";
 import { TeamPanel } from "@/components/team/team-panel";
-import type { Farm, Invitation, Member } from "@/lib/api";
+import type { Farm, Invitation, Member, StockItem } from "@/lib/api";
+import { isLowStock } from "@/lib/low-stock";
 import { readAsUser, requireMember } from "@/lib/session";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -18,17 +19,18 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function TeamPage() {
   const user = await requireMember();
   const isManager = user.role === "MANAGER";
-  const [farm, members, invitations] = await Promise.all([
+  const [farm, members, invitations, stock] = await Promise.all([
     readAsUser<Farm>("/farms/mine"),
     readAsUser<Member[]>("/farms/mine/members"),
     isManager ? readAsUser<Invitation[]>("/invitations") : [],
+    readAsUser<StockItem[]>("/stock/items"),
   ]);
   const t = await getTranslations("Farm");
   const tRegions = await getTranslations("Regions");
 
   return (
     <PortalView
-      scene={<MainNav />}
+      scene={<MainNav lowStock={stock.filter(isLowStock).length} />}
       showCaptionOnPhone
       caption={
         <Caption
