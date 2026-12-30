@@ -66,11 +66,15 @@ export function findCareProblem(
       message: 'A veterinary treatment uses a veterinary product',
     };
   }
-  if (isTreatment !== (durationDays !== null)) {
+  if (
+    isTreatment
+      ? durationDays === null
+      : durationDays !== null && type !== TaskType.FEEDING
+  ) {
     return {
       field: 'durationDays',
       rule: 'suitsType',
-      message: 'durationDays is needed for a treatment, and only for it',
+      message: 'durationDays is needed for a treatment, and can suit a feeding',
     };
   }
   if (isTreatment ? !dosage : dosage && !hasWithdrawal(type)) {

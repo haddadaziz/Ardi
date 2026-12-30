@@ -264,10 +264,12 @@ async function finish(
   const parcel = parcelId ? await openParcel(tx, farmId, parcelId) : null;
   if (type === 'HARVEST' && parcel) await refuseDar(tx, parcel.id, date);
   // A sale of these animals waits, then finds the withdrawal period.
-  if (isCare(type)) await lockLivestock(tx, farmId);
+  const needsAnimals = isCare(type) || type === 'FEEDING';
+  if (needsAnimals) await lockLivestock(tx, farmId);
   const herd = herdId ? await findHerd(tx, farmId, herdId) : null;
-  const treated =
-    herd && isCare(type) ? await findTreated(tx, herd, work, date) : [];
+  const present =
+    herd && needsAnimals ? await findTreated(tx, herd, work, date) : [];
+  const treated = isCare(type) ? present : [];
   if (nextOn && (!isCare(type) || nextOn <= completedOn)) {
     throw invalidField(
       'nextOn',

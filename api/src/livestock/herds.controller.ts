@@ -108,7 +108,7 @@ export class HerdsController {
   @ApiNotFoundResponse({ type: ErrorResponseDto })
   @ApiConflictResponse({
     type: ErrorResponseDto,
-    description: 'HERD_IN_USE ou HERD_HAS_TASKS',
+    description: 'HERD_IN_USE, HERD_HAS_TASKS ou HERD_HAS_RECORDS',
   })
   remove(
     @FarmId() farmId: string,
@@ -176,7 +176,7 @@ export class HerdLifeController {
   @ApiOkResponse({ type: HerdDetailDto })
   @ApiConflictResponse({
     type: ErrorResponseDto,
-    description: 'ANIMAL_HAS_CARE',
+    description: 'ANIMAL_HAS_CARE ou ANIMAL_HAS_RECORDS',
   })
   async removeAnimal(
     @FarmId() farmId: string,

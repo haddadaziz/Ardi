@@ -111,7 +111,7 @@ export class StockService {
     });
   }
 
-  /** For an item created by mistake. Nothing has been taken from it yet. */
+  /** For an item created by mistake: never used, and in no ration. */
   async remove(farmId: string, id: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       await lockItem(tx, farmId, id);
@@ -286,6 +286,7 @@ async function isRemovable(
       OR: [
         { stockMovements: { some: { type: 'OUT' } } },
         { taskInputs: { some: {} } },
+        { rationLines: { some: {} } },
       ],
     },
   });

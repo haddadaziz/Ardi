@@ -318,7 +318,7 @@ async function writeMovement(
   });
 }
 
-async function requirePossible(
+export async function requirePossible(
   client: Prisma.TransactionClient,
   herdId: string,
 ): Promise<void> {

@@ -168,7 +168,8 @@ class WorkDto {
     type: Number,
     nullable: true,
     example: 5,
-    description: 'Durée d’un traitement vétérinaire, en jours',
+    description:
+      'Durée d’un traitement vétérinaire, ou jours que dure une distribution d’aliments',
   })
   @IsOptional()
   @IsInt()
