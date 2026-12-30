@@ -1,0 +1,427 @@
+// Database of Ardi, based on docs/diagrams/ardi-diagramme-de-classe.drawio.
+//
+// Isolation by farm: Task and HarvestLot repeat farmId, and their foreign keys to
+// Parcel include it. The database itself refuses a task or a lot that points to
+// the parcel of another farm.
+//
+// Prisma cannot express CHECK constraints or partial unique indexes: they are
+// written by hand in prisma/migrations and mentioned here as "SQL:" comments.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  runtime             = "nodejs"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------- Accounts
+
+enum UserRole {
+  ADMIN
+  MANAGER
+  TECHNICIAN
+
+  @@map("user_role")
+}
+
+enum FarmType {
+  INDIVIDUAL
+  COOPERATIVE
+
+  @@map("farm_type")
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+
+  @@map("invitation_status")
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  fullName     String   @map("full_name")
+  /// SQL: trimmed and in lower case.
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  role         UserRole
+  /// Empty for an administrator (SQL), and for a manager who has not created their farm yet.
+  farmId       String?  @map("farm_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  farm            Farm?          @relation("FarmMembers", fields: [farmId], references: [id], onDelete: Restrict)
+  ownedFarm       Farm?          @relation("FarmOwner")
+  refreshTokens   RefreshToken[]
+  sentInvitations Invitation[]
+  assignedTasks   Task[]
+
+  @@index([farmId])
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model Farm {
+  id          String   @id @default(uuid()) @db.Uuid
+  ownerId     String   @unique @map("owner_id") @db.Uuid
+  name        String
+  region      String
+  description String?
+  type        FarmType
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  owner       User         @relation("FarmOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  members     User[]       @relation("FarmMembers")
+  invitations Invitation[]
+  parcels     Parcel[]
+  inputItems  InputItem[]
+  tasks       Task[]
+  harvestLots HarvestLot[]
+
+  @@map("farms")
+}
+
+/// SQL: a single PENDING invitation per farm and e-mail.
+model Invitation {
+  id          String           @id @default(uuid()) @db.Uuid
+  farmId      String           @map("farm_id") @db.Uuid
+  inviterId   String           @map("inviter_id") @db.Uuid
+  /// SQL: trimmed and in lower case.
+  email       String
+  status      InvitationStatus @default(PENDING)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  respondedAt DateTime?        @map("responded_at") @db.Timestamptz(3)
+
+  farm    Farm @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  inviter User @relation(fields: [inviterId], references: [id], onDelete: Restrict)
+
+  @@index([farmId])
+  @@index([inviterId])
+  @@index([email])
+  @@map("invitations")
+}
+
+// ----------------------------------------------------------------- Parcels
+
+enum IrrigationType {
+  DRIP
+  SPRINKLER
+  GRAVITY
+  RAINFED
+
+  @@map("irrigation_type")
+}
+
+/// The active crop and its sowing date are read from the season that has no end date.
+model Parcel {
+  id               String         @id @default(uuid()) @db.Uuid
+  farmId           String         @map("farm_id") @db.Uuid
+  name             String
+  /// GeoJSON geometry of type Polygon.
+  polygonGeoJson   Json           @map("polygon_geojson")
+  /// SQL: > 0.
+  areaHectares     Float          @map("area_hectares")
+  soilType         String         @map("soil_type")
+  irrigationSystem IrrigationType @map("irrigation_system")
+  isArchived       Boolean        @default(false) @map("is_archived")
+
+  farm          Farm           @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  cropRotations CropRotation[]
+  soilAnalyses  SoilAnalysis[]
+  weatherAlerts WeatherAlert[]
+  tasks         Task[]
+  harvestLots   HarvestLot[]
+
+  // Target of the foreign keys that check the farm.
+  @@unique([id, farmId])
+  @@index([farmId])
+  @@map("parcels")
+}
+
+/// Reference data shared by every farm.
+model Crop {
+  id            String @id @default(uuid()) @db.Uuid
+  name          String @unique
+  family        String
+  phMin         Float  @map("ph_min")
+  phMax         Float  @map("ph_max")
+  needN         Float  @map("need_n")
+  needP         Float  @map("need_p")
+  needK         Float  @map("need_k")
+  maxSalinityEC Float  @map("max_salinity_ec")
+
+  rotations CropRotation[]
+
+  @@map("crops")
+}
+
+/// SQL: a single season without end date (the current one) per parcel.
+model CropRotation {
+  id         String    @id @default(uuid()) @db.Uuid
+  parcelId   String    @map("parcel_id") @db.Uuid
+  cropId     String    @map("crop_id") @db.Uuid
+  season     String
+  sowingDate DateTime  @map("sowing_date") @db.Date
+  endDate    DateTime? @map("end_date") @db.Date
+
+  parcel      Parcel       @relation(fields: [parcelId], references: [id], onDelete: Cascade)
+  crop        Crop         @relation(fields: [cropId], references: [id], onDelete: Restrict)
+  tasks       Task[]
+  harvestLots HarvestLot[]
+
+  // Target of the foreign keys that check the parcel.
+  @@unique([id, parcelId])
+  @@index([parcelId, sowingDate])
+  @@index([cropId])
+  @@map("crop_rotations")
+}
+
+model SoilAnalysis {
+  id              String   @id @default(uuid()) @db.Uuid
+  parcelId        String   @map("parcel_id") @db.Uuid
+  analysisDate    DateTime @map("analysis_date") @db.Date
+  /// SQL: between 0 and 14.
+  ph              Float
+  nitrogenN       Float    @map("nitrogen_n")
+  phosphorusP     Float    @map("phosphorus_p")
+  potassiumK      Float    @map("potassium_k")
+  organicMatter   Float    @map("organic_matter")
+  salinityEC      Float    @map("salinity_ec")
+  recommendations Json     @default("[]")
+
+  parcel Parcel @relation(fields: [parcelId], references: [id], onDelete: Cascade)
+
+  @@index([parcelId, analysisDate])
+  @@map("soil_analyses")
+}
+
+enum WeatherAlertType {
+  RAIN
+  HEATWAVE
+  LATE_FROST
+  STRONG_WIND
+
+  @@map("weather_alert_type")
+}
+
+enum SeverityLevel {
+  LOW
+  MEDIUM
+  HIGH
+
+  @@map("severity_level")
+}
+
+model WeatherAlert {
+  id             String           @id @default(uuid()) @db.Uuid
+  parcelId       String           @map("parcel_id") @db.Uuid
+  alertType      WeatherAlertType @map("alert_type")
+  severity       SeverityLevel
+  forecastDate   DateTime         @map("forecast_date") @db.Date
+  recommendation String
+
+  parcel Parcel @relation(fields: [parcelId], references: [id], onDelete: Cascade)
+
+  // Reading the same forecast again updates the alert instead of repeating it.
+  @@unique([parcelId, alertType, forecastDate])
+  @@map("weather_alerts")
+}
+
+// ------------------------------------------------------------- Field tasks
+
+enum TaskType {
+  SOWING
+  FERTILIZATION
+  IRRIGATION
+  PHYTO_TREATMENT
+  WEEDING
+  HARVEST
+
+  @@map("task_type")
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+
+  @@map("task_status")
+}
+
+enum LaborUnit {
+  HOUR
+  DAY
+
+  @@map("labor_unit")
+}
+
+model Task {
+  id             String     @id @default(uuid()) @db.Uuid
+  farmId         String     @map("farm_id") @db.Uuid
+  parcelId       String     @map("parcel_id") @db.Uuid
+  cropRotationId String?    @map("crop_rotation_id") @db.Uuid
+  assignedToId   String     @map("assigned_to_id") @db.Uuid
+  title          String
+  type           TaskType
+  status         TaskStatus @default(TODO)
+  scheduledDate  DateTime   @map("scheduled_date") @db.Date
+  /// SQL: required once COMPLETED.
+  completedAt    DateTime?  @map("completed_at") @db.Timestamptz(3)
+  notes          String?
+  /// SQL: comes with its unit and its unit cost.
+  laborQuantity  Decimal?   @map("labor_quantity") @db.Decimal(10, 2)
+  laborUnit      LaborUnit? @map("labor_unit")
+  laborUnitCost  Decimal?   @map("labor_unit_cost") @db.Decimal(12, 2)
+  waterVolumeM3  Decimal?   @map("water_volume_m3") @db.Decimal(12, 3)
+  /// Days to wait before a harvest. SQL: >= 0, required for PHYTO_TREATMENT.
+  darDays        Int?       @map("dar_days")
+  /// SQL: required for a COMPLETED treatment, so that the harvest block cannot be skipped.
+  darEndDate     DateTime?  @map("dar_end_date") @db.Date
+
+  farm           Farm            @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  parcel         Parcel          @relation(fields: [parcelId, farmId], references: [id, farmId], onDelete: Restrict)
+  cropRotation   CropRotation?   @relation(fields: [cropRotationId, parcelId], references: [id, parcelId], onDelete: Restrict)
+  assignedTo     User            @relation(fields: [assignedToId], references: [id], onDelete: Restrict)
+  inputs         TaskInput[]
+  stockMovements StockMovement[]
+
+  @@index([farmId, scheduledDate])
+  @@index([parcelId, darEndDate])
+  @@index([cropRotationId])
+  @@index([assignedToId])
+  @@map("tasks")
+}
+
+model TaskInput {
+  id             String   @id @default(uuid()) @db.Uuid
+  taskId         String   @map("task_id") @db.Uuid
+  inputItemId    String   @map("input_item_id") @db.Uuid
+  /// SQL: > 0.
+  quantity       Decimal  @db.Decimal(12, 3)
+  dosePerHectare Decimal? @map("dose_per_hectare") @db.Decimal(12, 3)
+
+  task      Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  inputItem InputItem @relation(fields: [inputItemId], references: [id], onDelete: Restrict)
+
+  @@index([taskId])
+  @@index([inputItemId])
+  @@map("task_inputs")
+}
+
+// ------------------------------------------------------------------- Stock
+
+enum InputCategory {
+  SEED
+  FERTILIZER
+  PHYTO
+  OTHER
+
+  @@map("input_category")
+}
+
+enum InputUnit {
+  KG
+  LITER
+  BAG
+  UNIT
+
+  @@map("input_unit")
+}
+
+enum MovementType {
+  IN
+  OUT
+
+  @@map("movement_type")
+}
+
+model InputItem {
+  id                String        @id @default(uuid()) @db.Uuid
+  farmId            String        @map("farm_id") @db.Uuid
+  name              String
+  category          InputCategory
+  unit              InputUnit
+  /// SQL: >= 0.
+  quantityInStock   Decimal       @default(0) @map("quantity_in_stock") @db.Decimal(12, 3)
+  unitCost          Decimal       @map("unit_cost") @db.Decimal(12, 2)
+  lowStockThreshold Decimal       @default(0) @map("low_stock_threshold") @db.Decimal(12, 3)
+
+  farm           Farm            @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  taskInputs     TaskInput[]
+  stockMovements StockMovement[]
+
+  @@index([farmId])
+  @@map("input_items")
+}
+
+model StockMovement {
+  id          String       @id @default(uuid()) @db.Uuid
+  inputItemId String       @map("input_item_id") @db.Uuid
+  taskId      String?      @map("task_id") @db.Uuid
+  type        MovementType
+  /// Always positive: the type gives the direction (SQL: > 0).
+  quantity    Decimal      @db.Decimal(12, 3)
+  /// Price at the time of the movement, kept when the item's price changes.
+  unitCost    Decimal      @map("unit_cost") @db.Decimal(12, 2)
+  totalCost   Decimal      @map("total_cost") @db.Decimal(14, 2)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  inputItem InputItem @relation(fields: [inputItemId], references: [id], onDelete: Restrict)
+  task      Task?     @relation(fields: [taskId], references: [id], onDelete: Restrict)
+
+  @@index([inputItemId, createdAt])
+  @@index([taskId])
+  @@map("stock_movements")
+}
+
+// ---------------------------------------------------------------- Harvests
+
+enum QualityGrade {
+  A
+  B
+  C
+
+  @@map("quality_grade")
+}
+
+model HarvestLot {
+  id                  String       @id @default(uuid()) @db.Uuid
+  farmId              String       @map("farm_id") @db.Uuid
+  parcelId            String       @map("parcel_id") @db.Uuid
+  cropRotationId      String       @map("crop_rotation_id") @db.Uuid
+  lotCode             String       @unique @map("lot_code")
+  harvestDate         DateTime     @map("harvest_date") @db.Date
+  /// SQL: > 0.
+  quantityKg          Decimal      @map("quantity_kg") @db.Decimal(12, 3)
+  qualityGrade        QualityGrade @map("quality_grade")
+  estimatedPricePerKg Decimal      @map("estimated_price_per_kg") @db.Decimal(12, 2)
+  actualPricePerKg    Decimal?     @map("actual_price_per_kg") @db.Decimal(12, 2)
+  qrCodeUrl           String       @map("qr_code_url")
+
+  farm         Farm         @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  parcel       Parcel       @relation(fields: [parcelId, farmId], references: [id, farmId], onDelete: Restrict)
+  cropRotation CropRotation @relation(fields: [cropRotationId, parcelId], references: [id, parcelId], onDelete: Restrict)
+
+  @@index([farmId, harvestDate])
+  @@index([parcelId])
+  @@index([cropRotationId])
+  @@map("harvest_lots")
+}

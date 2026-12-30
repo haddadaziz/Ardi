@@ -13,7 +13,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { setupApp } from '../src/app.setup.js';
-import { DatabaseService } from '../src/database/database.service.js';
+import { PrismaService } from '../src/database/prisma.service.js';
 
 class AreaDto {
   @IsPositive()
@@ -57,7 +57,7 @@ describe('API (e2e)', () => {
       imports: [AppModule],
       controllers: [SampleController],
     })
-      .overrideProvider(DatabaseService)
+      .overrideProvider(PrismaService)
       .useValue({ isReachable })
       .compile();
     app = module.createNestApplication({ logger: false });
