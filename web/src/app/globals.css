@@ -101,7 +101,7 @@
   }
 
   /* Grows with the name of the farm. */
-  .portal[data-page="accueil"] .portal-sky {
+  .portal[data-page="equipe"] .portal-sky {
     height: auto;
     min-height: 34dvh;
   }
@@ -112,7 +112,7 @@
 
   /* The panel of the farm fills the window, and a long team scrolls in its list. */
   @media (width >= 64rem) {
-    .portal[data-page="accueil"] {
+    .portal[data-page="equipe"] {
       height: 100dvh;
       min-height: 36rem;
     }
@@ -181,13 +181,20 @@
   }
 
   /* The page of the farm: its team stands on the fields, and the example crops leave. */
-  .portal[data-page="accueil"] .parcel > :is(.parcel-light, .parcel-label),
+  .portal[data-page="equipe"] .parcel > :is(.parcel-light, .parcel-label),
   .portal:has(.region-map) .parcel > :is(.parcel-light, .parcel-label) {
     display: none;
   }
 
-  .portal[data-page="accueil"] .cloud {
+  .portal[data-page="equipe"] .cloud {
     opacity: 0.35;
+  }
+
+  /* The bar of the pages covers the bottom of a phone. */
+  @media (width < 64rem) {
+    .portal[data-page="equipe"] .portal-panel {
+      padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+    }
   }
 
   /* On a phone, the name of the farm takes their place. */
@@ -328,6 +335,262 @@
   .region-choice:not([data-selected="true"]):hover > .region-ground {
     fill: #5d9a4a;
     transition-duration: 0.1s;
+  }
+
+  /* The map of the parcels, under its panel: a card on a desktop, a sheet on a phone. */
+  .map-panel {
+    --nav-height: calc(4.25rem + env(safe-area-inset-bottom));
+    inset-inline: 0;
+    bottom: 0;
+    max-height: 74dvh;
+    padding-block: 1.25rem calc(var(--nav-height) + 1rem);
+    overflow-y: auto;
+    border-inline: 0;
+    border-bottom: 0;
+    border-start-start-radius: 1.5rem;
+    border-start-end-radius: 1.5rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line) transparent;
+  }
+
+  .main-nav {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* The page of the map never scrolls: nothing needs to follow the window. */
+  .map-page > .main-nav {
+    position: absolute;
+  }
+
+  /* Chrome skips what a plain opaque bar hides of the map, but at the wrong end of the
+     picture: the top went black. Corners that are not square prevent it. */
+  @media (width < 64rem) {
+    .map-page > .main-nav {
+      border-radius: 1px;
+    }
+  }
+
+  /* Swiped with a finger on a phone. */
+  .parcel-list {
+    display: flex;
+    gap: 0.625rem;
+    padding-inline: 1.25rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 1.25rem;
+    scrollbar-width: none;
+
+    & > li {
+      flex: 0 0 min(17rem, 78vw);
+      scroll-snap-align: start;
+    }
+  }
+
+  .map-controls {
+    top: 4.75rem;
+    inset-inline-end: 1rem;
+  }
+
+  .map-notice {
+    top: 7.25rem;
+    inset-inline: 1rem 4.75rem;
+  }
+
+  .map-credits {
+    top: 4.75rem;
+    inset-inline-start: 1rem;
+  }
+
+  @media (width >= 64rem) {
+    .map-panel {
+      inset: auto 1.25rem 1.25rem auto;
+      width: 25rem;
+      max-height: calc(100dvh - 6.75rem);
+      padding-block: 1.25rem;
+      border: 1px solid var(--color-line);
+      border-radius: 1.5rem;
+    }
+
+    [dir="rtl"] .map-panel {
+      inset: auto auto 1.25rem 1.25rem;
+    }
+
+    .main-nav {
+      padding-bottom: 0.375rem;
+    }
+
+    .parcel-list {
+      flex-direction: column;
+      gap: 0.125rem;
+      min-height: 0;
+      padding-inline: 0.625rem;
+      overflow: hidden auto;
+      scroll-snap-type: none;
+      scrollbar-width: thin;
+      scrollbar-color: var(--color-line) transparent;
+
+      & > li {
+        flex: none;
+      }
+    }
+
+    .map-controls {
+      top: auto;
+      bottom: 1.25rem;
+      inset-inline: 1.25rem auto;
+    }
+
+    .map-notice {
+      top: 5.5rem;
+      inset-inline: 1.25rem auto;
+      max-width: 26rem;
+    }
+
+    .map-credits {
+      top: auto;
+      bottom: 1.25rem;
+      inset-inline-start: 5rem;
+    }
+  }
+
+  .farm-map {
+    background: var(--color-ground);
+    font: inherit;
+  }
+
+  .parcel-tag {
+    cursor: pointer;
+    outline: none;
+  }
+
+  .parcel-tag-box {
+    display: grid;
+    padding: 0.3rem 0.75rem 0.4rem;
+    font-family: var(--font-sans);
+    border-radius: 0.625rem;
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    text-align: center;
+    white-space: nowrap;
+    transition:
+      background-color 0.25s ease,
+      color 0.25s ease,
+      opacity 0.4s ease;
+
+    & > strong {
+      max-width: 11rem;
+      overflow: hidden;
+      font-size: 0.9375rem;
+      text-overflow: ellipsis;
+    }
+  }
+
+  .parcel-tag:is([data-pointed="true"], [data-selected="true"], :focus-visible)
+    > .parcel-tag-box {
+    background: var(--color-lime);
+    color: var(--color-ground);
+  }
+
+  /* Above its neighbours when it opens from a dot. */
+  .parcel-tag:is([data-pointed="true"], :focus-visible) {
+    z-index: 1;
+  }
+
+  .parcel-tag:focus-visible > .parcel-tag-box {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  .parcel-tag[data-aside="true"]:not([data-pointed="true"]) > .parcel-tag-box {
+    opacity: 0.55;
+  }
+
+  .is-drawing .parcel-tag {
+    pointer-events: none;
+
+    & > .parcel-tag-box {
+      opacity: 0.5;
+    }
+  }
+
+  /* The open parcel already has its name in the panel, and its plants to show. */
+  .farm-map .parcel-tag[data-selected="true"] {
+    pointer-events: none;
+
+    & > .parcel-tag-box {
+      opacity: 0;
+    }
+  }
+
+  .parcel-tag[data-dot="true"]:not([data-pointed="true"], :focus-visible)
+    > .parcel-tag-box {
+    width: 0.875rem;
+    height: 0.875rem;
+    padding: 0;
+    border: 2px solid var(--color-ground);
+    border-radius: 50%;
+    background: var(--color-lime);
+    overflow: hidden;
+
+    & > * {
+      visibility: hidden;
+    }
+  }
+
+  /* Large enough for a finger, with a small mark that leaves the ground visible. */
+  .corner-handle,
+  .middle-handle {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    cursor: grab;
+    touch-action: none;
+
+    &::before {
+      content: "";
+      width: 1.125rem;
+      height: 1.125rem;
+      border: 3px solid var(--color-ground);
+      border-radius: 50%;
+      background: var(--color-lime);
+      transition:
+        scale 0.2s var(--ease-out-soft),
+        background-color 0.2s ease;
+    }
+
+    &:active {
+      cursor: grabbing;
+    }
+
+    &:hover::before {
+      scale: 1.2;
+    }
+  }
+
+  .corner-handle[data-active="true"]::before {
+    background: var(--color-alert);
+    scale: 1.35;
+  }
+
+  .corner-handle[data-closes="true"] {
+    cursor: pointer;
+
+    &::before {
+      scale: 1.35;
+      box-shadow: 0 0 0 5px rgb(200 241 105 / 0.35);
+    }
+  }
+
+  .middle-handle::before {
+    width: 0.75rem;
+    height: 0.75rem;
+    border-width: 2px;
+    background: var(--color-ink);
+    opacity: 0.85;
   }
 
   /* Shadows of clouds passing over the fields. */

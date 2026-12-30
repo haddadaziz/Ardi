@@ -70,6 +70,8 @@ services:
     environment:
       # Seul le serveur du site appelle l'API, jamais le navigateur
       API_URL: http://api:3001
+      # Images satellite de la carte, voir le README
+      ESRI_API_KEY: ${ESRI_API_KEY:-}
     ports:
       - '127.0.0.1:${WEB_PORT:-3000}:3000'
 

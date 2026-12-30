@@ -40,6 +40,8 @@ docker compose up --build
 | Tables de la base (Adminer) | http://localhost:8080/?pgsql=db&username=ardi&db=ardi |
 | PostgreSQL | `localhost:5433` |
 
+La carte a besoin d'une clé Esri gratuite pour ses photos, voir [Carte et parcelles](#carte-et-parcelles).
+
 Les migrations de la base sont appliquées automatiquement avant le démarrage de l'API.
 
 `Ctrl+C` puis `docker compose down` arrête tout. Les données de la base sont conservées.
@@ -54,6 +56,8 @@ docker compose up -d db
 cd api && npm install && npm run db:deploy && npm run start:dev
 cd web && npm install && npm run dev
 ```
+
+Lancé ainsi, le site lit sa clé Esri dans `web/.env.local` (`ESRI_API_KEY=...`), et non dans le `.env` de la racine.
 
 Sous Windows PowerShell 5, lancez les commandes jointes par `&&` une par une.
 
@@ -117,6 +121,42 @@ Certaines règles sont écrites en SQL, car Prisma ne sait pas les exprimer (`..
 - Une invitation reste interne : aucun e-mail n'est envoyé. Le technicien la voit en se connectant avec l'adresse invitée, même si son compte est créé après. Le gérant peut copier un lien d'inscription déjà rempli.
 - Un technicien appartient à une seule exploitation : en accepter une refuse les autres invitations.
 - Sur le site, une page de l'exploitation commence par `await requireMember()`, qui envoie vers `/bienvenue` un compte sans exploitation.
+
+## Carte et parcelles
+
+| Route | Effet |
+| --- | --- |
+| `GET /api/parcels` et `GET /api/parcels/:id` | Parcelles de l'exploitation, archivées comprises |
+| `POST` et `PATCH /api/parcels/:id` | Le gérant crée ou corrige une parcelle |
+| `POST /api/parcels/:id/archive` et `/restore` | Le gérant archive une parcelle, ou la remet sur la carte |
+| `GET /api/crops` | Cultures connues d'Ardi, remplies par une migration |
+
+- **Contour** : un polygone GeoJSON fermé, sans trou, sans côtés qui se croisent, de 200 coins au maximum. L'API le vérifie (`api/src/parcels/polygon.ts`) et calcule la superficie sur l'ellipsoïde du GPS. Le site refait ce calcul pour l'afficher pendant le dessin, mais seule la valeur de l'API est enregistrée.
+- **Culture en place** : c'est la saison (`crop_rotations`) sans date de fin. Modifier la parcelle corrige cette saison, sans en ajouter une autre.
+- **Archivage** : rien n'est supprimé. Une parcelle archivée ne se modifie plus (409 `PARCEL_ARCHIVED`).
+- **Valeurs agronomiques** (`crops`) : ordres de grandeur, à faire vérifier par un agronome avant d'en tirer des conseils.
+- **Vue 3D** : la photo est posée sur le relief, et les plants sont une illustration, choisie selon la culture et sa date. La vue du dessus la remplace sur un appareil modeste ou trop lent, et le bouton « 3D » permet de choisir.
+
+### Clé Esri
+
+1. Créez un compte gratuit [ArcGIS Location Platform](https://location.arcgis.com), puis ouvrez **My portal > Content > My content > New item > Developer credentials > API key credentials**.
+2. Choisissez **Public application**, puis les droits **Basemap styles service** et **Geocode (not stored)**.
+3. Dans **Referrers**, mettez l'adresse du site (`http://localhost:3000` en développement).
+4. Ajoutez `ESRI_API_KEY=...` dans `.env`, puis relancez `docker compose up -d`.
+
+Une clé dure un an au plus. Le navigateur la voit forcément : ce sont les **Referrers** et les droits qui la protègent. Prévoyez une clé séparée pour la production.
+
+### Services extérieurs
+
+Le navigateur appelle ces hôtes, à autoriser dans une future Content-Security-Policy :
+
+| Hôte | Usage | Conditions |
+| --- | --- | --- |
+| `ibasemaps-api.arcgis.com` | Photos satellite | 2 millions de tuiles gratuites par mois, usage commercial permis, mention « Powered by Esri » obligatoire |
+| `geocode-api.arcgis.com` | Recherche d'un lieu | 20 000 recherches gratuites par mois, résultats à ne pas enregistrer |
+| `s3.amazonaws.com/elevation-tiles-prod` | Relief ([Terrain Tiles](https://registry.opendata.aws/terrain-tiles)) | Données ouvertes, sources à citer, sans garantie de service |
+
+Les sources sont affichées sur la carte (« Powered by Esri ⓘ »). Ne les retirez pas.
 
 ## Langues
 

@@ -7,17 +7,18 @@ import { type FormState, toFormState } from "@/lib/form-state";
 import { callAsUser } from "@/lib/session";
 
 export async function createFarm(_: FormState, form: FormData) {
-  return saveFarm("POST", "/farms", form);
+  return saveFarm("POST", "/farms", form, "/");
 }
 
 export async function updateFarm(_: FormState, form: FormData) {
-  return saveFarm("PATCH", "/farms/mine", form);
+  return saveFarm("PATCH", "/farms/mine", form, "/equipe");
 }
 
 async function saveFarm(
   method: string,
   path: string,
   form: FormData,
+  nextPage: string,
 ): Promise<FormState> {
   const result = await callAsUser<Farm>(path, {
     method,
@@ -32,7 +33,7 @@ async function saveFarm(
   if (!result.ok && result.error.code !== "FARM_ALREADY_CREATED") {
     return toFormState(result.error);
   }
-  redirect("/");
+  redirect(nextPage);
 }
 
 export async function inviteTechnician(

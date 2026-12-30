@@ -47,6 +47,28 @@ export type ReceivedInvitation = {
   farm: Omit<Farm, "id">;
 };
 
+/** Longitude, then latitude, as in GeoJSON. */
+export type Position = [longitude: number, latitude: number];
+
+export type SoilType = "TIRS" | "HAMRI" | "DEHS" | "RMEL" | "HARCH" | "BIAD";
+
+export type IrrigationSystem = "DRIP" | "SPRINKLER" | "GRAVITY" | "RAINFED";
+
+export type ActiveCrop = { code: string; sowingDate: string };
+
+export type Parcel = {
+  id: string;
+  name: string;
+  polygon: { type: "Polygon"; coordinates: [Position[]] };
+  areaHectares: number;
+  soilType: SoilType;
+  irrigationSystem: IrrigationSystem;
+  isArchived: boolean;
+  crop: ActiveCrop | null;
+};
+
+export type Crop = { code: string; name: string; family: string };
+
 export type Tokens = {
   accessToken: string;
   accessTokenExpiresAt: string;

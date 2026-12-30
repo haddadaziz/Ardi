@@ -5,6 +5,11 @@ const variants = {
   outline: "border border-line text-ink hover:border-muted hover:bg-surface",
 };
 
+/** Also for a link that looks like a button. */
+export function buttonStyle(variant: keyof typeof variants): string {
+  return `flex min-h-control w-full cursor-pointer items-center justify-center gap-3 rounded-2xl px-5 text-center font-bold transition duration-200 active:scale-[0.98] aria-disabled:cursor-progress ${variants[variant]}`;
+}
+
 type ButtonProps = ComponentProps<"button"> & {
   variant?: keyof typeof variants;
   pending?: boolean;
@@ -22,7 +27,7 @@ export function Button({
       {...props}
       aria-disabled={pending}
       onClick={pending ? (event) => event.preventDefault() : props.onClick}
-      className={`flex min-h-control w-full cursor-pointer items-center justify-center gap-3 rounded-2xl px-5 font-bold transition duration-200 active:scale-[0.98] aria-disabled:cursor-progress ${variants[variant]} ${className}`}
+      className={`${buttonStyle(variant)} ${className}`}
     >
       {pending && (
         <span

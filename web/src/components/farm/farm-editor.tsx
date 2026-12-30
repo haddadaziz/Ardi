@@ -108,7 +108,7 @@ export function FarmEditor({ user, farm }: { user: User; farm?: Farm }) {
         {farm && (
           <p className="mt-gap text-center">
             <Link
-              href="/"
+              href="/equipe"
               className="font-semibold text-lime underline-offset-4 hover:underline"
             >
               {t("cancel")}

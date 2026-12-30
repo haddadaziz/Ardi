@@ -1,0 +1,189 @@
+"use client";
+
+import "maplibre-gl/dist/maplibre-gl.css";
+import { useFormatter, useTranslations } from "next-intl";
+import {
+  type RefObject,
+  useEffect,
+  useEffectEvent,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import type { Parcel, Position } from "@/lib/api";
+import { type Bounds, findProblem } from "@/lib/geometry";
+import { useCropName } from "@/components/parcels/use-crop-name";
+import type { Draft, DraftAction } from "./draft";
+import { MapControls } from "./map-controls";
+import { MapScene } from "./map-scene";
+import { useViewMode } from "./use-view-mode";
+
+export type FarmMapHandle = { goTo: (target: Position | Bounds) => void };
+
+type FarmMapProps = {
+  ref: RefObject<FarmMapHandle | null>;
+  /** The panel that covers a side of the map. */
+  panel: RefObject<HTMLElement | null>;
+  esriKey: string;
+  home: Bounds;
+  parcels: Parcel[];
+  selectedId: string | null;
+  draft: Draft | null;
+  onDraft: (action: DraftAction) => void;
+  pointedId: string | null;
+  onPoint: (id: string | null) => void;
+  onSelect: (id: string) => void;
+};
+
+/** Gives the state of the page to the scene, which moves from one to the next. */
+export default function FarmMap(props: FarmMapProps) {
+  const { ref, panel, parcels, selectedId, draft, pointedId, esriKey } = props;
+  const t = useTranslations("Map");
+  const tDraw = useTranslations("Draw");
+  const tParcels = useTranslations("Parcels");
+  const format = useFormatter();
+  const cropName = useCropName();
+  const container = useRef<HTMLDivElement>(null);
+  const scene = useRef<MapScene | null>(null);
+  const { is3D, isChosen, set3D, giveUp3D } = useViewMode();
+  const [notice, setNotice] = useState<
+    "noKey" | "keyRefused" | "slow" | "unavailable" | null
+  >(esriKey ? null : "noKey");
+
+  // The scene lives longer than the functions it was created with.
+  const latest = useRef(props);
+  useEffect(() => {
+    latest.current = props;
+  });
+
+  const createScene = useEffectEvent((element: HTMLElement) => {
+    try {
+      return new MapScene(element, {
+        esriKey,
+        home: props.home,
+        labels: {
+          map: t("canvas"),
+          corner: (number) => tDraw("corner", { number }),
+          middle: (number) => tDraw("middle", { number }),
+        },
+        onSelect: (id) => latest.current.onSelect(id),
+        onPoint: (id) => latest.current.onPoint(id),
+        onDraft: (action) => latest.current.onDraft(action),
+        onImageryFailed: () => setNotice("keyRefused"),
+        onSlow: () => {
+          giveUp3D();
+          setNotice("slow");
+        },
+      });
+    } catch (error) {
+      console.error("Map unavailable", error);
+      setNotice("unavailable");
+      return null;
+    }
+  });
+
+  useEffect(() => {
+    const created = createScene(container.current!);
+    scene.current = created;
+    return () => {
+      created?.destroy();
+      scene.current = null;
+    };
+  }, []);
+
+  useImperativeHandle(
+    ref,
+    () => ({ goTo: (target) => scene.current?.goTo(target) }),
+    [],
+  );
+
+  // Measured, because the panel grows and shrinks with its content.
+  useEffect(() => {
+    const [map, side] = [container.current!, panel.current!];
+    const measure = () => {
+      const [whole, covered] = [
+        map.getBoundingClientRect(),
+        side.getBoundingClientRect(),
+      ];
+      const isSheet = covered.width > whole.width * 0.8;
+      const isAtEnd =
+        covered.left + covered.width / 2 > whole.left + whole.width / 2;
+      scene.current?.setPadding({
+        top: isSheet ? 72 : 24,
+        bottom: isSheet
+          ? Math.min(whole.bottom - covered.top, whole.height * 0.7)
+          : 24,
+        left: isSheet || isAtEnd ? 16 : covered.right - whole.left,
+        right: isSheet || !isAtEnd ? 16 : whole.right - covered.left,
+      });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(side);
+    observer.observe(map);
+    return () => observer.disconnect();
+  }, [panel]);
+
+  const labels = useMemo(
+    () =>
+      new Map(
+        parcels.map(({ id, name, crop, areaHectares }) => {
+          const area = format.number(areaHectares, {
+            maximumFractionDigits: 1,
+          });
+          const detail = crop
+            ? tParcels("cropAndArea", { crop: cropName(crop.code), area })
+            : tParcels("area", { area });
+          return [id, { name, detail }];
+        }),
+      ),
+    [parcels, format, tParcels, cropName],
+  );
+  useEffect(
+    () => scene.current?.setParcels(parcels, labels),
+    [parcels, labels],
+  );
+
+  const selected = parcels.find(({ id }) => id === selectedId);
+  useEffect(
+    () => scene.current?.show(selectedId, is3D, isChosen),
+    [selectedId, is3D, isChosen],
+  );
+  // Saved again with another outline or another crop: the same page shows it anew.
+  const content = selected && JSON.stringify([selected.polygon, selected.crop]);
+  const shown = useRef({ selectedId, content });
+  useEffect(() => {
+    const isEdited =
+      shown.current.selectedId === selectedId &&
+      shown.current.content !== content;
+    shown.current = { selectedId, content };
+    if (isEdited) scene.current?.refresh();
+  }, [selectedId, content]);
+
+  useEffect(() => scene.current?.setPointed(pointedId), [pointedId]);
+
+  useEffect(() => {
+    const hasProblem =
+      draft !== null && findProblem(draft.corners, draft.isClosed) !== null;
+    scene.current?.setDraft(draft, hasProblem);
+  }, [draft]);
+
+  return (
+    <>
+      <div ref={container} dir="ltr" className="farm-map size-full" />
+      <MapControls
+        notice={notice}
+        onCloseNotice={() => setNotice(null)}
+        hasImagery={Boolean(esriKey)}
+        canTilt={selected !== undefined && draft === null}
+        is3D={is3D}
+        onTilt={() => {
+          setNotice(null);
+          set3D(!is3D);
+        }}
+        onZoom={(steps) => scene.current?.zoomBy(steps)}
+      />
+    </>
+  );
+}

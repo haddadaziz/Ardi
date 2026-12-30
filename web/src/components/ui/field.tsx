@@ -33,12 +33,17 @@ export function Field({ label, error, hint, adornment, ...props }: FieldProps) {
   );
 }
 
-type SelectFieldProps = ComponentProps<"select"> & FrameProps;
+type SelectFieldProps = ComponentProps<"select"> &
+  FrameProps & {
+    /** Leaves more room to the text, in half of a panel. */
+    isNarrow?: boolean;
+  };
 
 export function SelectField({
   label,
   error,
   hint,
+  isNarrow = false,
   children,
   ...props
 }: SelectFieldProps) {
@@ -49,14 +54,14 @@ export function SelectField({
           <select
             {...props}
             {...aria}
-            className={`${controlStyle} cursor-pointer appearance-none pe-11 invalid:text-muted *:text-ink`}
+            className={`${controlStyle} cursor-pointer appearance-none text-ellipsis ${isNarrow ? "ps-3.5 pe-8" : "pe-11"} invalid:text-muted *:text-ink`}
           >
             {children}
           </select>
           <svg
             viewBox="0 0 24 24"
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 end-4 my-auto size-5 fill-none stroke-muted stroke-2"
+            className={`pointer-events-none absolute inset-y-0 my-auto size-5 fill-none stroke-muted stroke-2 ${isNarrow ? "end-2.5" : "end-4"}`}
             strokeLinecap="round"
             strokeLinejoin="round"
           >
