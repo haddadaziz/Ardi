@@ -53,6 +53,17 @@ export function isPossible(movements: (Movement & { date: Date })[]): boolean {
   return true;
 }
 
+/** Animals there at some time of the day: one that left on that day still counts. */
+export const presentOn = (
+  movements: (Movement & { date: Date })[],
+  day: Date,
+): number =>
+  headcountOf(
+    movements.filter((movement) =>
+      changeOf(movement) > 0 ? movement.date <= day : movement.date < day,
+    ),
+  );
+
 /** Cattle and camels each have an ear tag, poultry never does. Sheep and goats: both. */
 export function canTrack(species: Species, tracking: HerdTracking): boolean {
   if (species === Species.POULTRY) return tracking === HerdTracking.BATCH;

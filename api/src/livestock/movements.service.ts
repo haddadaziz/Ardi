@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { refuseWithdrawal } from '../animal-health/withdrawal.js';
 import { conflict, invalidField } from '../common/errors/refusals.js';
 import { PrismaService } from '../database/prisma.service.js';
 import type {
@@ -173,6 +174,10 @@ export function requireRole(role: UserRole, type: string): void {
   });
 }
 
+/** The animal may be eaten: nobody knows what its buyer does with it. */
+export const isForMeat = (type: string): boolean =>
+  type === 'SALE' || type === 'SLAUGHTER';
+
 async function findTarget(
   client: Prisma.TransactionClient,
   herd: Herd,
@@ -211,9 +216,11 @@ async function moveBatch(
       'Only the quantity is known for a batch',
     );
   }
+  const day = new Date(date);
+  if (isForMeat(type)) await refuseWithdrawal(client, herd, 'MEAT', day);
   await writeMovement(client, herd, target, {
     type,
-    date: new Date(date),
+    date: day,
     quantity,
     notes,
   });
@@ -252,6 +259,9 @@ async function moveAnimals(
     );
   }
   const day = new Date(date);
+  if (isForMeat(type)) {
+    await refuseWithdrawal(client, herd, 'MEAT', day, animalIds);
+  }
   for (const { id, movements } of animals) {
     if (movements.some(({ type }) => isExit(type))) {
       throw conflict('ANIMAL_GONE', 'An animal has already left the farm');

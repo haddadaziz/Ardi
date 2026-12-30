@@ -31,6 +31,7 @@ import { ErrorResponseDto } from '../common/errors/error-response.dto.js';
 import type { User } from '../generated/prisma/client.js';
 import {
   CompleteTaskDto,
+  RecordTaskDto,
   SaveTaskDto,
   TaskDto,
   TasksQueryDto,
@@ -94,6 +95,29 @@ export class TasksController {
     return TaskDto.from(await this.tasks.create(farmId, dto), seesCosts(user));
   }
 
+  @Post('done')
+  @ApiOperation({
+    summary: 'Enregistre une intervention déjà faite, sans la planifier',
+  })
+  @ApiCreatedResponse({ type: TaskDto })
+  @ApiBadRequestResponse({ type: ErrorResponseDto })
+  @ApiNotFoundResponse({ type: ErrorResponseDto })
+  @ApiConflictResponse({
+    type: ErrorResponseDto,
+    description:
+      'NOT_ENOUGH_STOCK, DAR_ACTIVE, NO_ANIMAL_ON_DAY, PARCEL_ARCHIVED ou ITEM_ARCHIVED',
+  })
+  async record(
+    @CurrentUser() user: User,
+    @FarmId() farmId: string,
+    @Body() dto: RecordTaskDto,
+  ): Promise<TaskDto> {
+    return TaskDto.from(
+      await this.tasks.record(user, farmId, dto),
+      seesCosts(user),
+    );
+  }
+
   @Put(':id')
   @ApiOperation({ summary: 'Corrige une intervention qui n’est pas terminée' })
   @ApiOkResponse({ type: TaskDto })
@@ -142,7 +166,7 @@ export class TasksController {
   @ApiConflictResponse({
     type: ErrorResponseDto,
     description:
-      'NOT_ENOUGH_STOCK, TASK_CLOSED, DAR_ACTIVE, PARCEL_ARCHIVED ou ITEM_ARCHIVED',
+      'NOT_ENOUGH_STOCK, TASK_CLOSED, DAR_ACTIVE, NO_ANIMAL_ON_DAY, PARCEL_ARCHIVED ou ITEM_ARCHIVED',
   })
   async complete(
     @CurrentUser() user: User,

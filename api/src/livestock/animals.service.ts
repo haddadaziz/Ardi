@@ -95,6 +95,10 @@ export class AnimalsService {
   remove(farmId: string, herdId: string, id: string): Promise<HerdDetail> {
     return this.change(farmId, herdId, async (tx) => {
       await findAnimal(tx, herdId, id);
+      const care = await tx.taskAnimal.findFirst({ where: { animalId: id } });
+      if (care) {
+        throw conflict('ANIMAL_HAS_CARE', 'Cares are attached to this animal');
+      }
       await tx.animal.delete({ where: { id } });
     });
   }

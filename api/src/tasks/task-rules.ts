@@ -1,3 +1,4 @@
+import { CARE_TYPES } from '../animal-health/care-rules.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { InputCategory, TaskType } from '../generated/prisma/enums.js';
 
@@ -5,7 +6,7 @@ const DAY = 86_400_000;
 const DOSE_DECIMALS = 3;
 const MONEY_DECIMALS = 2;
 
-const HERD_TYPES: TaskType[] = ['FEEDING', 'CLEANING'];
+const HERD_TYPES: TaskType[] = ['FEEDING', 'CLEANING', ...CARE_TYPES];
 
 /** Feeding is for a herd and sowing for a parcel. Any other work suits both. */
 export const suitsTarget = (type: TaskType, isOnHerd: boolean): boolean =>
@@ -19,8 +20,8 @@ export type WorkProblem = {
 
 /**
  * What a type of task asks for. A phytosanitary product is only used in a treatment,
- * so that nobody skips its pre-harvest interval (DAR). A veterinary one waits for the
- * health record of the animals, which will ask for its own intervals.
+ * so that nobody skips its pre-harvest interval (DAR). The veterinary ones have their own
+ * rules: src/animal-health/care-rules.ts.
  */
 export function findWorkProblem(
   type: TaskType,
@@ -52,13 +53,6 @@ export function findWorkProblem(
       rule: isTreatment ? 'hasPhyto' : 'hasNoPhyto',
       message:
         'A treatment uses a phytosanitary product, and no other task does',
-    };
-  }
-  if (categories.includes(InputCategory.VETERINARY)) {
-    return {
-      field: 'inputs',
-      rule: 'hasNoVeterinary',
-      message: 'A veterinary product cannot be used in a task',
     };
   }
   return null;
