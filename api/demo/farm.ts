@@ -392,6 +392,7 @@ async function workOnParcels(
     ({ quantity, unit: 'DAY', unitCost: 100 }) as const;
 
   const { wheat, tomato, potato, bean, alfalfa, olive } = parcels;
+  await workLastYear();
   await done(410, wheat, 'SOWING', 'Semis du blé', {
     inputs: [{ itemId: items.wheatSeed, quantity: 150 }],
     labor: days(2),
@@ -517,6 +518,53 @@ async function workOnParcels(
     notes: 'Caisses cassées',
   });
   return lotCode;
+
+  /** The year before, sold: the profitability compares the two. Barley lost money. */
+  async function workLastYear(): Promise<void> {
+    await done(460, olive, 'IRRIGATION', 'Goutte-à-goutte', {
+      waterVolumeM3: 85,
+      labor: { quantity: 2, unit: 'HOUR', unitCost: 15 },
+    });
+    await done(400, olive, 'HARVEST', 'Cueillette des olives', {
+      labor: days(9),
+    });
+    await harvest(olive, 400, 1650, 'A', { actualPricePerKg: 7.8 });
+
+    await done(399, tomato, 'SOWING', 'Semis des fèves', { labor: days(2) });
+    await done(310, tomato, 'IRRIGATION', 'Goutte-à-goutte', {
+      waterVolumeM3: 120,
+      labor: { quantity: 2, unit: 'HOUR', unitCost: 15 },
+    });
+    await done(255, tomato, 'HARVEST', 'Cueillette des fèves', {
+      labor: days(5),
+    });
+    await harvest(tomato, 255, 1150, 'B', { actualPricePerKg: 4 });
+
+    await done(398, bean, 'SOWING', 'Semis de l’orge', { labor: days(2) });
+    await done(320, bean, 'FERTILIZATION', 'Urée au tallage', {
+      inputs: [{ itemId: items.urea, quantity: 60 }],
+      labor: days(1),
+    });
+    await done(212, bean, 'HARVEST', 'Moisson de l’orge', {
+      labor: days(4),
+      notes: 'Peu de pluie au printemps : petite récolte.',
+    });
+    await harvest(bean, 212, 240, 'C', { actualPricePerKg: 2.9 });
+
+    await done(268, potato, 'SOWING', 'Plantation des poivrons', {
+      inputs: [{ itemId: items.dap, quantity: 80 }],
+      labor: days(6),
+    });
+    for (const day of [235, 205, 175]) {
+      await done(day, potato, 'IRRIGATION', 'Aspersion', {
+        waterVolumeM3: 110,
+      });
+    }
+    await done(160, potato, 'HARVEST', 'Cueillette des poivrons', {
+      labor: days(8),
+    });
+    await harvest(potato, 160, 1900, 'A', { actualPricePerKg: 5.2 });
+  }
 }
 
 /**
