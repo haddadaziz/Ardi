@@ -24,9 +24,11 @@ import {
   type CropRotation,
   IrrigationType,
   type Parcel,
+  type SoilAnalysis,
 } from '../generated/prisma/client.js';
 import { findRotationAlert, type RotationAlert } from './rotation.js';
 import { isSowingDate, toDay } from './season.js';
+import { diagnoseSoil, SOIL_LEVELS, type SoilLevel } from './soil-rules.js';
 import { SOIL_TYPES } from './soil-types.js';
 
 const IsSowingDate = () => (target: object, propertyName: string) =>
@@ -106,6 +108,8 @@ export type Season = CropRotation & { crop: Crop };
 export type ParcelWithSeasons = Parcel & {
   /** The latest first. The one in progress has no end date. */
   cropRotations: Season[];
+  /** Only the latest one. */
+  soilAnalyses: SoilAnalysis[];
 };
 
 export class SeasonDto {
@@ -154,6 +158,20 @@ export class RotationAlertDto implements RotationAlert {
   seasons: number;
 }
 
+export class SoilSummaryDto {
+  @ApiProperty({ format: 'date', example: '2026-10-12' })
+  analysisDate: string;
+
+  @ApiProperty({
+    enum: SOIL_LEVELS,
+    description: 'Pour la culture en place : bon, à surveiller ou à corriger',
+  })
+  level: SoilLevel;
+
+  @ApiProperty({ example: 2, description: 'Valeurs à surveiller' })
+  alerts: number;
+}
+
 export class ParcelDto {
   @ApiProperty({ format: 'uuid' })
   id: string;
@@ -196,6 +214,13 @@ export class ParcelDto {
   })
   rotationAlert: RotationAlertDto | null;
 
+  @ApiProperty({
+    type: SoilSummaryDto,
+    nullable: true,
+    description: 'État du sol selon la dernière analyse',
+  })
+  soil: SoilSummaryDto | null;
+
   static from(parcel: ParcelWithSeasons): ParcelDto {
     const { id, name, areaHectares, soilType, irrigationSystem, isArchived } =
       parcel;
@@ -220,8 +245,23 @@ export class ParcelDto {
             cropRotations.filter((season) => season !== current),
           )
         : null,
+      soil: summarizeSoil(parcel, current?.crop ?? null),
     };
   }
+}
+
+function summarizeSoil(
+  parcel: ParcelWithSeasons,
+  crop: Crop | null,
+): SoilSummaryDto | null {
+  const latest = parcel.soilAnalyses.at(0);
+  if (!latest) return null;
+  const { level, measures } = diagnoseSoil(latest, crop, parcel);
+  return {
+    analysisDate: toDay(latest.analysisDate),
+    level,
+    alerts: measures.filter(({ level }) => level && level !== 'GOOD').length,
+  };
 }
 
 @ApiSchema({ name: 'CropDto' })

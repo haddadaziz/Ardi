@@ -10,7 +10,7 @@ import { ActiveCropDto, RotationAlertDto } from './parcel.dto.js';
 import type { NextCrop, Suggestion, SuggestionReason } from './rotation.js';
 import { isPastDay } from './season.js';
 
-const IsPastDay = () => (target: object, propertyName: string) =>
+export const IsPastDay = () => (target: object, propertyName: string) =>
   registerDecorator({
     name: 'isPastDay',
     target: target.constructor,

@@ -1,4 +1,5 @@
 import {
+  type ExpressionSpecification,
   type GeoJSONSource,
   Map as MapLibreMap,
   Marker,
@@ -165,14 +166,25 @@ export class MapScene {
     this.whenReady(() => {
       this.source("parcels").setData({
         type: "FeatureCollection",
-        features: parcels.map(({ id, polygon }) => ({
+        features: parcels.map(({ id, polygon, soil }) => ({
           type: "Feature",
-          properties: { id },
+          properties: { id, soil: soil?.level ?? null },
           geometry: polygon,
         })),
       });
       this.labels.show(parcels, labels);
       this.paintStates();
+    });
+  }
+
+  /** Colours each parcel by the state of its soil, or not. */
+  setSoilShown(isShown: boolean) {
+    this.whenReady(() => {
+      const [color, opacity] = isShown
+        ? [SOIL_COLOR, SOIL_OPACITY]
+        : [FILL_COLOR, FILL_OPACITY];
+      this.map.setPaintProperty("parcels-fill", "fill-color", color);
+      this.map.setPaintProperty("parcels-fill", "fill-opacity", opacity);
     });
   }
 
@@ -606,6 +618,50 @@ function nearestTurn(bearing: number): number {
   return ((((bearing + 90) % 180) + 180) % 180) - 90;
 }
 
+const isState = (name: string): ExpressionSpecification => [
+  "boolean",
+  ["feature-state", name],
+  false,
+];
+
+const FILL_COLOR: ExpressionSpecification = [
+  "case",
+  isState("pointed"),
+  LIME,
+  INK,
+];
+const FILL_OPACITY: ExpressionSpecification = [
+  "case",
+  ["any", isState("selected"), isState("redrawn")],
+  0,
+  isState("pointed"),
+  0.24,
+  isState("muted"),
+  0.04,
+  0.1,
+];
+
+/** The same colours as the badges of globals.css. A parcel without analysis stays white. */
+const SOIL_COLOR: ExpressionSpecification = [
+  "match",
+  ["get", "soil"],
+  "GOOD",
+  "#74c365",
+  "WATCH",
+  "#f0c04f",
+  "POOR",
+  "#f2714f",
+  INK,
+];
+const SOIL_OPACITY: ExpressionSpecification = [
+  "case",
+  ["==", ["get", "soil"], null],
+  0.1,
+  isState("pointed"),
+  0.75,
+  0.58,
+];
+
 function createStyle(esriKey: string): StyleSpecification {
   const relief: RasterDEMSourceSpecification = {
     type: "raster-dem",
@@ -614,7 +670,6 @@ function createStyle(esriKey: string): StyleSpecification {
     tileSize: 256,
     maxzoom: 14,
   };
-  const isState = (name: string) => ["boolean", ["feature-state", name], false];
 
   return {
     version: 8,
@@ -686,17 +741,8 @@ function createStyle(esriKey: string): StyleSpecification {
         type: "fill",
         source: "parcels",
         paint: {
-          "fill-color": ["case", isState("pointed"), LIME, INK],
-          "fill-opacity": [
-            "case",
-            ["any", isState("selected"), isState("redrawn")],
-            0,
-            isState("pointed"),
-            0.24,
-            isState("muted"),
-            0.04,
-            0.1,
-          ],
+          "fill-color": FILL_COLOR,
+          "fill-opacity": FILL_OPACITY,
         },
       },
       {

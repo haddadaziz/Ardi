@@ -49,6 +49,7 @@ export function MapShell({
   const [draft, changeDraft] = useReducer(reduceDraft, null);
   const [pointedId, point] = useState<string | null>(null);
   const [preview, previewCrop] = useState<ActiveCrop | null>(null);
+  const [isSoilShown, showSoil] = useState(false);
   const { here, startLocating, stopLocating } = useMyPosition();
   const map = useRef<FarmMapHandle>(null);
   const panel = useRef<HTMLElement>(null);
@@ -120,6 +121,8 @@ export function MapShell({
             onDraft={changeDraft}
             pointedId={pointedId}
             onPoint={point}
+            isSoilShown={isSoilShown}
+            onShowSoil={showSoil}
             onSelect={(id) => router.push(`/parcelles/${id}`)}
           />
         </div>

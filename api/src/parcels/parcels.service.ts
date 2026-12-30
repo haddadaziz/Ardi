@@ -17,6 +17,7 @@ import { refuseOverlap, toSeason } from './season-rules.js';
 
 const withSeasons = {
   cropRotations: { include: { crop: true }, orderBy: { sowingDate: 'desc' } },
+  soilAnalyses: { orderBy: { analysisDate: 'desc' }, take: 1 },
 } satisfies Prisma.ParcelInclude;
 
 @Injectable()

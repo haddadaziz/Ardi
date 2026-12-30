@@ -8,6 +8,9 @@ type MapControlsProps = {
   onCloseNotice: () => void;
   hasImagery: boolean;
   canTilt: boolean;
+  hasSoil: boolean;
+  isSoilShown: boolean;
+  onShowSoil: () => void;
   is3D: boolean;
   onTilt: () => void;
   onZoom: (steps: number) => void;
@@ -29,6 +32,16 @@ export function MapControls(props: MapControlsProps) {
             <span aria-hidden="true" className="text-sm font-bold">
               3D
             </span>
+          </ControlButton>
+        )}
+        {props.hasSoil && notice !== "unavailable" && (
+          <ControlButton
+            label={t(props.isSoilShown ? "hideSoil" : "showSoil")}
+            onClick={props.onShowSoil}
+            isActive={props.isSoilShown}
+          >
+            {/* A plant above the layers of the soil. */}
+            <Icon path="M12 11V6M12 8c0-3 2-5 5-5 0 3-2 5-5 5ZM12 9C12 7 10 5 7 5c0 3 2 4 5 4ZM3 12h18M3 16.5h18M3 21h18" />
           </ControlButton>
         )}
         <div className="flex flex-col overflow-hidden rounded-2xl max-lg:hidden">

@@ -88,6 +88,65 @@ export type NextCrops = {
   crops: { code: string; alert: RotationAlert | null }[];
 };
 
+/** For the crop in place: good, to watch or to correct. */
+export type SoilLevel = "GOOD" | "WATCH" | "POOR";
+
+export type SalinityMethod = "SATURATED_PASTE" | "EXTRACT_1_5";
+
+export type SoilMeasure = {
+  name:
+    | "PH"
+    | "NITROGEN"
+    | "PHOSPHORUS"
+    | "POTASSIUM"
+    | "ORGANIC_MATTER"
+    | "SALINITY";
+  value: number;
+  /** The range that suits the crop. An empty bound does not matter. */
+  min: number | null;
+  max: number | null;
+  status: "LOW" | "OK" | "HIGH" | null;
+  level: SoilLevel | null;
+};
+
+export type SoilAdvice = {
+  kind:
+    | "LEACH_SALTS"
+    | "TOLERANT_CROP"
+    | "LIME"
+    | "ACIDIFY"
+    | "ORGANIC_MATTER"
+    | "NITROGEN"
+    | "PHOSPHORUS"
+    | "POTASSIUM";
+  /** Kilograms. */
+  dosePerHectare: number | null;
+  /** Kilograms for the whole parcel. */
+  dose: number | null;
+};
+
+export type SoilAnalysis = {
+  id: string;
+  analysisDate: string;
+  ph: number;
+  nitrogenN: number;
+  phosphorusP: number;
+  potassiumK: number;
+  organicMatter: number;
+  salinityEC: number;
+  salinityMethod: SalinityMethod;
+  level: SoilLevel;
+  measures: SoilMeasure[];
+  advice: SoilAdvice[];
+};
+
+export type ParcelSoil = {
+  /** The crop that the analyses are compared with. */
+  crop: string | null;
+  /** The latest first. */
+  analyses: SoilAnalysis[];
+};
+
 export type Parcel = {
   id: string;
   name: string;
@@ -100,6 +159,8 @@ export type Parcel = {
   /** The latest first. */
   seasons: Season[];
   rotationAlert: RotationAlert | null;
+  /** From the latest analysis. */
+  soil: { analysisDate: string; level: SoilLevel; alerts: number } | null;
 };
 
 export type Crop = {
