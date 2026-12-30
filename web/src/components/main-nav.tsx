@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { Logo } from "@/components/logo";
 import { Icon } from "@/components/map/map-controls";
 import { BARN } from "@/components/livestock/barn";
-import type { StockItem, Task } from "@/lib/api";
+import type { StockItem, Task, User } from "@/lib/api";
 import { isLowStock } from "@/lib/low-stock";
 import { isLate } from "@/lib/tasks";
 
@@ -43,6 +43,12 @@ const pages = [
     icon: "M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8M7.5 5.5l9 5",
   },
   {
+    key: "profitability",
+    href: "/rentabilite",
+    isOpen: (path: string) => path.startsWith("/rentabilite"),
+    icon: "M4 20h16M7 16v-4M12 16V5M17 16V9",
+  },
+  {
     key: "team",
     href: "/equipe",
     isOpen: (path: string) => path.startsWith("/equipe"),
@@ -55,14 +61,17 @@ const pages = [
  * The late tasks and the items to buy again stay in sight from every page.
  */
 export function MainNav({
+  user,
   tasks,
   stock,
 }: {
+  user: User;
   tasks: Task[];
   stock: StockItem[];
 }) {
   const t = useTranslations("Nav");
   const path = usePathname();
+  const isManager = user.role === "MANAGER";
   const lateTasks = tasks.filter(isLate).length;
   const lowStock = stock.filter(isLowStock).length;
   const alerts: Partial<Record<string, { count: number; label: string }>> = {
@@ -73,20 +82,26 @@ export function MainNav({
   return (
     <nav
       aria-label={t("label")}
-      className="main-nav z-3 border-line bg-ground max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:border-t lg:absolute lg:start-5 lg:top-5 lg:flex lg:items-center lg:gap-3 lg:rounded-2xl lg:border lg:p-1.5 lg:ps-4"
+      className="main-nav z-3 border-line bg-ground max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:border-t lg:absolute lg:start-5 lg:top-5 lg:flex lg:items-center lg:gap-3 lg:rounded-2xl lg:border lg:p-1.5 xl:ps-4"
     >
-      <div className="flex max-lg:hidden">
+      <div className="flex max-xl:hidden">
         <Logo className="h-8 [&>span]:text-[1.9rem]/8" />
       </div>
       <ul className="flex gap-1 max-lg:mx-auto max-lg:max-w-md max-lg:gap-0 max-lg:px-2 max-lg:py-2">
         {pages.map(({ key, href, isOpen, icon }) => {
+          if (key === "profitability" && !isManager) return null;
+          // Seven pages are too many for a phone: the menu of the account has this one.
+          const isHiddenOnPhone = key === "team" && isManager;
           const alert = alerts[key]?.count ? alerts[key] : null;
           return (
-            <li key={key} className="max-lg:flex-1">
+            <li
+              key={key}
+              className={`max-lg:flex-1 ${isHiddenOnPhone ? "max-lg:hidden" : ""}`}
+            >
               <Link
                 href={href}
                 aria-current={isOpen(path) ? "page" : undefined}
-                className="flex items-center gap-2 rounded-xl px-3.5 font-semibold transition-colors duration-200 hover:bg-surface aria-[current=page]:bg-lime aria-[current=page]:text-ground max-lg:h-13 max-lg:flex-col max-lg:justify-center max-lg:gap-0.5 max-lg:px-0 max-lg:text-[0.6875rem] lg:h-11"
+                className="flex items-center gap-2 rounded-xl px-3 font-semibold transition-colors duration-200 hover:bg-surface aria-[current=page]:bg-lime aria-[current=page]:text-ground max-lg:h-13 max-lg:flex-col max-lg:justify-center max-lg:gap-0.5 max-lg:px-0 max-lg:text-[0.6875rem] max-lg:tracking-tight lg:h-11"
               >
                 <span className="relative">
                   <Icon path={icon} />

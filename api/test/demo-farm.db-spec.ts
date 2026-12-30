@@ -10,6 +10,7 @@ import { simulateForecast } from '../demo/weather-server.js';
 import { AppModule } from '../src/app.module.js';
 import { setupApp } from '../src/app.setup.js';
 import type { HerdHealthDto } from '../src/animal-health/animal-health.dto.js';
+import type { ProfitabilityDto } from '../src/analytics/profitability.dto.js';
 import type { SessionDto } from '../src/auth/dto/session.dto.js';
 import { PrismaService } from '../src/database/prisma.service.js';
 import type { HarvestLotDto } from '../src/harvests/harvest.dto.js';
@@ -236,6 +237,34 @@ describe('Demonstration farm', () => {
       .expect(200);
     expect(body).toMatchObject({ cropCode: 'TOMATO' });
   });
+
+  it(
+    'compares the profitability of two farming years',
+    { timeout: TIMEOUT },
+    async () => {
+      await createDemoFarm(app, PASSWORD);
+      const manager = await login(MANAGER_EMAIL);
+      const path = 'analytics/profitability';
+      const { seasons, ...current } = await read<ProfitabilityDto>(
+        path,
+        manager,
+      );
+      expect(seasons.length).toBeGreaterThan(1);
+      expect(current.total.margin).toBeGreaterThan(0);
+      expect(current.otherCosts.livestock).toBeGreaterThan(0);
+      const years = await Promise.all(
+        seasons.map((season) =>
+          read<ProfitabilityDto>(`${path}?season=${season}`, manager),
+        ),
+      );
+      const barley = years
+        .flatMap(({ crops }) => crops)
+        .find(({ cropCode }) => cropCode === 'BARLEY')!;
+      // Harvested, and sold at a loss.
+      expect(barley.harvestedKg).toBeGreaterThan(0);
+      expect(barley.margin).toBeLessThan(0);
+    },
+  );
 
   it('refuses to take back a technician from another farm', async () => {
     const farmId = await createRealFarm(`karim${REAL}`);

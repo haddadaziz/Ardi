@@ -416,6 +416,11 @@
       border-radius: 1.5rem;
     }
 
+    /* Room for a table and a chart, beside a map that stays in sight. */
+    .map-panel:has(> .wide-panel) {
+      width: min(46rem, 56vw);
+    }
+
     [dir="rtl"] .map-panel {
       inset: auto auto 1.25rem 1.25rem;
     }

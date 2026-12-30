@@ -61,6 +61,7 @@
       "MANAGER": "Gérant",
       "TECHNICIAN": "Technicien"
     },
+    "team": "Équipe",
     "logout": "Se déconnecter"
   },
   "Welcome": {
@@ -218,7 +219,8 @@
     "lowStock": "{count, plural, one {# article à racheter} other {# articles à racheter}}",
     "tasks": "Travaux",
     "lateTasks": "{count, plural, one {# intervention en retard} other {# interventions en retard}}",
-    "harvests": "Récoltes"
+    "harvests": "Récoltes",
+    "profitability": "Rentabilité"
   },
   "Map": {
     "title": "Carte",
@@ -1337,6 +1339,65 @@
       "date": "Invalide",
       "quantity": "Invalide",
       "price": "Invalide"
+    }
+  },
+  "Profitability": {
+    "title": "Rentabilité",
+    "subtitle": "Ce que chaque culture a coûté et rapporté",
+    "season": "Campagne",
+    "empty": "Rien à compter pour cette campagne. Les coûts viennent des interventions terminées, et les recettes des lots de récolte.",
+    "margin": "Marge nette des cultures",
+    "formula": "Recettes − (intrants + main-d'œuvre)",
+    "revenue": "Recettes",
+    "inputs": "Intrants",
+    "labor": "Main-d'œuvre",
+    "costs": "Coûts",
+    "costPerKg": "Coût de revient",
+    "harvestedOnly": "cultures récoltées",
+    "water": "Eau",
+    "estimated": "dont {amount} estimés",
+    "dirhams": "{amount} DH",
+    "perKg": "{amount} DH/kg",
+    "cubicMeters": "{amount} m³",
+    "unpriced": "{count, plural, one {# lot n'a aucun prix : il manque aux recettes.} other {# lots n'ont aucun prix : ils manquent aux recettes.}}",
+    "seeLots": "Voir les récoltes",
+    "groupBy": "Comparer par",
+    "groups": {
+      "parcels": "Parcelles",
+      "crops": "Cultures"
+    },
+    "measure": "Afficher",
+    "measures": {
+      "margin": "Marge",
+      "costs": "Coûts",
+      "water": "Eau"
+    },
+    "captions": {
+      "margin": "Marge nette, en dirhams",
+      "costs": "Coûts, en dirhams",
+      "water": "Eau des irrigations, en m³"
+    },
+    "noWater": "Aucune irrigation enregistrée pour cette campagne.",
+    "growing": "Pas encore de récolte : {names}. {count, plural, one {Sa marge est} other {Leurs marges sont}} négative{count, plural, one {} other {s}} en attendant.",
+    "details": {
+      "parcels": "Détail par parcelle",
+      "crops": "Détail par culture"
+    },
+    "tableHint": "En dirhams. Recettes au prix de vente, ou au prix estimé avant la vente.",
+    "columns": {
+      "parcels": "Parcelle",
+      "crops": "Culture",
+      "costPerKg": "Coût/kg",
+      "margin": "Marge"
+    },
+    "toCome": "À venir",
+    "bare": "Sans culture",
+    "others": {
+      "title": "Dépenses non comptées",
+      "hint": "Elles ne concernent aucune culture : la marge ci-dessus ne les comprend pas.",
+      "livestock": "Élevage : aliments, soins et main-d'œuvre",
+      "losses": "Pertes de stock et écarts d'inventaire",
+      "unassigned": "Sorties de stock sans intervention"
     }
   },
   "Weather": {
