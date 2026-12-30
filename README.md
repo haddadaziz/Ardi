@@ -158,9 +158,26 @@ Les en-têtes de sécurité du site sont dans `web/next.config.ts`.
 - **Domaine** : le gérant le délimite juste après avoir créé son exploitation, sur `/domaine`. Une exploitation sans contour reste utilisable, et la carte propose de l'ajouter. Les parcelles se dessinent ensuite sur le domaine. Une parcelle qui en dépasse est signalée sans être refusée, car certaines exploitations ont des terres séparées.
 - **Retrouver sa ferme** : par la position GPS (avec l'ajout d'un coin là où l'on se trouve), par un village, par des coordonnées ou par un lien Google Maps. Les noms des lieux et des routes s'affichent pendant le dessin. Sur un téléphone, la position GPS exige HTTPS.
 - **Culture en place** : c'est la saison (`crop_rotations`) sans date de fin. Modifier la parcelle corrige cette saison, sans en ajouter une autre.
+- **Rotation** : voir ci-dessous.
 - **Archivage** : rien n'est supprimé. Une parcelle archivée ne se modifie plus (409 `PARCEL_ARCHIVED`).
 - **Valeurs agronomiques** (`crops`) : ordres de grandeur, à faire vérifier par un agronome avant d'en tirer des conseils.
 - **Vue 3D** : la photo est posée sur le relief, et les plants sont une illustration, choisie selon la culture et sa date. La vue du dessus la remplace sur un appareil modeste ou trop lent, et le bouton « 3D » permet de choisir.
+
+### Rotation des cultures
+
+| Route | Effet |
+| --- | --- |
+| `GET /api/parcels/:id/next-crops` | Cultures conseillées pour la suite, et alerte que donnerait chaque culture |
+| `POST /api/parcels/:id/next-season` | Le gérant termine la culture en place, puis commence la suivante ou laisse la parcelle au repos |
+| `POST /api/parcels/:id/seasons`, `PUT` et `DELETE /api/parcels/:id/seasons/:seasonId` | Le gérant ajoute, corrige ou retire une saison passée |
+
+L'historique (`seasons`) et l'alerte (`rotationAlert`) font partie de chaque parcelle. Les règles sont dans `api/src/parcels/rotation.ts` :
+
+- **Monoculture** (`SAME_CROP`) : la même culture revient dès la saison suivante. L'alerte compte les saisons de suite et n'interdit rien.
+- **Même famille** (`SAME_FAMILY`) : une autre culture de la même famille, par exemple de l'orge après du blé.
+- **Pas d'alerte** pour un verger ou une vigne (`crops.is_perennial`), ni après une année entière sans culture.
+- **Conseils** : trois cultures au plus. Des légumineuses d'abord, ou des céréales après une légumineuse. Sur une parcelle en bour, seulement des cultures qui poussent avec la pluie (`crops.grows_rainfed`).
+- Une parcelle porte une culture à la fois : deux saisons qui se chevauchent sont refusées (409 `SEASON_OVERLAP`).
 
 ### Clé Esri
 

@@ -15,7 +15,7 @@ import { AccountMenu } from "@/components/account-menu";
 import { boundsOf } from "@/components/farm/regions";
 import { Logo } from "@/components/logo";
 import { MainNav } from "@/components/main-nav";
-import type { Crop, Farm, Parcel, Position, User } from "@/lib/api";
+import type { ActiveCrop, Crop, Farm, Parcel, Position, User } from "@/lib/api";
 import type { Bounds } from "@/lib/geometry";
 import { reduceDraft } from "./draft";
 import type { FarmMapHandle } from "./farm-map";
@@ -48,6 +48,7 @@ export function MapShell({
   const { id: selectedId = null } = useParams<{ id?: string }>();
   const [draft, changeDraft] = useReducer(reduceDraft, null);
   const [pointedId, point] = useState<string | null>(null);
+  const [preview, previewCrop] = useState<ActiveCrop | null>(null);
   const { here, startLocating, stopLocating } = useMyPosition();
   const map = useRef<FarmMapHandle>(null);
   const panel = useRef<HTMLElement>(null);
@@ -64,6 +65,7 @@ export function MapShell({
       crops,
       draft,
       changeDraft,
+      previewCrop,
       pointedId,
       point,
       goTo,
@@ -89,8 +91,14 @@ export function MapShell({
   // An archived parcel only comes back on the map while its page is open.
   const shown = useMemo(
     () =>
-      parcels.filter(({ id, isArchived }) => !isArchived || id === selectedId),
-    [parcels, selectedId],
+      parcels
+        .filter(({ id, isArchived }) => !isArchived || id === selectedId)
+        .map((parcel) =>
+          preview && parcel.id === selectedId
+            ? { ...parcel, crop: preview }
+            : parcel,
+        ),
+    [parcels, selectedId, preview],
   );
   const home = useMemo(() => boundsOf(farm.region), [farm.region]);
 

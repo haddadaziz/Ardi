@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -11,13 +10,13 @@ import type { Crop, Prisma } from '../generated/prisma/client.js';
 import type {
   ActiveCropDto,
   CreateParcelDto,
-  ParcelWithCrop,
+  ParcelWithSeasons,
   UpdateParcelDto,
 } from './parcel.dto.js';
-import { seasonOf } from './season.js';
+import { refuseOverlap, toSeason } from './season-rules.js';
 
-const withCurrentCrop = {
-  cropRotations: { where: { endDate: null }, include: { crop: true } },
+const withSeasons = {
+  cropRotations: { include: { crop: true }, orderBy: { sowingDate: 'desc' } },
 } satisfies Prisma.ParcelInclude;
 
 @Injectable()
@@ -28,19 +27,19 @@ export class ParcelsService {
     return this.prisma.crop.findMany({ orderBy: { name: 'asc' } });
   }
 
-  findAll(farmId: string): Promise<ParcelWithCrop[]> {
+  findAll(farmId: string): Promise<ParcelWithSeasons[]> {
     return this.prisma.parcel.findMany({
       where: { farmId },
-      include: withCurrentCrop,
+      include: withSeasons,
       orderBy: [{ name: 'asc' }, { id: 'asc' }],
     });
   }
 
-  find(farmId: string, id: string): Promise<ParcelWithCrop> {
+  find(farmId: string, id: string): Promise<ParcelWithSeasons> {
     return findParcel(this.prisma, farmId, id);
   }
 
-  create(farmId: string, dto: CreateParcelDto): Promise<ParcelWithCrop> {
+  create(farmId: string, dto: CreateParcelDto): Promise<ParcelWithSeasons> {
     const { name, soilType, irrigationSystem, polygon, crop } = dto;
     return this.prisma.$transaction(async (tx) => {
       const { id } = await tx.parcel.create({
@@ -62,13 +61,13 @@ export class ParcelsService {
     farmId: string,
     id: string,
     dto: UpdateParcelDto,
-  ): Promise<ParcelWithCrop> {
+  ): Promise<ParcelWithSeasons> {
     const { name, soilType, irrigationSystem, polygon, crop } = dto;
     try {
       return await this.prisma.$transaction(async (tx) => {
-        // Written first: it locks the parcel, so two corrections follow each other.
-        const { count } = await tx.parcel.updateMany({
-          where: { id, farmId, isArchived: false },
+        await lockParcel(tx, farmId, id);
+        await tx.parcel.update({
+          where: { id },
           data: {
             name,
             soilType,
@@ -76,13 +75,6 @@ export class ParcelsService {
             ...(polygon && toShape(polygon)),
           },
         });
-        if (count === 0) {
-          await findParcel(tx, farmId, id);
-          throw new ConflictException({
-            code: 'PARCEL_ARCHIVED',
-            message: 'An archived parcel cannot be changed',
-          });
-        }
         if (crop) await setCrop(tx, id, crop);
         if (crop === null) {
           await tx.cropRotation.deleteMany({
@@ -92,12 +84,7 @@ export class ParcelsService {
         return findParcel(tx, farmId, id);
       });
     } catch (error) {
-      if (isForeignKeyError(error)) {
-        throw new ConflictException({
-          code: 'CROP_IN_USE',
-          message: 'Tasks or harvests are attached to this crop',
-        });
-      }
+      if (isForeignKeyError(error)) throw cropInUse();
       throw error;
     }
   }
@@ -107,7 +94,7 @@ export class ParcelsService {
     farmId: string,
     id: string,
     isArchived: boolean,
-  ): Promise<ParcelWithCrop> {
+  ): Promise<ParcelWithSeasons> {
     await this.prisma.parcel.updateMany({
       where: { id, farmId },
       data: { isArchived },
@@ -117,14 +104,14 @@ export class ParcelsService {
 }
 
 /** Also the answer for the parcel of another farm: its existence is not revealed. */
-async function findParcel(
+export async function findParcel(
   client: Prisma.TransactionClient,
   farmId: string,
   id: string,
-): Promise<ParcelWithCrop> {
+): Promise<ParcelWithSeasons> {
   const parcel = await client.parcel.findFirst({
     where: { id, farmId },
-    include: withCurrentCrop,
+    include: withSeasons,
   });
   if (!parcel) {
     throw new NotFoundException({
@@ -135,36 +122,46 @@ async function findParcel(
   return parcel;
 }
 
-/** Starts the season in progress, or corrects it. A new season will close it instead. */
+/**
+ * Makes two changes of the same parcel follow each other. An archived parcel keeps
+ * its history as it is.
+ */
+export async function lockParcel(
+  client: Prisma.TransactionClient,
+  farmId: string,
+  id: string,
+): Promise<void> {
+  await client.$queryRaw`
+    SELECT 1 FROM parcels WHERE id = ${id}::uuid AND farm_id = ${farmId}::uuid FOR UPDATE`;
+  const { isArchived } = await findParcel(client, farmId, id);
+  if (isArchived) {
+    throw new ConflictException({
+      code: 'PARCEL_ARCHIVED',
+      message: 'An archived parcel cannot be changed',
+    });
+  }
+}
+
+export const cropInUse = () =>
+  new ConflictException({
+    code: 'CROP_IN_USE',
+    message: 'Tasks or harvests are attached to this crop',
+  });
+
+/** Starts the season in progress, or corrects it. A next season closes it instead. */
 async function setCrop(
   client: Prisma.TransactionClient,
   parcelId: string,
-  { code, sowingDate }: ActiveCropDto,
+  crop: ActiveCropDto,
 ): Promise<void> {
-  const crop = await client.crop.findUnique({ where: { code } });
-  if (!crop) {
-    throw new BadRequestException({
-      code: 'VALIDATION_ERROR',
-      message: 'Validation failed',
-      fields: [
-        {
-          field: 'crop.code',
-          rules: ['isKnownCrop'],
-          messages: ['code must be a known crop'],
-        },
-      ],
-    });
-  }
-  const data = {
-    cropId: crop.id,
-    sowingDate: new Date(sowingDate),
-    season: seasonOf(sowingDate),
-  };
-  const { count } = await client.cropRotation.updateMany({
+  const data = await toSeason(client, crop, 'crop.code');
+  const current = await client.cropRotation.findFirst({
     where: { parcelId, endDate: null },
-    data,
   });
-  if (count === 0) {
+  await refuseOverlap(client, parcelId, data, current?.id);
+  if (current) {
+    await client.cropRotation.update({ where: { id: current.id }, data });
+  } else {
     await client.cropRotation.create({ data: { parcelId, ...data } });
   }
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -9,6 +10,7 @@ import { OutlineHeader } from "@/components/drawing/outline-header";
 import { useDrawing } from "@/components/drawing/use-drawing";
 import type { Draft } from "@/components/map/draft";
 import { useFarmMap } from "@/components/map/map-context";
+import { CropOptions } from "@/components/rotation/crop-options";
 import { Button } from "@/components/ui/button";
 import { Field, SelectField } from "@/components/ui/field";
 import { FormAlert } from "@/components/ui/form-alert";
@@ -16,7 +18,6 @@ import { useForm } from "@/components/ui/use-form";
 import type { IrrigationSystem, Parcel, SoilType } from "@/lib/api";
 import { cornersOf, findProblem, isBeyond } from "@/lib/geometry";
 import { MissingParcel } from "./parcel-sheet";
-import { useCropName } from "./use-crop-name";
 
 const soils: SoilType[] = ["TIRS", "HAMRI", "DEHS", "RMEL", "HARCH", "BIAD"];
 const irrigations: IrrigationSystem[] = [
@@ -81,8 +82,7 @@ function ParcelForm({ draft, parcel }: { draft: Draft; parcel?: Parcel }) {
   const tDraw = useTranslations("Draw");
   const tSoils = useTranslations("SoilTypes");
   const tIrrigation = useTranslations("Irrigation");
-  const cropName = useCropName();
-  const { crops, farm } = useFarmMap();
+  const { farm } = useFarmMap();
   const { state, isPending, fieldErrors, formProps } = useForm(
     parcel ? updateParcel : createParcel,
   );
@@ -131,14 +131,7 @@ function ParcelForm({ draft, parcel }: { draft: Draft; parcel?: Parcel }) {
             onChange={(event) => setCrop(event.target.value)}
           >
             <option value="">{t("noCrop")}</option>
-            {crops
-              .map(({ code }) => ({ code, name: cropName(code) }))
-              .sort((a, b) => a.name.localeCompare(b.name))
-              .map(({ code, name }) => (
-                <option key={code} value={code}>
-                  {name}
-                </option>
-              ))}
+            <CropOptions />
           </SelectField>
           <Field
             label={t("sowingDate")}
@@ -156,6 +149,20 @@ function ParcelForm({ draft, parcel }: { draft: Draft; parcel?: Parcel }) {
             }
           />
         </div>
+        {parcel?.crop && crop !== parcel.crop.code && (
+          <p className="animate-reveal text-sm text-pretty text-muted">
+            {t.rich("correctsSeason", {
+              link: (text) => (
+                <Link
+                  href={`/parcelles/${parcel.id}/saison-suivante`}
+                  className="font-semibold text-lime underline-offset-4 hover:underline"
+                >
+                  {text}
+                </Link>
+              ),
+            })}
+          </p>
+        )}
         <div className="grid grid-cols-2 gap-3">
           <SelectField
             isNarrow

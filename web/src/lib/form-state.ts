@@ -25,7 +25,8 @@ export function toFormState({ code, fields }: ApiError): FormState {
   if (!fields) return { fieldErrors: {}, errorCode: code };
   return {
     fieldErrors: Object.fromEntries(
-      fields.map(({ field }) => [field, "invalid"]),
+      // "crop.sowingDate" is the field "sowingDate" of the form.
+      fields.map(({ field }) => [field.split(".").at(-1), "invalid"]),
     ),
   };
 }

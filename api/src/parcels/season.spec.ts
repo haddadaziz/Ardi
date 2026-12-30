@@ -1,4 +1,4 @@
-import { isSowingDate, seasonOf } from './season.js';
+import { isPastDay, isSowingDate, seasonOf, toDay } from './season.js';
 
 describe('season', () => {
   it.each([
@@ -20,4 +20,11 @@ describe('season', () => {
       expect(isSowingDate(date)).toBe(false);
     },
   );
+
+  it('knows a day that has come from a planned one', () => {
+    const inTwoDays = new Date(Date.now() + 2 * 86_400_000);
+    expect(isPastDay('2025-06-20')).toBe(true);
+    expect(isPastDay(toDay(inTwoDays))).toBe(false);
+    expect(isPastDay('2025-06-31')).toBe(false);
+  });
 });
