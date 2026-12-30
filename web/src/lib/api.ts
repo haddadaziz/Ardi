@@ -371,6 +371,79 @@ export type Task = {
   totalCost: number | null;
 };
 
+export type CropStage = "DORMANT" | "GROWING" | "FLOWERING" | "RIPENING";
+
+export type ForecastDay = {
+  date: string;
+  /** Code of the World Meteorological Organization. */
+  weatherCode: number;
+  /** °C. */
+  min: number;
+  max: number;
+  /** mm. */
+  rain: number;
+  /** %. */
+  rainChance: number;
+  /** km/h. */
+  gusts: number;
+};
+
+export type Forecast = {
+  current: {
+    weatherCode: number;
+    isDay: boolean;
+    temperature: number;
+    humidity: number;
+    wind: number;
+  };
+  days: ForecastDay[];
+  readAt: string;
+};
+
+export type WeatherAlert = {
+  type: "RAIN" | "HEATWAVE" | "LATE_FROST" | "STRONG_WIND";
+  severity: Severity;
+  from: string;
+  to: string;
+  /** Rain in mm, worst temperature in °C, or gusts in km/h. */
+  value: number;
+  /** Empty for a building. */
+  stage: CropStage | null;
+  advice: (
+    | "SUSPEND_IRRIGATION"
+    | "DRAIN"
+    | "HARVEST_BEFORE"
+    | "COOL_BY_IRRIGATION"
+    | "KEEP_SOIL_COVERED"
+    | "COVER_PLANTS"
+    | "SPRINKLE_AT_NIGHT"
+    | "WATER_BEFORE_FROST"
+    | "WATCH_FROST"
+    | "SECURE_COVERS"
+    | "DELAY_TREATMENT"
+    | "WATER_ANIMALS"
+    | "VENTILATE"
+  )[];
+  /** Planned works that this weather disturbs. */
+  tasks: Pick<Task, "id" | "title" | "scheduledDate">[];
+};
+
+export type PlaceWeather = {
+  id: string;
+  /** Its place in the list of forecasts. */
+  forecast: number;
+  alerts: WeatherAlert[];
+};
+
+export type Weather = {
+  forecasts: Forecast[];
+  /** Null until something is placed on the map. */
+  farm: number | null;
+  /** Without the archived ones. */
+  parcels: PlaceWeather[];
+  buildings: PlaceWeather[];
+};
+
 export type Tokens = {
   accessToken: string;
   accessTokenExpiresAt: string;

@@ -9,8 +9,9 @@ import type {
   Parcel,
   StockItem,
   Task,
+  Weather,
 } from "@/lib/api";
-import { readAsUser, requireMember } from "@/lib/session";
+import { callAsUser, readAsUser, requireMember } from "@/lib/session";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Map");
@@ -19,6 +20,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function MapLayout({ children }: LayoutProps<"/">) {
   const user = await requireMember();
+  // Not awaited: the map does not wait for a service outside of Ardi, nor needs it.
+  const weather = callAsUser<Weather>("/weather").then((result) =>
+    result.ok ? result.data : null,
+  );
   const [farm, parcels, crops, buildings, herds, stock, tasks] =
     await Promise.all([
       readAsUser<Farm>("/farms/mine"),
@@ -40,6 +45,7 @@ export default async function MapLayout({ children }: LayoutProps<"/">) {
       herds={herds}
       stock={stock}
       tasks={tasks}
+      weather={weather}
       // Read when the page is shown, so that the same build runs everywhere.
       esriKey={process.env.ESRI_API_KEY?.trim() ?? ""}
     >

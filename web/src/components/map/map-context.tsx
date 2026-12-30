@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, type Dispatch, useContext } from "react";
+import { createContext, type Dispatch, use, useContext } from "react";
 import type { Bounds } from "@/lib/geometry";
 import type {
   ActiveCrop,
@@ -13,6 +13,7 @@ import type {
   StockItem,
   Task,
   User,
+  Weather,
 } from "@/lib/api";
 import type { Draft, DraftAction } from "./draft";
 import type { MyPosition } from "./use-my-position";
@@ -34,6 +35,8 @@ type MapContextValue = {
   stock: StockItem[];
   /** Those that remain to do, the oldest first. */
   tasks: Task[];
+  /** Read with useWeather. */
+  weather: Promise<Weather | null>;
   placing: Placing | null;
   /** Null when no building is being placed. */
   setPlacing: (placing: Placing | null) => void;
@@ -62,3 +65,9 @@ export function useFarmMap(): MapContextValue {
   if (!value) throw new Error("useFarmMap must be used inside MapShell");
   return value;
 }
+
+/**
+ * Null when the forecasts cannot be read. They come after the rest of the page: whoever
+ * uses this needs a Suspense around.
+ */
+export const useWeather = (): Weather | null => use(useFarmMap().weather);

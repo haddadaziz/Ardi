@@ -15,6 +15,7 @@ import { HealthBadge } from "@/components/health/health-badge";
 import { AlertBanner } from "@/components/rotation/rotation-alert";
 import { MiniStrip } from "@/components/rotation/season-strip";
 import { SoilBadge } from "@/components/soil/soil-badge";
+import { ParcelWeatherLink } from "@/components/weather/parcel-weather";
 import { useCropName } from "./use-crop-name";
 
 /** The page of a parcel, next to its 3D view. */
@@ -115,6 +116,11 @@ function Sheet({ parcel }: { parcel: Parcel }) {
             <HealthBadge health={parcel.health} />
           </Link>
         </Fact>
+        {!isArchived && (
+          <Fact label={t("weather")}>
+            <ParcelWeatherLink id={id} />
+          </Fact>
+        )}
         <Fact label={t("tasks")}>
           <Link
             href={`/parcelles/${id}/travaux`}

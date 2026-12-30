@@ -7,6 +7,7 @@ import { PageHeading } from "@/components/page-heading";
 import { buttonStyle } from "@/components/ui/button";
 import type { Parcel } from "@/lib/api";
 import { cornersOf } from "@/lib/geometry";
+import { NextAlert } from "@/components/weather/next-alert";
 import { OutlineIcon } from "./outline-icon";
 import { useCropName } from "./use-crop-name";
 
@@ -52,6 +53,7 @@ export function ParcelList() {
           }
         />
       </div>
+      {!isEmpty && <NextAlert />}
       {!isEmpty && (
         <ul className="parcel-list">
           {active.map((parcel) => (

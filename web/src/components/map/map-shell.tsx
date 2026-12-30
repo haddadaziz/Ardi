@@ -15,6 +15,7 @@ import { AccountMenu } from "@/components/account-menu";
 import { boundsOf } from "@/components/farm/regions";
 import { Logo } from "@/components/logo";
 import { MainNav } from "@/components/main-nav";
+import { WeatherChip } from "@/components/weather/weather-chip";
 import type {
   ActiveCrop,
   Building,
@@ -26,6 +27,7 @@ import type {
   StockItem,
   Task,
   User,
+  Weather,
 } from "@/lib/api";
 import { type Bounds, cornersOf, labelPointOf } from "@/lib/geometry";
 import { reduceDraft } from "./draft";
@@ -46,6 +48,7 @@ type MapShellProps = {
   herds: Herd[];
   stock: StockItem[];
   tasks: Task[];
+  weather: Promise<Weather | null>;
   esriKey: string;
   children: ReactNode;
 };
@@ -60,6 +63,7 @@ export function MapShell({
   herds,
   stock,
   tasks,
+  weather,
   esriKey,
   children,
 }: MapShellProps) {
@@ -96,6 +100,7 @@ export function MapShell({
       herds,
       stock,
       tasks,
+      weather,
       placing,
       setPlacing,
       draft,
@@ -119,6 +124,7 @@ export function MapShell({
       herds,
       stock,
       tasks,
+      weather,
       placing,
       draft,
       pointedId,
@@ -197,7 +203,8 @@ export function MapShell({
           <Logo className="h-9 origin-top-left scale-90" />
         </div>
         <MainNav tasks={tasks} stock={stock} />
-        <div className="absolute end-4 top-4 z-3 lg:end-5 lg:top-5">
+        <div className="absolute end-4 top-4 z-3 flex items-center gap-2 lg:end-5 lg:top-5">
+          <WeatherChip />
           <AccountMenu user={user} />
         </div>
         <section
