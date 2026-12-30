@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { invalidField } from '../common/errors/refusals.js';
 import { PrismaService } from '../database/prisma.service.js';
 import type {
   Crop,
@@ -11,7 +12,6 @@ import type {
   SoilAnalysis,
 } from '../generated/prisma/client.js';
 import { findParcel, lockParcel } from './parcels.service.js';
-import { invalidField } from './season-rules.js';
 import type { SaveSoilAnalysisDto } from './soil.dto.js';
 
 export type ParcelSoil = {

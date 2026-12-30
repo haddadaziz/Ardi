@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { isForeignKeyError } from '../database/errors.js';
+import { invalidField } from '../common/errors/refusals.js';
 import { PrismaService } from '../database/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import type { ParcelWithSeasons } from './parcel.dto.js';
@@ -11,7 +12,7 @@ import {
   type Suggestion,
 } from './rotation.js';
 import type { NextSeasonDto, PastSeasonDto } from './season.dto.js';
-import { invalidField, refuseOverlap, toSeason } from './season-rules.js';
+import { refuseOverlap, toSeason } from './season-rules.js';
 
 /** The crops of a parcel, season after season. */
 @Injectable()

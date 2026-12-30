@@ -164,6 +164,22 @@ describe('Database schema', () => {
   // Each entry: the rule, the constraint that must refuse, the forbidden write.
   it.each<[string, RegExp, () => Promise<unknown>]>([
     [
+      'a purchase that takes stock out',
+      /stock_movements_reason_of_type/,
+      () =>
+        prisma.stockMovement.create({
+          data: {
+            inputItemId: mine.item.id,
+            type: 'OUT',
+            reason: 'PURCHASE',
+            date: DAY,
+            quantity: 1,
+            unitCost: 1,
+            totalCost: 1,
+          },
+        }),
+    ],
+    [
       "a task on another farm's parcel",
       /tasks_parcel_id_farm_id_fkey/,
       () =>

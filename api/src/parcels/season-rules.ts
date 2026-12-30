@@ -1,14 +1,8 @@
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import { ConflictException } from '@nestjs/common';
+import { invalidField } from '../common/errors/refusals.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import type { ActiveCropDto } from './parcel.dto.js';
 import { seasonOf } from './season.js';
-
-export const invalidField = (field: string, rule: string, message: string) =>
-  new BadRequestException({
-    code: 'VALIDATION_ERROR',
-    message: 'Validation failed',
-    fields: [{ field, rules: [rule], messages: [message] }],
-  });
 
 /** What the database keeps of a sowing. */
 export async function toSeason(

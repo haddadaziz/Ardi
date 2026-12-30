@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { conflict } from '../common/errors/refusals.js';
 import { PrismaService } from '../database/prisma.service.js';
 import type {
   BuildingWithHeadcount,
@@ -6,7 +7,6 @@ import type {
   UpdateBuildingDto,
 } from './building.dto.js';
 import {
-  conflict,
   findBuilding,
   lockLivestock,
   summarizeHerds,
