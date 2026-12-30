@@ -17,6 +17,8 @@ describe('Rules of the tasks', () => {
     ['CLEANING', false, false],
     ['OTHER', false, true],
     ['OTHER', true, true],
+    ['VACCINATION', true, true],
+    ['VET_TREATMENT', false, false],
   ] as const)('%s on a herd (%s): %s', (type, isOnHerd, expected) => {
     expect(suitsTarget(type, isOnHerd)).toBe(expected);
   });
@@ -46,7 +48,6 @@ describe('Rules of the tasks', () => {
       'inputs',
       { categories: ['PHYTO'] },
     ],
-    ['a vaccine', 'OTHER', 'inputs', { categories: ['VETERINARY'] }],
     ['water in a sowing', 'SOWING', 'waterVolumeM3', { hasWater: true }],
   ] as const)('refuses %s', (_, type, field, work) => {
     const problem = findWorkProblem(type, {

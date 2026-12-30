@@ -276,6 +276,49 @@ export type HerdDetail = Herd & {
   grazings: Grazing[];
 };
 
+/** The care whose withdrawal period runs. */
+export type CareSummary = { taskId: string; title: string; treatedOn: string };
+
+export type HerdWithdrawal = {
+  product: "MEAT" | "MILK" | "EGG";
+  /** First day on which it can be sold again. */
+  endDate: string;
+  care: CareSummary;
+  /** Empty for a batch: all of it waits. */
+  animals: {
+    id: string;
+    tagNumber: string;
+    endDate: string;
+    care: CareSummary;
+  }[];
+};
+
+export type HerdHealth = {
+  herdId: string;
+  withdrawals: HerdWithdrawal[];
+  /** The deaths of the last seven days, when they are abnormal. */
+  mortality: { deaths: number; rate: number } | null;
+  /** The diseases that last, the gravest first. */
+  sick: string[];
+  nextCare: Pick<Task, "id" | "title" | "scheduledDate"> | null;
+};
+
+export type AnimalDisease = Omit<CropIssue, "kind"> & {
+  /** Empty when the whole herd is concerned. */
+  animalId: string | null;
+  animalTag: string | null;
+};
+
+export type HerdHealthDetail = HerdHealth & {
+  /** Those that last, then the latest. */
+  diseases: AnimalDisease[];
+  /** Sold before the care was written down, during its withdrawal period. */
+  brokenExits: (Pick<
+    HerdMovement,
+    "id" | "type" | "date" | "quantity" | "animalTag"
+  > & { care: CareSummary; endDate: string })[];
+};
+
 export type StockCategory =
   "SEED" | "FERTILIZER" | "PHYTO" | "FEED" | "VETERINARY" | "OTHER";
 
@@ -342,7 +385,17 @@ export type TaskType =
   | "HARVEST"
   | "FEEDING"
   | "CLEANING"
-  | "OTHER";
+  | "OTHER"
+  | "VACCINATION"
+  | "VET_TREATMENT"
+  | "VET_VISIT";
+
+/** Days to wait after the last dose: eggs for poultry, milk for the others. */
+export type Withdrawal = {
+  meatDays: number;
+  milkDays: number | null;
+  eggDays: number | null;
+};
 
 export type Labor = {
   quantity: number;
@@ -377,6 +430,16 @@ export type Task = {
   /** Days to wait before a harvest. */
   darDays: number | null;
   darEndDate: string | null;
+  /** The four that follow are for the cares of the animals. */
+  durationDays: number | null;
+  dosage: string | null;
+  withdrawal: Withdrawal | null;
+  /** Once done: the first day on which each product can be sold again. */
+  withdrawalEnds: Record<"meat" | "milk" | "egg", string | null> | null;
+  /** Empty for the whole herd. */
+  animals: Pick<Animal, "id" | "tagNumber">[];
+  /** The next care, planned when this one was done. */
+  reminder: { id: string; scheduledDate: string } | null;
   laborCost: number;
   /** Once finished, and empty for a technician. */
   totalCost: number | null;
@@ -414,11 +477,7 @@ export type PublicLot = Pick<
   /** The works before the harvest, grouped by type. */
   steps: {
     type:
-      | "SOWING"
-      | "FERTILIZATION"
-      | "IRRIGATION"
-      | "WEEDING"
-      | "PHYTO_TREATMENT";
+      "SOWING" | "FERTILIZATION" | "IRRIGATION" | "WEEDING" | "PHYTO_TREATMENT";
     count: number;
     from: string;
     to: string;

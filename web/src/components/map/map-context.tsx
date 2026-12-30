@@ -8,6 +8,7 @@ import type {
   Crop,
   Farm,
   Herd,
+  HerdHealth,
   Parcel,
   Position,
   StockItem,
@@ -31,6 +32,8 @@ type MapContextValue = {
   crops: Crop[];
   buildings: Building[];
   herds: Herd[];
+  /** One for each herd. */
+  health: HerdHealth[];
   /** Every item, archived ones included. */
   stock: StockItem[];
   /** Those that remain to do, the oldest first. */

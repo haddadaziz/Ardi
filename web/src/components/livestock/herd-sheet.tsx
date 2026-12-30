@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 import { removeGrazing, removeMovement } from "@/app/livestock-actions";
+import { HealthNotices } from "@/components/animal-health/parts";
 import { useFarmMap } from "@/components/map/map-context";
 import { RotationHeader } from "@/components/rotation/rotation-header";
 import { buttonStyle } from "@/components/ui/button";
@@ -24,7 +25,8 @@ function Sheet({ herd }: { herd: HerdDetail }) {
   const t = useTranslations("Livestock");
   const showDay = useShowDay();
   const tTasks = useTranslations("Tasks");
-  const { buildings, parcels, tasks, user } = useFarmMap();
+  const { buildings, parcels, tasks, user, ...map } = useFarmMap();
+  const health = map.health.find(({ herdId }) => herdId === herd.id);
   const { id, name, species, breed, origin, headcount, tracking } = herd;
   const isIndividual = tracking === "INDIVIDUAL";
   const tabs: Tab[] = isIndividual
@@ -66,6 +68,7 @@ function Sheet({ herd }: { herd: HerdDetail }) {
           {t("law", { max: MAX_FREE_POULTRY })}
         </p>
       )}
+      {health && <HealthNotices health={health} />}
       <dl className="divide-y divide-line border-y border-line">
         {building && (
           <Fact label={t("building")}>
@@ -80,6 +83,11 @@ function Sheet({ herd }: { herd: HerdDetail }) {
         <Fact label={t("pasture")}>
           <Link href={`${page}/paturage`} className={linkStyle}>
             {pasture?.name ?? t("lead")}
+          </Link>
+        </Fact>
+        <Fact label={t("health")}>
+          <Link href={`${page}/sante`} className={linkStyle}>
+            {t("seeHealth")}
           </Link>
         </Fact>
         <Fact label={t("tasks")}>

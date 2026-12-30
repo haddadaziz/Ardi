@@ -9,6 +9,7 @@ import {
   useTransition,
 } from "react";
 import { useFarmMap } from "@/components/map/map-context";
+import { HealthLine } from "@/components/animal-health/parts";
 import { PageHeading } from "@/components/page-heading";
 import { Button, buttonStyle } from "@/components/ui/button";
 import { FormAlert } from "@/components/ui/form-alert";
@@ -61,7 +62,8 @@ export function OccupancyBar({ headcount, capacity }: Building) {
 export function HerdRow({ herd }: { herd: Herd }) {
   const t = useTranslations("Livestock");
   const format = useFormatter();
-  const { parcels } = useFarmMap();
+  const { parcels, health } = useFarmMap();
+  const own = health.find(({ herdId }) => herdId === herd.id);
   const { id, name, species, breed, headcount, grazing } = herd;
   const pasture = parcels.find(({ id }) => id === grazing?.parcelId);
   return (
@@ -80,6 +82,7 @@ export function HerdRow({ herd }: { herd: Herd }) {
             .filter(Boolean)
             .join(" · ")}
         </span>
+        {own && <HealthLine health={own} />}
       </span>
       <span className="shrink-0 font-semibold tabular-nums">
         {format.number(headcount)}

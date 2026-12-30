@@ -62,6 +62,7 @@ model User {
   assignedTasks   Task[]
   stockMovements  StockMovement[]
   cropIssues      CropIssue[]
+  animalDiseases  AnimalDisease[]
 
   @@index([farmId])
   @@map("users")
@@ -345,12 +346,13 @@ model Herd {
   origin     String?
   createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  farm      Farm           @relation(fields: [farmId], references: [id], onDelete: Restrict)
-  building  Building?      @relation(fields: [buildingId, farmId], references: [id, farmId], onDelete: Restrict)
+  farm      Farm            @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  building  Building?       @relation(fields: [buildingId, farmId], references: [id, farmId], onDelete: Restrict)
   animals   Animal[]
   movements HerdMovement[]
   grazings  Grazing[]
   tasks     Task[]
+  diseases  AnimalDisease[]
 
   // Target of the foreign keys that check the farm.
   @@unique([id, farmId])
@@ -382,11 +384,13 @@ model Animal {
   birthDate  DateTime? @map("birth_date") @db.Date
   motherId   String?   @map("mother_id") @db.Uuid
 
-  farm      Farm           @relation(fields: [farmId], references: [id], onDelete: Restrict)
-  herd      Herd           @relation(fields: [herdId, farmId], references: [id, farmId], onDelete: Cascade)
-  mother    Animal?        @relation("Mother", fields: [motherId], references: [id], onDelete: SetNull)
-  children  Animal[]       @relation("Mother")
+  farm      Farm            @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  herd      Herd            @relation(fields: [herdId, farmId], references: [id, farmId], onDelete: Cascade)
+  mother    Animal?         @relation("Mother", fields: [motherId], references: [id], onDelete: SetNull)
+  children  Animal[]        @relation("Mother")
   movements HerdMovement[]
+  cares     TaskAnimal[]
+  diseases  AnimalDisease[]
 
   @@unique([farmId, tagNumber])
   @@index([herdId])
@@ -448,6 +452,32 @@ model Grazing {
   @@map("grazings")
 }
 
+/// A disease seen on an animal, or on a whole herd. The care given for it is a Task.
+model AnimalDisease {
+  id           String        @id @default(uuid()) @db.Uuid
+  /// The herd on the day it was seen: the disease follows the animal, if there is one.
+  herdId       String        @map("herd_id") @db.Uuid
+  /// Empty when the whole herd is concerned.
+  animalId     String?       @map("animal_id") @db.Uuid
+  reportedById String?       @map("reported_by_id") @db.Uuid
+  /// Such as "Mammite".
+  name         String
+  severity     SeverityLevel
+  observedOn   DateTime      @map("observed_on") @db.Date
+  /// Empty while it lasts. SQL: not before observedOn.
+  resolvedOn   DateTime?     @map("resolved_on") @db.Date
+  notes        String?
+
+  herd       Herd    @relation(fields: [herdId], references: [id], onDelete: Cascade)
+  animal     Animal? @relation(fields: [animalId], references: [id], onDelete: Cascade)
+  reportedBy User?   @relation(fields: [reportedById], references: [id], onDelete: SetNull)
+
+  @@index([herdId, observedOn])
+  @@index([animalId])
+  @@index([reportedById])
+  @@map("animal_diseases")
+}
+
 // ------------------------------------------------------------------- Tasks
 
 enum TaskType {
@@ -460,6 +490,9 @@ enum TaskType {
   FEEDING
   CLEANING
   OTHER
+  VACCINATION
+  VET_TREATMENT
+  VET_VISIT
 
   @@map("task_type")
 }
@@ -480,8 +513,8 @@ enum LaborUnit {
   @@map("labor_unit")
 }
 
-/// SQL: on a parcel or on a herd, never both. FEEDING and CLEANING are for a herd, the
-/// other types for a parcel, and OTHER for both.
+/// SQL: on a parcel or on a herd, never both. FEEDING, CLEANING and the cares are for a
+/// herd, the other types for a parcel, and OTHER for both.
 model Task {
   id             String     @id @default(uuid()) @db.Uuid
   farmId         String     @map("farm_id") @db.Uuid
@@ -507,12 +540,32 @@ model Task {
   /// SQL: required for a COMPLETED treatment, so that the harvest block cannot be skipped.
   darEndDate     DateTime?  @map("dar_end_date") @db.Date
 
+  /// Days in a row the animals take the product. SQL: > 0, required for VET_TREATMENT.
+  durationDays Int?      @map("duration_days")
+  /// As the veterinarian wrote it, such as "1 mL pour 10 kg".
+  dosage       String?
+  /// Days to wait after the last dose. SQL: >= 0, required for a vaccination and a
+  /// veterinary treatment: meat, then milk or eggs.
+  meatDays     Int?      @map("meat_days")
+  milkDays     Int?      @map("milk_days")
+  eggDays      Int?      @map("egg_days")
+  /// First day on which each product can be sold again. SQL: required once COMPLETED.
+  meatEndDate  DateTime? @map("meat_end_date") @db.Date
+  milkEndDate  DateTime? @map("milk_end_date") @db.Date
+  eggEndDate   DateTime? @map("egg_end_date") @db.Date
+  /// The care that this one repeats, such as the first injection of a vaccine.
+  reminderOfId String?   @map("reminder_of_id") @db.Uuid
+
   farm           Farm            @relation(fields: [farmId], references: [id], onDelete: Restrict)
   parcel         Parcel?         @relation(fields: [parcelId, farmId], references: [id, farmId], onDelete: Restrict)
   herd           Herd?           @relation(fields: [herdId, farmId], references: [id, farmId], onDelete: Restrict)
   cropRotation   CropRotation?   @relation(fields: [cropRotationId, parcelId], references: [id, parcelId], onDelete: Restrict)
   assignedTo     User            @relation(fields: [assignedToId], references: [id], onDelete: Restrict)
+  reminderOf     Task?           @relation("Reminder", fields: [reminderOfId], references: [id], onDelete: SetNull)
+  reminders      Task[]          @relation("Reminder")
   inputs         TaskInput[]
+  /// The animals of a care, followed one by one. Empty before it is done: the whole herd.
+  animals        TaskAnimal[]
   stockMovements StockMovement[]
 
   @@index([farmId, scheduledDate])
@@ -520,7 +573,21 @@ model Task {
   @@index([herdId])
   @@index([cropRotationId])
   @@index([assignedToId])
+  @@index([reminderOfId])
   @@map("tasks")
+}
+
+/// Kept once the animal has moved to another herd: its withdrawal period goes with it.
+model TaskAnimal {
+  taskId   String @map("task_id") @db.Uuid
+  animalId String @map("animal_id") @db.Uuid
+
+  task   Task   @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  animal Animal @relation(fields: [animalId], references: [id], onDelete: Restrict)
+
+  @@id([taskId, animalId])
+  @@index([animalId])
+  @@map("task_animals")
 }
 
 model TaskInput {

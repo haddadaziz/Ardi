@@ -3,15 +3,23 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import {
+  CARE_TYPES,
+  findCareProblem,
+  isCare,
+} from '../animal-health/care-rules.js';
+import { withdrawalEndOf } from '../animal-health/withdrawal.js';
 import { conflict, invalidField } from '../common/errors/refusals.js';
 import { PrismaService } from '../database/prisma.service.js';
 import {
+  type Herd,
   type InputItem,
   Prisma,
   type TaskType,
   type User,
 } from '../generated/prisma/client.js';
-import { findHerd } from '../livestock/livestock-rules.js';
+import { EXIT_TYPES, presentOn } from '../livestock/headcount.js';
+import { findHerd, lockLivestock } from '../livestock/livestock-rules.js';
 import { refuseDar } from '../parcels/dar.js';
 import type { ParcelWithSeasons } from '../parcels/parcel.dto.js';
 import { findParcel, lockParcel } from '../parcels/parcels.service.js';
@@ -20,6 +28,7 @@ import { isInPlace } from '../parcels/season-rules.js';
 import { lockItem, writeMovement } from '../stock/stock.service.js';
 import {
   type CompleteTaskDto,
+  type RecordTaskDto,
   type SaveTaskDto,
   type TasksQueryDto,
   type TaskWithDetails,
@@ -35,7 +44,7 @@ import {
 
 const MAX_HISTORY = 100;
 
-type Work = Omit<CompleteTaskDto, 'completedOn'>;
+type Work = Omit<CompleteTaskDto, 'completedOn' | 'nextOn'>;
 
 @Injectable()
 export class TasksService {
@@ -44,7 +53,7 @@ export class TasksService {
   /** Those of a month, of a parcel or of a herd. Otherwise, all that remain to do. */
   findAll(
     farmId: string,
-    { month, parcelId, herdId }: TasksQueryDto,
+    { month, parcelId, herdId, isCare: caresOnly }: TasksQueryDto,
   ): Promise<TaskWithDetails[]> {
     const isHistory = Boolean(parcelId ?? herdId);
     return this.prisma.task.findMany({
@@ -52,13 +61,15 @@ export class TasksService {
         farmId,
         parcelId,
         herdId,
+        ...(caresOnly && { type: { in: CARE_TYPES } }),
         ...(month && { OR: inMonth(month) }),
         ...(!month &&
           !isHistory && { status: { in: ['TODO', 'IN_PROGRESS'] } }),
       },
       include: withDetails,
       orderBy: [{ scheduledDate: isHistory ? 'desc' : 'asc' }, { id: 'asc' }],
-      ...(isHistory && !month && { take: MAX_HISTORY }),
+      // The health record of a herd is never cut.
+      ...(isHistory && !month && !caresOnly && { take: MAX_HISTORY }),
     });
   }
 
@@ -68,10 +79,42 @@ export class TasksService {
 
   create(farmId: string, dto: SaveTaskDto): Promise<TaskWithDetails> {
     return this.prisma.$transaction(async (tx) => {
-      const { inputs, ...values } = await toPlan(tx, farmId, dto);
+      const { inputs, animals, ...values } = await toPlan(tx, farmId, dto);
       const { id } = await tx.task.create({
-        data: { ...values, farmId, inputs: { create: inputs } },
+        data: {
+          ...values,
+          farmId,
+          inputs: { create: inputs },
+          animals: { create: animals },
+        },
       });
+      return findTask(tx, farmId, id);
+    });
+  }
+
+  /** For a work that nobody had planned: written down and finished in one go. */
+  record(
+    user: User,
+    farmId: string,
+    { completedOn, nextOn, ...dto }: RecordTaskDto,
+  ): Promise<TaskWithDetails> {
+    return this.prisma.$transaction(async (tx) => {
+      const { inputs, animals, ...values } = await toPlan(tx, farmId, {
+        ...dto,
+        scheduledDate: completedOn,
+        // One that has left the farm since then can be chosen: finish() checks the day.
+        animalIds: null,
+      });
+      const { id } = await tx.task.create({
+        data: {
+          ...values,
+          farmId,
+          inputs: { create: inputs },
+          animals: { create: animals },
+        },
+      });
+      const task = await findTask(tx, farmId, id);
+      await finish(tx, user, task, { ...dto, completedOn, nextOn });
       return findTask(tx, farmId, id);
     });
   }
@@ -83,10 +126,14 @@ export class TasksService {
   ): Promise<TaskWithDetails> {
     return this.change(farmId, id, async (tx, task) => {
       refuseClosed(task);
-      const { inputs, ...values } = await toPlan(tx, farmId, dto);
+      const { inputs, animals, ...values } = await toPlan(tx, farmId, dto);
       await tx.task.update({
         where: { id },
-        data: { ...values, inputs: { deleteMany: {}, create: inputs } },
+        data: {
+          ...values,
+          inputs: { deleteMany: {}, create: inputs },
+          animals: { deleteMany: {}, create: animals },
+        },
       });
     });
   }
@@ -110,44 +157,14 @@ export class TasksService {
    * missing, nothing is written at all.
    */
   complete(
-    { id: recordedById }: User,
+    user: User,
     farmId: string,
     id: string,
-    { completedOn, ...work }: CompleteTaskDto,
+    dto: CompleteTaskDto,
   ): Promise<TaskWithDetails> {
     return this.change(farmId, id, async (tx, task) => {
       refuseClosed(task);
-      const { type, parcelId } = task;
-      const date = new Date(completedOn);
-      const parcel = parcelId ? await openParcel(tx, farmId, parcelId) : null;
-      if (type === 'HARVEST' && parcel) await refuseDar(tx, parcel.id, date);
-
-      const items = await lockItems(tx, farmId, work.inputs);
-      const { inputs, ...values } = toWork(type, work, items, parcel);
-      for (const { inputItemId, quantity } of inputs) {
-        const item = items.get(inputItemId)!;
-        await writeMovement(tx, item, {
-          type: 'OUT',
-          reason: 'USE',
-          date,
-          quantity,
-          unitCost: item.unitCost,
-          recordedById,
-          taskId: id,
-        });
-      }
-      await tx.task.update({
-        where: { id },
-        data: {
-          ...values,
-          status: 'COMPLETED',
-          completedAt: date,
-          darEndDate:
-            values.darDays === null ? null : darEndOf(date, values.darDays),
-          cropRotationId: parcel && seasonOn(parcel, date),
-          inputs: { deleteMany: {}, create: inputs },
-        },
-      });
+      await finish(tx, user, task, dto);
     });
   }
 
@@ -187,7 +204,18 @@ export class TasksService {
           status: isDone ? 'IN_PROGRESS' : 'TODO',
           completedAt: null,
           darEndDate: null,
+          meatEndDate: null,
+          milkEndDate: null,
+          eggEndDate: null,
           cropRotationId: null,
+        },
+      });
+      // Finishing it again asks for the date of its reminder again.
+      await tx.task.deleteMany({
+        where: {
+          reminderOfId: id,
+          status: 'TODO',
+          stockMovements: { none: {} },
         },
       });
     });
@@ -224,6 +252,138 @@ export class TasksService {
     });
   }
 }
+
+/** Everything that follows from a work that is done. The task must be locked, or new. */
+async function finish(
+  tx: Prisma.TransactionClient,
+  { id: recordedById }: User,
+  { id, farmId, type, parcelId, herdId, ...task }: TaskWithDetails,
+  { completedOn, nextOn = null, ...work }: CompleteTaskDto,
+): Promise<void> {
+  const date = new Date(completedOn);
+  const parcel = parcelId ? await openParcel(tx, farmId, parcelId) : null;
+  if (type === 'HARVEST' && parcel) await refuseDar(tx, parcel.id, date);
+  // A sale of these animals waits, then finds the withdrawal period.
+  if (isCare(type)) await lockLivestock(tx, farmId);
+  const herd = herdId ? await findHerd(tx, farmId, herdId) : null;
+  const treated =
+    herd && isCare(type) ? await findTreated(tx, herd, work, date) : [];
+  if (nextOn && (!isCare(type) || nextOn <= completedOn)) {
+    throw invalidField(
+      'nextOn',
+      'isAfterCare',
+      'nextOn must follow the day of a care',
+    );
+  }
+
+  const items = await lockItems(tx, farmId, work.inputs);
+  const { inputs, animals, ...values } = toWork(
+    type,
+    work,
+    items,
+    parcel,
+    herd,
+  );
+  for (const { inputItemId, quantity } of inputs) {
+    const item = items.get(inputItemId)!;
+    await writeMovement(tx, item, {
+      type: 'OUT',
+      reason: 'USE',
+      date,
+      quantity,
+      unitCost: item.unitCost,
+      recordedById,
+      taskId: id,
+    });
+  }
+  const { darDays, durationDays, meatDays, milkDays, eggDays } = values;
+  const endAfter = (days: number | null) =>
+    days === null ? null : withdrawalEndOf(date, durationDays ?? 1, days);
+  await tx.task.update({
+    where: { id },
+    data: {
+      ...values,
+      status: 'COMPLETED',
+      completedAt: date,
+      darEndDate: darDays === null ? null : darEndOf(date, darDays),
+      meatEndDate: endAfter(meatDays),
+      milkEndDate: endAfter(milkDays),
+      eggEndDate: endAfter(eggDays),
+      cropRotationId: parcel && seasonOn(parcel, date),
+      inputs: { deleteMany: {}, create: inputs },
+      // Their withdrawal period follows them to another herd.
+      animals: { deleteMany: {}, create: treated },
+    },
+  });
+  if (nextOn) {
+    await tx.task.create({
+      data: {
+        ...values,
+        farmId,
+        herdId,
+        type,
+        title: task.title,
+        assignedToId: task.assignedToId,
+        scheduledDate: new Date(nextOn),
+        reminderOfId: id,
+        notes: null,
+        inputs: { create: inputs },
+        animals: { create: animals },
+      },
+    });
+  }
+}
+
+/**
+ * The animals that received the care: those chosen, or everyone there on that day. An
+ * animal that was already sold or dead is refused.
+ */
+async function findTreated(
+  client: Prisma.TransactionClient,
+  { id: herdId, tracking }: Herd,
+  { animalIds }: Work,
+  day: Date,
+): Promise<{ animalId: string }[]> {
+  const movements = await client.herdMovement.findMany({ where: { herdId } });
+  const isThere = (animalId?: string) =>
+    presentOn(
+      movements.filter((one) => !animalId || one.animalId === animalId),
+      day,
+    ) > 0;
+  if (!isThere()) {
+    throw conflict('NO_ANIMAL_ON_DAY', 'This herd had no animal on that day');
+  }
+  if (tracking === 'BATCH') return [];
+  if (animalIds && !animalIds.every(isThere)) throw notInHerd();
+  const everyone = new Set(movements.flatMap(({ animalId }) => animalId ?? []));
+  return (animalIds ?? [...everyone].filter(isThere)).map((animalId) => ({
+    animalId,
+  }));
+}
+
+/** The animals chosen for a planned care are still in the herd. */
+async function requireAnimals(
+  client: Prisma.TransactionClient,
+  { id: herdId, farmId }: Herd,
+  animalIds: string[],
+): Promise<void> {
+  await lockLivestock(client, farmId);
+  const count = await client.animal.count({
+    where: {
+      id: { in: animalIds },
+      herdId,
+      movements: { none: { type: { in: [...EXIT_TYPES] } } },
+    },
+  });
+  if (count !== animalIds.length) throw notInHerd();
+}
+
+const notInHerd = () =>
+  invalidField(
+    'animalIds',
+    'areInHerd',
+    'The animals must be in this herd on that day',
+  );
 
 /** The day it was done counts, or the day it is planned until then. */
 function inMonth(month: string): Prisma.TaskWhereInput[] {
@@ -294,7 +454,10 @@ async function toPlan(
     throw invalidField('type', 'suitsTarget', 'This work is done elsewhere');
   }
   const parcel = parcelId ? await openParcel(client, farmId, parcelId) : null;
-  if (herdId) await findHerd(client, farmId, herdId);
+  const herd = herdId ? await findHerd(client, farmId, herdId) : null;
+  if (herd && work.animalIds) {
+    await requireAnimals(client, herd, work.animalIds);
+  }
   const member = await client.user.findFirst({
     where: { id: assignedToId, farmId },
   });
@@ -313,26 +476,50 @@ async function toPlan(
     herdId,
     assignedToId,
     scheduledDate: new Date(scheduledDate),
-    ...toWork(type, work, items, parcel),
+    ...toWork(type, work, items, parcel, herd),
   };
 }
 
 function toWork(
   type: TaskType,
-  { inputs, labor, waterVolumeM3 = null, darDays = null, notes = null }: Work,
+  { inputs, labor, waterVolumeM3 = null, darDays = null, ...work }: Work,
   items: Map<string, InputItem>,
   parcel: ParcelWithSeasons | null,
+  herd: Herd | null,
 ) {
-  const problem = findWorkProblem(type, {
-    categories: [...items.values()].map(({ category }) => category),
-    hasWater: waterVolumeM3 !== null,
-    darDays,
-  });
+  const { durationDays = null, dosage = null, withdrawal = null } = work;
+  const { animalIds, notes = null } = work;
+  const categories = [...items.values()].map(({ category }) => category);
+  const problem =
+    findWorkProblem(type, {
+      categories,
+      hasWater: waterVolumeM3 !== null,
+      darDays,
+    }) ??
+    findCareProblem(type, herd?.species ?? null, {
+      categories,
+      durationDays,
+      dosage,
+      withdrawal,
+    });
   if (problem) throw invalidField(problem.field, problem.rule, problem.message);
+  if (animalIds && (!isCare(type) || herd?.tracking !== 'INDIVIDUAL')) {
+    throw invalidField(
+      'animalIds',
+      'suitsTracking',
+      'Animals are chosen for a care, in a herd followed one by one',
+    );
+  }
   return {
     notes,
     waterVolumeM3,
     darDays,
+    durationDays,
+    dosage,
+    meatDays: withdrawal?.meatDays ?? null,
+    milkDays: withdrawal?.milkDays ?? null,
+    eggDays: withdrawal?.eggDays ?? null,
+    animals: (animalIds ?? []).map((animalId) => ({ animalId })),
     laborQuantity: labor?.quantity ?? null,
     laborUnit: labor?.unit ?? null,
     laborUnitCost: labor?.unitCost ?? null,

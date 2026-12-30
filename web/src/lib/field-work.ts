@@ -1,5 +1,5 @@
 import "server-only";
-import type { CropIssue, HarvestLot, Task } from "./api";
+import type { CropIssue, HarvestLot, HerdHealthDetail, Task } from "./api";
 import { callAsUser } from "./session";
 
 /** Null for a task that does not exist: its page says so. */
@@ -9,6 +9,16 @@ export const readTask = (id: string) =>
 export const readTasksOf = async (target: "parcelId" | "herdId", id: string) =>
   (await readOrNull<Task[]>(`/tasks?${target}=${encodeURIComponent(id)}`)) ??
   [];
+
+/** Every vaccination, treatment and visit of a herd, the latest first. */
+export const readCares = async (herdId: string) =>
+  (await readOrNull<Task[]>(
+    `/tasks?isCare=true&herdId=${encodeURIComponent(herdId)}`,
+  )) ?? [];
+
+/** Null for a herd that does not exist: its page says so. */
+export const readHerdHealth = (herdId: string) =>
+  readOrNull<HerdHealthDetail>(`/herds/${encodeURIComponent(herdId)}/health`);
 
 /** Empty for a parcel that does not exist: its page says so. */
 export const readIssues = async (parcelId: string) =>

@@ -10,7 +10,15 @@ const parcelTypes: TaskType[] = [
   "HARVEST",
   "OTHER",
 ];
-const herdTypes: TaskType[] = ["FEEDING", "CLEANING", "OTHER"];
+const careTypes: TaskType[] = ["VACCINATION", "VET_TREATMENT", "VET_VISIT"];
+const herdTypes: TaskType[] = [...careTypes, "FEEDING", "CLEANING", "OTHER"];
+
+/** What the health record of a herd is made of. */
+export const isCare = (type: string) => careTypes.some((care) => care === type);
+
+/** Something stays in the animal: its products wait before they are sold. */
+export const hasWithdrawal = (type: string) =>
+  type === "VACCINATION" || type === "VET_TREATMENT";
 
 export const typesFor = (isHerd: boolean) => (isHerd ? herdTypes : parcelTypes);
 

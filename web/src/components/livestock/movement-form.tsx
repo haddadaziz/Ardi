@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { recordMovement } from "@/app/livestock-actions";
+import { SaleNotice } from "@/components/animal-health/parts";
 import { useFarmMap } from "@/components/map/map-context";
 import { RotationHeader } from "@/components/rotation/rotation-header";
 import { Button } from "@/components/ui/button";
@@ -164,6 +165,9 @@ function Form({
           maxLength={300}
           placeholder={t("optional")}
         />
+        {(chosen === "SALE" || chosen === "SLAUGHTER") && (
+          <SaleNotice herdId={herd.id} />
+        )}
         <FormAlert code={isPending ? undefined : state.errorCode} />
         <Button type="submit" pending={isPending}>
           {t(isPending ? "saving" : "save")}

@@ -6,6 +6,7 @@ import type {
   Crop,
   Farm,
   Herd,
+  HerdHealth,
   Parcel,
   StockItem,
   Task,
@@ -24,13 +25,14 @@ export default async function MapLayout({ children }: LayoutProps<"/">) {
   const weather = callAsUser<Weather>("/weather").then((result) =>
     result.ok ? result.data : null,
   );
-  const [farm, parcels, crops, buildings, herds, stock, tasks] =
+  const [farm, parcels, crops, buildings, herds, health, stock, tasks] =
     await Promise.all([
       readAsUser<Farm>("/farms/mine"),
       readAsUser<Parcel[]>("/parcels"),
       readAsUser<Crop[]>("/crops"),
       readAsUser<Building[]>("/buildings"),
       readAsUser<Herd[]>("/herds"),
+      readAsUser<HerdHealth[]>("/animal-health"),
       readAsUser<StockItem[]>("/stock/items"),
       readAsUser<Task[]>("/tasks"),
     ]);
@@ -43,6 +45,7 @@ export default async function MapLayout({ children }: LayoutProps<"/">) {
       crops={crops}
       buildings={buildings}
       herds={herds}
+      health={health}
       stock={stock}
       tasks={tasks}
       weather={weather}

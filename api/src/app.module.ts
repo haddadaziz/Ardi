@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { AnimalHealthModule } from './animal-health/animal-health.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { validateEnvironment } from './config/environment.js';
 import { FarmsModule } from './farms/farms.module.js';
@@ -25,6 +26,7 @@ import { WeatherModule } from './weather/weather.module.js';
     InvitationsModule,
     ParcelsModule,
     LivestockModule,
+    AnimalHealthModule,
     StockModule,
     TasksModule,
     HarvestsModule,

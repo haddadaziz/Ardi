@@ -16,6 +16,7 @@ import { TaskWeather } from "@/components/weather/task-weather";
 import type { Task } from "@/lib/api";
 import { isLate, isOpen, roundDose } from "@/lib/tasks";
 import { MissingTask, StatusName, usePlaceName } from "./parts";
+import { isCare } from "./task-types";
 
 export function TaskSheet({ task }: { task: Task | null }) {
   return task ? <Sheet key={task.id} task={task} /> : <MissingTask />;
@@ -41,6 +42,7 @@ function Sheet({ task }: { task: Task }) {
   const { parcels } = useFarmMap();
   const { id, title, type, status, parcelId, herdId, assignedTo } = task;
   const { completedOn, scheduledDate, labor, notes, inputs } = task;
+  const { animals, dosage, durationDays, withdrawal, reminder } = task;
   const { waterVolumeM3, darDays, darEndDate, laborCost, totalCost } = task;
   useShowPlace(task);
   const parcel = parcels.find(({ id }) => id === parcelId);
@@ -108,6 +110,29 @@ function Sheet({ task }: { task: Task }) {
         {darEndDate && (
           <Fact label={t("harvestFrom")}>{showDay(darEndDate)}</Fact>
         )}
+        {animals.length > 0 && (
+          <Fact label={t("treated")}>
+            <Treated animals={animals} />
+          </Fact>
+        )}
+        {dosage && <Fact label={t("dosage")}>{dosage}</Fact>}
+        {durationDays !== null && (
+          <Fact label={t("duration")}>
+            {t("days", { count: durationDays })}
+          </Fact>
+        )}
+        {withdrawal && (
+          <Fact label={t("withdrawal")}>
+            <WithdrawalDays task={task} />
+          </Fact>
+        )}
+        {reminder && (
+          <Fact label={t("reminder")}>
+            <Link href={`/interventions/${reminder.id}`} className={linkStyle}>
+              {showDay(reminder.scheduledDate)}
+            </Link>
+          </Fact>
+        )}
         {labor && (
           <Fact label={t("labor")}>
             {showMoney(laborCost)}
@@ -126,7 +151,9 @@ function Sheet({ task }: { task: Task }) {
       {inputs.length > 0 && (
         <section>
           <h2 className="text-sm text-muted">
-            {t(status === "COMPLETED" ? "used" : "planned")}
+            {t(status === "COMPLETED" ? "used" : "planned", {
+              isCare: String(isCare(type)),
+            })}
           </h2>
           <ul className="divide-y divide-line">
             {inputs.map((input) => (
@@ -182,6 +209,41 @@ function Sheet({ task }: { task: Task }) {
       )}
       <Actions task={task} isArchived={isArchived} />
     </article>
+  );
+}
+
+/** A long list of animals would hide the rest of the page. */
+const MAX_TAGS = 6;
+
+function Treated({ animals }: Pick<Task, "animals">) {
+  const t = useTranslations("Livestock");
+  return animals.length > MAX_TAGS
+    ? t("animals", { count: animals.length })
+    : animals.map(({ tagNumber }) => tagNumber).join(", ");
+}
+
+/** How long each product waits, then until when once the care is done. */
+function WithdrawalDays({ task }: { task: Task }) {
+  const t = useTranslations("Tasks");
+  const showDay = useShowDay();
+  const { withdrawal, withdrawalEnds } = task;
+  const rows = [
+    ["MEAT", withdrawal!.meatDays, withdrawalEnds?.meat],
+    ["MILK", withdrawal!.milkDays, withdrawalEnds?.milk],
+    ["EGG", withdrawal!.eggDays, withdrawalEnds?.egg],
+  ] as const;
+  return rows.map(
+    ([product, days, end]) =>
+      days !== null && (
+        <span key={product} className="block">
+          {t(`products.${product}`, { count: days })}
+          {end && days > 0 && (
+            <span className="block text-sm font-normal text-muted">
+              {t("sellFrom", { day: showDay(end) })}
+            </span>
+          )}
+        </span>
+      ),
   );
 }
 

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { AnimalWithdrawals } from "@/components/animal-health/parts";
 import { useFarmMap } from "@/components/map/map-context";
 import { RotationHeader } from "@/components/rotation/rotation-header";
 import { buttonStyle } from "@/components/ui/button";
@@ -42,6 +43,7 @@ export function AnimalSheet({
           {t(`statuses.${status}`)}
         </p>
       )}
+      <AnimalWithdrawals herdId={herd.id} animalId={id} />
       <dl className="divide-y divide-line border-y border-line">
         <Fact label={t("sex")}>{t(`sexes.${sex}`)}</Fact>
         {breed && <Fact label={t("breed")}>{breed}</Fact>}
@@ -60,6 +62,11 @@ export function AnimalSheet({
         {animal.nationalId && (
           <Fact label={t("nationalId")}>{animal.nationalId}</Fact>
         )}
+        <Fact label={t("health")}>
+          <Link href={`${page}/sante?animal=${id}`} className={linkStyle}>
+            {t("seeHealth")}
+          </Link>
+        </Fact>
       </dl>
       <Movements
         herdId={herd.id}

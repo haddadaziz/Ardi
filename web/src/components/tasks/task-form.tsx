@@ -2,19 +2,21 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { completeTask, saveTask } from "@/app/task-actions";
 import { useFarmMap } from "@/components/map/map-context";
 import { RotationHeader } from "@/components/rotation/rotation-header";
 import { Button, buttonStyle } from "@/components/ui/button";
+import { ChoiceField } from "@/components/ui/choice-field";
 import { Field, SelectField } from "@/components/ui/field";
 import { FormAlert } from "@/components/ui/form-alert";
 import { useForm } from "@/components/ui/use-form";
 import type { Member, Task, TaskType } from "@/lib/api";
+import type { FieldErrors } from "@/lib/form-state";
 import { isOpen } from "@/lib/tasks";
 import { MissingTask, usePlaceName } from "./parts";
 import { useShowPlace } from "./task-sheet";
-import { targetOf, typesFor } from "./task-types";
+import { isCare, targetOf, typesFor } from "./task-types";
 import { WorkFields } from "./work-fields";
 
 export function EditTask(props: { task: Task | null; members: Member[] }) {
@@ -36,13 +38,19 @@ type TaskFormProps = {
   members: Member[];
   day: string;
   /** From the page that opened the form. */
-  start?: { target?: string; type?: string; title?: string };
+  start?: {
+    target?: string;
+    type?: string;
+    title?: string;
+    animal?: Task["animals"][number];
+  };
 };
 
 export function TaskForm({ task, members, day, start }: TaskFormProps) {
   const t = useTranslations("TaskForm");
   const tTasks = useTranslations("Tasks");
   const { parcels, herds, user } = useFarmMap();
+  const vaccines = useId();
   const { state, isPending, fieldErrors, formProps } = useForm(saveTask);
   const fields = parcels.filter(({ isArchived }) => !isArchived);
   const targets = [
@@ -58,9 +66,14 @@ export function TaskForm({ task, members, day, start }: TaskFormProps) {
   const [title, setTitle] = useState(task?.title ?? start?.title ?? null);
   const [place, id] = target.split(":");
   const isHerd = place === "herd";
+  const herd = herds.find((herd) => isHerd && herd.id === id);
   // A parcel is not fed: its types are offered again when the place changes.
   const types = typesFor(isHerd);
   const type: TaskType | "" = types.find((type) => type === chosenType) ?? "";
+  const [when, setWhen] = useState<"PLANNED" | "DONE">("PLANNED");
+  // Many cares are written down once given, without having been planned.
+  const canBeDone = !task && isCare(type);
+  const isDone = canBeDone && when === "DONE";
   const exit = task ? `/interventions/${task.id}` : "/interventions";
   useShowPlace({
     parcelId: isHerd ? null : (id ?? null),
@@ -146,9 +159,28 @@ export function TaskForm({ task, members, day, start }: TaskFormProps) {
             ))}
           </SelectField>
         </div>
+        {canBeDone && (
+          <div
+            onChange={({ target }) => {
+              const { name, value } = target as HTMLInputElement;
+              if (name === "when") setWhen(value as "PLANNED" | "DONE");
+            }}
+          >
+            <ChoiceField
+              label={t("when")}
+              name="when"
+              options={[
+                ["PLANNED", t("toDo")],
+                ["DONE", t("alreadyDone")],
+              ]}
+              defaultValue={when}
+            />
+          </div>
+        )}
         <Field
           label={t("name")}
           name="title"
+          list={type === "VACCINATION" && herd ? vaccines : undefined}
           autoComplete="off"
           required
           minLength={2}
@@ -158,15 +190,30 @@ export function TaskForm({ task, members, day, start }: TaskFormProps) {
           onChange={(event) => setTitle(event.target.value)}
           error={fieldErrors.title && t("errors.name")}
         />
+        {type === "VACCINATION" && herd && (
+          // Only suggestions: any other title is accepted.
+          <datalist id={vaccines}>
+            {t(`vaccines.${herd.species}`)
+              .split(", ")
+              .map((disease) => (
+                <option key={disease} value={t("vaccineTitle", { disease })} />
+              ))}
+          </datalist>
+        )}
         <div className="grid grid-cols-2 gap-3">
           <Field
-            label={t("date")}
-            name="scheduledDate"
+            key={when}
+            label={t(isDone ? "completedOn" : "date")}
+            name={isDone ? "completedOn" : "scheduledDate"}
             type="date"
             required
             min="1950-01-01"
+            max={isDone ? day : undefined}
             defaultValue={day}
-            error={fieldErrors.scheduledDate && t("errors.date")}
+            error={
+              (fieldErrors.scheduledDate ?? fieldErrors.completedOn) &&
+              t("errors.date")
+            }
           />
           <SelectField
             isNarrow
@@ -187,13 +234,17 @@ export function TaskForm({ task, members, day, start }: TaskFormProps) {
           <WorkFields
             type={type}
             parcel={fields.find((parcel) => !isHerd && parcel.id === id)}
+            herd={herd}
             task={task}
+            animals={start?.animal && [start.animal]}
+            isDone={isDone}
             fieldErrors={fieldErrors}
           />
         )}
+        {isDone && <NextField day={day} fieldErrors={fieldErrors} />}
         <FormAlert code={isPending ? undefined : state.errorCode} />
         <Button type="submit" pending={isPending}>
-          {t(isPending ? "saving" : task ? "save" : "create")}
+          {t(isPending ? "saving" : task || isDone ? "save" : "create")}
         </Button>
       </form>
     </div>
@@ -209,11 +260,26 @@ export function FinishTask(props: { task: Task | null; today: string }) {
   );
 }
 
+/** When to do it again: Ardi plans it at once. */
+function NextField(props: { day: string; fieldErrors: FieldErrors }) {
+  const t = useTranslations("TaskForm");
+  return (
+    <Field
+      label={t("nextOn")}
+      name="nextOn"
+      type="date"
+      min={props.day}
+      hint={t("nextOnHint")}
+      error={props.fieldErrors.nextOn && t("errors.nextOn")}
+    />
+  );
+}
+
 /** Starts from the plan: only what changed has to be written. */
 function FinishForm({ task, today }: { task: Task; today: string }) {
   const t = useTranslations("TaskForm");
   const placeName = usePlaceName();
-  const { parcels } = useFarmMap();
+  const { parcels, herds } = useFarmMap();
   const { state, isPending, fieldErrors, formProps } = useForm(completeTask);
   useShowPlace(task);
   return (
@@ -240,9 +306,13 @@ function FinishForm({ task, today }: { task: Task; today: string }) {
           isDone
           type={task.type}
           parcel={parcels.find(({ id }) => id === task.parcelId)}
+          herd={herds.find(({ id }) => id === task.herdId)}
           task={task}
           fieldErrors={fieldErrors}
         />
+        {isCare(task.type) && (
+          <NextField day={today} fieldErrors={fieldErrors} />
+        )}
         <FormAlert code={isPending ? undefined : state.errorCode} />
         <Button type="submit" pending={isPending}>
           {t(isPending ? "saving" : "finish")}

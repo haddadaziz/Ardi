@@ -75,7 +75,7 @@ Pour voir les tables dans le navigateur, ouvrez http://localhost:8080/?pgsql=db&
 | `npm run db:deploy` | Applique les migrations existantes |
 | `npm run db:studio` | Ouvre Prisma Studio, autre façon de voir et modifier les données |
 
-Certaines règles sont écrites en SQL, car Prisma ne sait pas les exprimer (`..._business_rules/migration.sql`) : stock jamais négatif, superficie positive, DAR obligatoire pour un traitement, une seule saison en cours par parcelle, une seule invitation en attente par e-mail. Celles de l'élevage sont dans `..._livestock/migration.sql` : capacité positive, suivi imposé par l'espèce, un seul pâturage en cours par troupeau. Celles des stocks sont dans `..._stock/migration.sql` : nom d'article unique dans l'exploitation, motif cohérent avec le sens du mouvement. Celle des récoltes est dans `..._harvest_lots/migration.sql` : forme du code d'un lot. Celles des interventions sont dans `..._tasks_and_crop_issues/migration.sql` : une parcelle ou un troupeau, jamais les deux, et un travail qui leur convient. La base refuse aussi une tâche ou un lot rattaché à la parcelle d'une autre exploitation.
+Certaines règles sont écrites en SQL, car Prisma ne sait pas les exprimer (`..._business_rules/migration.sql`) : stock jamais négatif, superficie positive, DAR obligatoire pour un traitement, une seule saison en cours par parcelle, une seule invitation en attente par e-mail. Celles de l'élevage sont dans `..._livestock/migration.sql` : capacité positive, suivi imposé par l'espèce, un seul pâturage en cours par troupeau. Celles des stocks sont dans `..._stock/migration.sql` : nom d'article unique dans l'exploitation, motif cohérent avec le sens du mouvement. Celles de la santé animale sont dans `..._animal_health/migration.sql` : durée et délais d'attente obligatoires pour un traitement vétérinaire. Celle des récoltes est dans `..._harvest_lots/migration.sql` : forme du code d'un lot. Celles des interventions sont dans `..._tasks_and_crop_issues/migration.sql` : une parcelle ou un troupeau, jamais les deux, et un travail qui leur convient. La base refuse aussi une tâche ou un lot rattaché à la parcelle d'une autre exploitation.
 
 ## Vérifier le code
 
@@ -256,6 +256,24 @@ Les sources sont affichées sur la carte (« Powered by Esri ⓘ »). Ne les ret
 - **Pâturage** : un seul en cours par troupeau. En commencer un autre termine le précédent.
 - **Volailles** : au-delà de 500 par bande, le site rappelle les obligations de la loi 49-99.
 
+## Santé animale
+
+| Route | Effet |
+| --- | --- |
+| `GET /api/animal-health` | Pour chaque troupeau : délais d'attente en cours, mortalité anormale, maladies et prochain soin |
+| `GET /api/herds/:id/health` | La même chose pour un troupeau, avec ses maladies et les ventes faites pendant un délai |
+| `POST /api/herds/:id/diseases`, `PUT` et `DELETE /api/herds/:id/diseases/:diseaseId` | Signale une maladie, la corrige ou la déclare guérie, la supprime |
+| `POST /api/tasks/done` | Note un soin déjà fait, sans le planifier |
+| `GET /api/tasks?herdId=&isCare=true` | Les soins d'un troupeau |
+
+- **Soins** : une vaccination, un traitement vétérinaire ou une visite est une [intervention](#interventions) sur un troupeau. Le calendrier, le stock et les coûts marchent donc de la même façon. Un animal vendu ou mort ne reçoit plus de soin.
+- **Délais d'attente** : viande, puis lait ou œufs selon l'espèce, en jours. Ils sont obligatoires pour un vaccin et un traitement, 0 s'il n'y en a pas. Ardi n'en propose aucun : ils sont écrits sur la notice ou l'ordonnance.
+- **Calcul** : le délai commence après la dernière dose (`api/src/animal-health/withdrawal.ts`). Il suit l'animal, ou la bande, dans un autre troupeau.
+- **Blocage** : la vente et l'abattage sont refusés pendant un délai viande (409 `WITHDRAWAL_ACTIVE`). Les délais lait et œufs sont affichés. `refuseWithdrawal` les fera respecter quand les lots de lait et d'œufs existeront.
+- **Soin noté en retard** : les ventes déjà faites pendant son délai sont signalées dans le carnet.
+- **Rappel** : en terminant un soin, une date de rappel ajoute le suivant au calendrier.
+- **Mortalité anormale** (`api/src/animal-health/mortality.ts`) : plus de 3 % du troupeau et au moins 2 morts en 7 jours. Les 3 % viennent d'un seuil européen pour les volailles (décision 2005/734/CE, annexe II). Ardi l'applique à toutes les espèces. **C'est un repère, à faire valider par un vétérinaire**, comme les noms de vaccins et de maladies proposés dans les formulaires.
+
 ## Stocks
 
 | Route | Effet |
@@ -294,7 +312,7 @@ Les sources sont affichées sur la carte (« Powered by Esri ⓘ »). Ne les ret
 - **Main-d'œuvre** : un nombre d'heures ou de journées, et un prix par unité.
 - **Coûts** : le technicien voit la main-d'œuvre, qu'il saisit. Le prix des intrants et le coût total ne sont envoyés qu'au gérant.
 - **Traitement phytosanitaire** : il demande un produit de cette catégorie et son délai avant récolte (DAR), écrit sur l'étiquette. Une récolte ne peut pas être terminée avant la fin du délai (409 `DAR_ACTIVE`), voir [Récoltes](#récoltes).
-- **Produits vétérinaires** : refusés ici, en attendant le suivi de la santé animale.
+- **Soins vétérinaires** : ils demandent les délais d'attente et, pour un traitement, une dose et une durée. Voir [Santé animale](#santé-animale).
 
 ## Récoltes
 
@@ -365,7 +383,7 @@ Les diagrammes sont au format **draw.io**, un fichier par diagramme, à ouvrir s
 
 | Diagramme | Contenu |
 | --- | --- |
-| [Classes](docs/diagrams/ardi-diagramme-de-classe.drawio) | `User`, `RefreshToken`, `Farm`, `Invitation`, `Parcel`, `Crop`, `CropRotation`, `SoilAnalysis`, `CropIssue`, `Task`, `TaskInput`, `WeatherAlert` (calculée, sans table), `InputItem`, `StockMovement`, `HarvestLot`, `Building`, `Herd`, `Animal`, `HerdMovement`, `Grazing` et les énumérations |
+| [Classes](docs/diagrams/ardi-diagramme-de-classe.drawio) | `User`, `RefreshToken`, `Farm`, `Invitation`, `Parcel`, `Crop`, `CropRotation`, `SoilAnalysis`, `CropIssue`, `Task`, `TaskInput`, `WeatherAlert` (calculée, sans table), `InputItem`, `StockMovement`, `HarvestLot`, `Building`, `Herd`, `Animal`, `HerdMovement`, `Grazing`, `TaskAnimal`, `AnimalDisease` et les énumérations |
 | [Cas d'utilisation](docs/diagrams/ardi-diagramme-de-cas-d-utilisation.drawio) | `Gérant`, `Technicien`, `Membre de l'exploitation`, `Administrateur Plateforme`, `Visiteur / Acheteur`, `API Open-Meteo` |
 | [Séquence](docs/diagrams/ardi-diagramme-de-sequence.drawio) | 2 pages : validation d'une tâche avec décrémentation atomique du stock (`prisma.$transaction`), puis déclaration d'une récolte avec contrôle DAR |
 | [Gantt](docs/diagrams/ardi-diagramme-de-gantt.drawio) | Planning du MVP sur 12 semaines (6 sprints) |

@@ -9,9 +9,18 @@ import { categories } from "@/components/stock/categories";
 import { Suffix } from "@/components/stock/item-form";
 import { useAmounts } from "@/components/stock/use-amounts";
 import { Field, SelectField } from "@/components/ui/field";
-import type { Labor, Parcel, SoilAdvice, Task, TaskType } from "@/lib/api";
+import type {
+  Herd,
+  Labor,
+  Parcel,
+  SoilAdvice,
+  Task,
+  TaskType,
+} from "@/lib/api";
 import type { FieldErrors } from "@/lib/form-state";
 import { roundDose } from "@/lib/tasks";
+import { CareFields } from "./care-fields";
+import { hasWithdrawal, isCare } from "./task-types";
 
 const MAX_INPUTS = 20;
 
@@ -21,8 +30,11 @@ const round = (quantity: number) => Math.round(quantity * 1000) / 1000;
 type WorkFieldsProps = {
   type: TaskType;
   parcel?: Parcel;
+  herd?: Herd;
   /** What is already written. */
   task?: Task;
+  /** Already chosen, when coming from the page of an animal. */
+  animals?: Task["animals"];
   fieldErrors: FieldErrors;
   /** The work is over: the stock limits what can be written. */
   isDone?: boolean;
@@ -30,7 +42,7 @@ type WorkFieldsProps = {
 
 /** What the work takes, asked in the same way when it is planned and once it is done. */
 export function WorkFields(props: WorkFieldsProps) {
-  const { type, parcel, task, fieldErrors } = props;
+  const { type, parcel, herd, task, fieldErrors } = props;
   const t = useTranslations("TaskForm");
   return (
     <>
@@ -38,7 +50,17 @@ export function WorkFields(props: WorkFieldsProps) {
         <SoilNeeds key={parcel.id} parcelId={parcel.id} />
       )}
       {/* Another type of work uses other items: the lines start again. */}
-      <InputLines key={type} {...props} />
+      {type !== "VET_VISIT" && <InputLines key={type} {...props} />}
+      {herd && isCare(type) && (
+        <CareFields
+          key={herd.id}
+          type={type}
+          herd={herd}
+          task={task}
+          animals={task?.animals ?? props.animals ?? []}
+          fieldErrors={fieldErrors}
+        />
+      )}
       <div className="grid grid-cols-2 gap-3 empty:hidden">
         {type === "IRRIGATION" && (
           <Field
@@ -93,10 +115,16 @@ function InputLines(props: WorkFieldsProps) {
   const tStock = useTranslations("Stock");
   const { stock } = useFarmMap();
   const { showQuantity } = useAmounts();
-  const isTreatment = type === "PHYTO_TREATMENT";
+  /** The category that this work cannot do without. */
+  const needed =
+    type === "PHYTO_TREATMENT"
+      ? "PHYTO"
+      : type === "VET_TREATMENT"
+        ? "VETERINARY"
+        : null;
   const [lines, setLines] = useState<Line[]>(() => {
     const written = task?.type === type ? task.inputs : [];
-    if (written.length === 0 && isTreatment)
+    if (written.length === 0 && needed)
       return [{ key: 0, itemId: "", quantity: "" }];
     return written.map(({ itemId, quantity }, key) => ({
       key,
@@ -107,27 +135,32 @@ function InputLines(props: WorkFieldsProps) {
   const usable = stock.filter(
     ({ isArchived, category }) =>
       !isArchived &&
-      category !== "VETERINARY" &&
-      (isTreatment || category !== "PHYTO"),
+      (category !== "VETERINARY" || hasWithdrawal(type)) &&
+      (category !== "PHYTO" || type === "PHYTO_TREATMENT"),
   );
-  const hasProduct = usable.some(({ category }) => category === "PHYTO");
+  const hasProduct = usable.some(({ category }) => category === needed);
   const change = (key: number, values: Partial<Line>) =>
     setLines((lines) =>
       lines.map((line) => (line.key === key ? { ...line, ...values } : line)),
     );
 
-  if (usable.length === 0 || (isTreatment && !hasProduct)) {
+  if (usable.length === 0 || (needed && !hasProduct)) {
     return (
       <p
-        className={`text-sm text-pretty ${isTreatment ? "text-alert" : "text-muted"}`}
+        className={`text-sm text-pretty ${needed ? "text-alert" : "text-muted"}`}
       >
-        {t(isTreatment ? "noPhyto" : "noItem")}
+        {t(needed ? `noProduct.${needed}` : "noItem")}
       </p>
     );
   }
   return (
     <fieldset className="space-y-2">
-      <legend className="mb-1 font-semibold">{t("inputs")}</legend>
+      <legend className="mb-1 font-semibold">
+        {t(isCare(type) ? "products" : "inputs")}
+      </legend>
+      {type === "VACCINATION" && (
+        <p className="text-sm text-pretty text-muted">{t("vaccineHint")}</p>
+      )}
       {lines.map(({ key, itemId, quantity }) => {
         const item = usable.find(({ id }) => id === itemId);
         const amount = Number(quantity);
@@ -153,6 +186,11 @@ function InputLines(props: WorkFieldsProps) {
                   {t("choose")}
                 </option>
                 {categories
+                  // The products of a care come before the rest of the stock.
+                  .toSorted(
+                    (a, b) =>
+                      Number(b === "VETERINARY") - Number(a === "VETERINARY"),
+                  )
                   .map((category) => ({
                     category,
                     items: usable.filter((item) => item.category === category),
@@ -245,7 +283,7 @@ function InputLines(props: WorkFieldsProps) {
       })}
       {fieldErrors.inputs && (
         <p role="alert" className="text-sm text-alert">
-          {t(isTreatment ? "errors.phyto" : "errors.inputs")}
+          {t(needed ? `errors.products.${needed}` : "errors.inputs")}
         </p>
       )}
       {lines.length < Math.min(MAX_INPUTS, usable.length) && (

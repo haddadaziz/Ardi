@@ -12,6 +12,7 @@ export default async function NewTaskPage({
     const value = query[name];
     return typeof value === "string" ? value : undefined;
   };
+  const animal = read("animal");
   return (
     <TaskForm
       members={await readAsUser<Member[]>("/farms/mine/members")}
@@ -23,6 +24,7 @@ export default async function NewTaskPage({
         }),
         type: read("type"),
         title: read("titre")?.slice(0, 80),
+        animal: animal ? { id: animal, tagNumber: "" } : undefined,
       }}
     />
   );

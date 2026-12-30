@@ -174,6 +174,10 @@ export class HerdLifeController {
   @Delete('animals/:id')
   @ApiOperation({ summary: 'Supprime un animal ajouté par erreur' })
   @ApiOkResponse({ type: HerdDetailDto })
+  @ApiConflictResponse({
+    type: ErrorResponseDto,
+    description: 'ANIMAL_HAS_CARE',
+  })
   async removeAnimal(
     @FarmId() farmId: string,
     @Param('herdId', ParseUUIDPipe) herdId: string,
@@ -194,7 +198,7 @@ export class HerdLifeController {
   @ApiCreatedResponse({ type: HerdDetailDto })
   @ApiConflictResponse({
     type: ErrorResponseDto,
-    description: 'NOT_ENOUGH_ANIMALS ou ANIMAL_GONE',
+    description: 'NOT_ENOUGH_ANIMALS, ANIMAL_GONE ou WITHDRAWAL_ACTIVE',
   })
   async recordMovement(
     @FarmId() farmId: string,
