@@ -75,7 +75,7 @@ Pour voir les tables dans le navigateur, ouvrez http://localhost:8080/?pgsql=db&
 | `npm run db:deploy` | Applique les migrations existantes |
 | `npm run db:studio` | Ouvre Prisma Studio, autre façon de voir et modifier les données |
 
-Certaines règles sont écrites en SQL, car Prisma ne sait pas les exprimer (`..._business_rules/migration.sql`) : stock jamais négatif, superficie positive, DAR obligatoire pour un traitement, une seule saison en cours par parcelle, une seule invitation en attente par e-mail. Celles de l'élevage sont dans `..._livestock/migration.sql` : capacité positive, suivi imposé par l'espèce, un seul pâturage en cours par troupeau. Celles des stocks sont dans `..._stock/migration.sql` : nom d'article unique dans l'exploitation, motif cohérent avec le sens du mouvement. Celles des interventions sont dans `..._tasks_and_crop_issues/migration.sql` : une parcelle ou un troupeau, jamais les deux, et un travail qui leur convient. La base refuse aussi une tâche ou un lot rattaché à la parcelle d'une autre exploitation.
+Certaines règles sont écrites en SQL, car Prisma ne sait pas les exprimer (`..._business_rules/migration.sql`) : stock jamais négatif, superficie positive, DAR obligatoire pour un traitement, une seule saison en cours par parcelle, une seule invitation en attente par e-mail. Celles de l'élevage sont dans `..._livestock/migration.sql` : capacité positive, suivi imposé par l'espèce, un seul pâturage en cours par troupeau. Celles des stocks sont dans `..._stock/migration.sql` : nom d'article unique dans l'exploitation, motif cohérent avec le sens du mouvement. Celle des récoltes est dans `..._harvest_lots/migration.sql` : forme du code d'un lot. Celles des interventions sont dans `..._tasks_and_crop_issues/migration.sql` : une parcelle ou un troupeau, jamais les deux, et un travail qui leur convient. La base refuse aussi une tâche ou un lot rattaché à la parcelle d'une autre exploitation.
 
 ## Vérifier le code
 
@@ -292,8 +292,23 @@ Les sources sont affichées sur la carte (« Powered by Esri ⓘ »). Ne les ret
 - **Réouverture** : les intrants reviennent en stock au prix où ils étaient sortis, avec le motif `RETURN`.
 - **Main-d'œuvre** : un nombre d'heures ou de journées, et un prix par unité.
 - **Coûts** : le technicien voit la main-d'œuvre, qu'il saisit. Le prix des intrants et le coût total ne sont envoyés qu'au gérant.
-- **Traitement phytosanitaire** : il demande un produit de cette catégorie et son délai avant récolte (DAR), écrit sur l'étiquette. Une récolte ne peut pas être terminée avant la fin du délai (409 `DAR_ACTIVE`).
+- **Traitement phytosanitaire** : il demande un produit de cette catégorie et son délai avant récolte (DAR), écrit sur l'étiquette. Une récolte ne peut pas être terminée avant la fin du délai (409 `DAR_ACTIVE`), voir [Récoltes](#récoltes).
 - **Produits vétérinaires** : refusés ici, en attendant le suivi de la santé animale.
+
+## Récoltes
+
+| Route | Effet |
+| --- | --- |
+| `GET /api/harvests` et `GET /api/harvests/:id` | Lots de l'exploitation, ou d'une parcelle (`?parcelId=`), puis l'un d'eux |
+| `POST /api/parcels/:id/harvests` | Déclare un lot : date, quantité en kg, qualité A, B ou C, prix |
+| `PUT /api/harvests/:id` | Corrige un lot |
+| `DELETE /api/harvests/:id` | Le gérant supprime une erreur de saisie |
+
+- **Délai avant récolte (DAR)** : la règle est dans `api/src/parcels/dar.ts`, commune aux lots, aux interventions et à la météo. Un traitement fait le 20 avec un délai de 7 jours interdit la récolte du 20 au 26, et la permet dès le 27. Entre ces dates, déclarer un lot ou y déplacer un lot répond 409 `DAR_ACTIVE`. Seul un traitement terminé compte. La parcelle est verrouillée pendant le contrôle : un traitement ne peut pas s'enregistrer en même temps.
+- **Traitement enregistré en retard** : il a eu lieu, donc il n'est pas refusé. Les lots récoltés pendant son délai sont alors signalés (`brokenDar`). Ce signalement est recalculé à chaque lecture, jamais enregistré.
+- **Culture** : celle qui occupait la parcelle le jour de la récolte. Sans culture ce jour-là, le lot est refusé (409 `NO_CROP_ON_DAY`).
+- **Code** : unique et tiré au hasard, par exemple `ARDI-7K4M-9QXT`, sans caractères qui se ressemblent. Le QR code et la page publique viendront avec ARDI-19.
+- **Prix** : réservés au gérant. Un technicien déclare et corrige les lots, sans voir ni saisir de prix.
 
 ## Météo
 
@@ -313,6 +328,7 @@ Les sources sont affichées sur la carte (« Powered by Esri ⓘ »). Ne les ret
 | Vent violent | Rafales de 60 km/h |
 
 - **Stade de la culture** (`api/src/weather/crop-stages.ts`) : estimé d'après la date de semis, ou le mois pour un verger. Durées tirées du [bulletin 56 de la FAO](https://www.fao.org/4/x0490e/x0490e0b.htm), températures de gel de son [guide sur le gel](https://www.fao.org/4/y7223e/y7223e0a.htm), complétées par des choix d'Ardi. **Ce sont des repères, à faire valider par un agronome et un vétérinaire.**
+- **Récolter avant la pluie** : conseillé pour une culture mûre, sauf si le délai avant récolte d'un traitement court encore jusqu'à la pluie.
 - **Interventions gênées** : une irrigation ou un traitement prévu au mauvais moment est cité dans l'alerte, et sa fiche conseille de le déplacer.
 - **Usage commercial** : le serveur gratuit est [réservé à un usage non commercial](https://open-meteo.com/en/terms). Avec un abonnement, mettez `OPEN_METEO_URL=https://customer-api.open-meteo.com` et `OPEN_METEO_API_KEY=...` dans `.env`. La mention d'Open-Meteo est obligatoire : ne la retirez pas.
 

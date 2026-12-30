@@ -645,19 +645,23 @@ enum QualityGrade {
   @@map("quality_grade")
 }
 
+/// Whether its pre-harvest interval was respected is never stored: src/parcels/dar.ts.
 model HarvestLot {
   id                  String       @id @default(uuid()) @db.Uuid
   farmId              String       @map("farm_id") @db.Uuid
   parcelId            String       @map("parcel_id") @db.Uuid
   cropRotationId      String       @map("crop_rotation_id") @db.Uuid
+  /// Such as ARDI-7K4M-9QXT, drawn at random. SQL: capital letters and digits.
   lotCode             String       @unique @map("lot_code")
   harvestDate         DateTime     @map("harvest_date") @db.Date
   /// SQL: > 0.
   quantityKg          Decimal      @map("quantity_kg") @db.Decimal(12, 3)
   qualityGrade        QualityGrade @map("quality_grade")
-  estimatedPricePerKg Decimal      @map("estimated_price_per_kg") @db.Decimal(12, 2)
+  /// The prices are for the manager. SQL: >= 0.
+  estimatedPricePerKg Decimal?     @map("estimated_price_per_kg") @db.Decimal(12, 2)
   actualPricePerKg    Decimal?     @map("actual_price_per_kg") @db.Decimal(12, 2)
-  qrCodeUrl           String       @map("qr_code_url")
+  /// Empty until the public page of the lot exists.
+  qrCodeUrl           String?      @map("qr_code_url")
 
   farm         Farm         @relation(fields: [farmId], references: [id], onDelete: Restrict)
   parcel       Parcel       @relation(fields: [parcelId, farmId], references: [id, farmId], onDelete: Restrict)

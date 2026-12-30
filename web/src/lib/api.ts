@@ -163,6 +163,17 @@ export type Parcel = {
   soil: { analysisDate: string; level: SoilLevel; alerts: number } | null;
   /** From the diseases and the pests that last, the gravest first. */
   health: { level: SoilLevel; issues: string[] };
+  /** The treatment that forbids a harvest today. */
+  dar: Dar | null;
+};
+
+/** The pre-harvest interval of a treatment. */
+export type Dar = {
+  taskId: string;
+  title: string;
+  treatedOn: string;
+  /** First day on which a harvest is allowed again. */
+  endDate: string;
 };
 
 export type Severity = "LOW" | "MEDIUM" | "HIGH";
@@ -369,6 +380,24 @@ export type Task = {
   laborCost: number;
   /** Once finished, and empty for a technician. */
   totalCost: number | null;
+};
+
+export type HarvestLot = {
+  id: string;
+  lotCode: string;
+  parcelId: string;
+  cropCode: string;
+  /** Such as "2026-2027", from the day of the harvest. */
+  season: string;
+  harvestDate: string;
+  quantityKg: number;
+  qualityGrade: "A" | "B" | "C";
+  /** Dirhams per kilo. The prices are empty for a technician. */
+  estimatedPricePerKg: number | null;
+  actualPricePerKg: number | null;
+  value: number | null;
+  /** A treatment written down after the lot, whose interval was not over. */
+  brokenDar: Dar | null;
 };
 
 export type CropStage = "DORMANT" | "GROWING" | "FLOWERING" | "RIPENING";

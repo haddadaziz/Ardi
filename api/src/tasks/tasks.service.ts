@@ -12,9 +12,11 @@ import {
   type User,
 } from '../generated/prisma/client.js';
 import { findHerd } from '../livestock/livestock-rules.js';
+import { refuseDar } from '../parcels/dar.js';
 import type { ParcelWithSeasons } from '../parcels/parcel.dto.js';
 import { findParcel, lockParcel } from '../parcels/parcels.service.js';
 import { today } from '../parcels/season.js';
+import { isInPlace } from '../parcels/season-rules.js';
 import { lockItem, writeMovement } from '../stock/stock.service.js';
 import {
   type CompleteTaskDto,
@@ -366,30 +368,8 @@ async function lockItems(
   return items;
 }
 
-/** The parcel must be locked before, so that a treatment cannot slip in. */
-async function refuseDar(
-  client: Prisma.TransactionClient,
-  parcelId: string,
-  date: Date,
-): Promise<void> {
-  const treatment = await client.task.findFirst({
-    where: {
-      parcelId,
-      status: 'COMPLETED',
-      completedAt: { lte: date },
-      darEndDate: { gt: date },
-    },
-  });
-  if (treatment) {
-    throw conflict('DAR_ACTIVE', 'The pre-harvest interval is not over');
-  }
-}
-
 const seasonOn = (
   { cropRotations }: ParcelWithSeasons,
   date: Date,
 ): string | null =>
-  cropRotations.find(
-    ({ sowingDate, endDate }) =>
-      sowingDate <= date && (!endDate || endDate >= date),
-  )?.id ?? null;
+  cropRotations.find((season) => isInPlace(season, date))?.id ?? null;

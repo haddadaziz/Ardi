@@ -28,14 +28,30 @@ export function usePlaceName() {
     [...parcels, ...herds].find(({ id }) => id === (parcelId ?? herdId))?.name;
 }
 
+/** The day at the start of a row. */
+export function DayMark({ day, isAlert }: { day: string; isAlert?: boolean }) {
+  const format = useFormatter();
+  const date = new Date(`${day}T00:00:00Z`);
+  return (
+    <span
+      className={`w-10 shrink-0 text-center leading-tight ${isAlert ? "text-alert" : ""}`}
+    >
+      <span className="block text-lg font-bold tabular-nums">
+        {format.dateTime(date, { day: "numeric", timeZone: "UTC" })}
+      </span>
+      <span className="block text-xs text-muted">
+        {format.dateTime(date, { month: "short", timeZone: "UTC" })}
+      </span>
+    </span>
+  );
+}
+
 /** A task in a list, its day first. Pointing at it lights up its parcel. */
 export function TaskRow({ task }: { task: Task }) {
-  const format = useFormatter();
   const placeName = usePlaceName();
   const { showMoney } = useAmounts();
   const { point } = useFarmMap();
   const { id, title, status, assignedTo, parcelId, totalCost } = task;
-  const date = new Date(`${dayOf(task)}T00:00:00Z`);
   return (
     <Link
       href={`/interventions/${id}`}
@@ -45,16 +61,7 @@ export function TaskRow({ task }: { task: Task }) {
       onPointerLeave={() => point(null)}
       className="flex min-h-11 items-center gap-3 rounded-2xl px-3 py-2 transition-colors duration-200 hover:bg-surface"
     >
-      <span
-        className={`w-10 shrink-0 text-center leading-tight ${isLate(task) ? "text-alert" : ""}`}
-      >
-        <span className="block text-lg font-bold tabular-nums">
-          {format.dateTime(date, { day: "numeric", timeZone: "UTC" })}
-        </span>
-        <span className="block text-xs text-muted">
-          {format.dateTime(date, { month: "short", timeZone: "UTC" })}
-        </span>
-      </span>
+      <DayMark day={dayOf(task)} isAlert={isLate(task)} />
       <span className="min-w-0 grow">
         <span
           className={`block truncate font-semibold ${status === "CANCELLED" ? "text-muted line-through" : ""}`}

@@ -326,6 +326,14 @@ describe('Database schema', () => {
         }),
     ],
     [
+      'a lot whose code is hard to read',
+      /harvest_lots_code_format/,
+      () =>
+        prisma.harvestLot.create({
+          data: { ...other.lot, lotCode: 'lot 1' },
+        }),
+    ],
+    [
       'deleting a parcel that has history',
       /parcel_id/,
       () => prisma.parcel.delete({ where: { id: mine.parcel.id } }),

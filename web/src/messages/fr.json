@@ -195,7 +195,9 @@
     "TASK_IN_USE": "Cette intervention a déjà modifié le stock. Vous pouvez seulement l'annuler.",
     "DAR_ACTIVE": "Récolte impossible : le délai avant récolte d'un traitement n'est pas terminé à cette date.",
     "HERD_HAS_TASKS": "Des interventions portent sur ce troupeau. Il ne peut pas être supprimé.",
-    "ISSUE_NOT_FOUND": "Ce signalement n'existe plus."
+    "ISSUE_NOT_FOUND": "Ce signalement n'existe plus.",
+    "HARVEST_NOT_FOUND": "Ce lot n'existe plus.",
+    "NO_CROP_ON_DAY": "Aucune culture n'occupait la parcelle à cette date."
   },
   "Error": {
     "title": "Le service ne répond pas",
@@ -210,7 +212,8 @@
     "team": "Équipe",
     "lowStock": "{count, plural, one {# article à racheter} other {# articles à racheter}}",
     "tasks": "Travaux",
-    "lateTasks": "{count, plural, one {# intervention en retard} other {# interventions en retard}}"
+    "lateTasks": "{count, plural, one {# intervention en retard} other {# interventions en retard}}",
+    "harvests": "Récoltes"
   },
   "Map": {
     "title": "Carte",
@@ -276,7 +279,10 @@
     "health": "État sanitaire",
     "tasks": "Travaux",
     "seeTasks": "Voir et planifier",
-    "weather": "Météo"
+    "weather": "Météo",
+    "harvests": "Récoltes",
+    "seeHarvests": "Voir et déclarer",
+    "harvestFrom": "Interdite avant le {day}"
   },
   "Draw": {
     "title": "Dessiner une parcelle",
@@ -1022,7 +1028,8 @@
     "missing": "Intervention introuvable",
     "missingHint": "Elle n'existe plus, ou elle appartient à une autre exploitation.",
     "historyOf": "{name}, du plus récent au plus ancien",
-    "noHistory": "Aucune intervention pour l'instant."
+    "noHistory": "Aucune intervention pour l'instant.",
+    "declareLot": "Déclarer le lot récolté"
   },
   "TaskForm": {
     "title": "Nouvelle intervention",
@@ -1140,6 +1147,70 @@
     "known": {
       "DISEASE": "Mildiou, Oïdium, Rouille jaune, Rouille brune, Septoriose, Fusariose, Botrytis, Alternariose, Œil de paon, Verticilliose, Tuberculose de l'olivier, Tristeza, Bayoud",
       "PEST": "Pucerons, Aleurode, Tuta absoluta, Acariens, Thrips, Mouche de l'olive, Teigne de l'olivier, Cératite, Cochenille, Cicadelle, Cécidomyie, Criquets, Nématodes, Mineuse des agrumes"
+    }
+  },
+  "Harvests": {
+    "title": "Récoltes",
+    "back": "Retour aux récoltes",
+    "backToParcel": "Retour à la parcelle",
+    "summary": "{count, plural, =0 {Aucun lot déclaré} one {# lot déclaré} other {# lots déclarés}}",
+    "summaryOf": "{name}, du plus récent au plus ancien",
+    "empty": "Déclarez ce que vous récoltez : chaque lot reçoit un code unique, et Ardi vérifie le délai avant récolte des traitements.",
+    "emptyParcel": "Aucun lot récolté ici pour l'instant.",
+    "declare": "Déclarer une récolte",
+    "blocked": "Récolte interdite",
+    "before": "avant le {day}",
+    "treated": "{title}, le {day}",
+    "season": "Campagne {season}",
+    "grade": "Qualité {grade}",
+    "parcel": "Parcelle",
+    "date": "Récolté le",
+    "quality": "Qualité",
+    "dar": "Délai avant récolte",
+    "respected": "Respecté",
+    "notRespected": "Non respecté",
+    "late": "Hors délai",
+    "brokenDar": "« {title} », fait le {treatedOn}, interdisait de récolter avant le {endDate}. Ce traitement a été enregistré après le lot.",
+    "seeTreatment": "Voir le traitement",
+    "estimatedPrice": "Prix estimé",
+    "actualPrice": "Prix de vente",
+    "value": "Valeur",
+    "estimatedValue": "Valeur estimée",
+    "edit": "Modifier",
+    "remove": "Supprimer",
+    "removeQuestion": "Supprimer ce lot ?",
+    "removeHint": "Pour une erreur de saisie seulement. Son code ne servira plus.",
+    "notice": "Récolte interdite avant le {day}",
+    "noticeReason": "« {title} », fait le {treatedOn}, impose un délai avant récolte de {count, plural, one {# jour} other {# jours}}.",
+    "missing": "Lot introuvable",
+    "missingHint": "Il n'existe plus, ou il appartient à une autre exploitation."
+  },
+  "HarvestForm": {
+    "title": "Déclarer une récolte",
+    "editTitle": "Modifier le lot",
+    "subtitle": "Le lot reçoit un code unique.",
+    "cancel": "Annuler",
+    "parcel": "Parcelle",
+    "choose": "Choisir",
+    "date": "Récolté le",
+    "quantity": "Quantité",
+    "quality": "Qualité",
+    "crop": "Culture récoltée : {crop}",
+    "noCrop": "Aucune culture n'occupait la parcelle à cette date.",
+    "estimatedPrice": "Prix estimé",
+    "actualPrice": "Prix de vente",
+    "value": "Valeur : {amount}",
+    "optional": "Facultatif",
+    "nowhere": "Dessinez d'abord une parcelle.",
+    "openMap": "Ouvrir la carte",
+    "create": "Déclarer le lot",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "errors": {
+      "required": "Requis",
+      "date": "Invalide",
+      "quantity": "Invalide",
+      "price": "Invalide"
     }
   },
   "Weather": {

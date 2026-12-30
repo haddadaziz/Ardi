@@ -1,5 +1,5 @@
 import "server-only";
-import type { CropIssue, Task } from "./api";
+import type { CropIssue, HarvestLot, Task } from "./api";
 import { callAsUser } from "./session";
 
 /** Null for a task that does not exist: its page says so. */
@@ -14,6 +14,16 @@ export const readTasksOf = async (target: "parcelId" | "herdId", id: string) =>
 export const readIssues = async (parcelId: string) =>
   (await readOrNull<CropIssue[]>(
     `/parcels/${encodeURIComponent(parcelId)}/issues`,
+  )) ?? [];
+
+/** Null for a lot that does not exist: its page says so. */
+export const readLot = (id: string) =>
+  readOrNull<HarvestLot>(`/harvests/${encodeURIComponent(id)}`);
+
+/** Those of the farm, or of one of its parcels. */
+export const readLots = async (parcelId?: string) =>
+  (await readOrNull<HarvestLot[]>(
+    `/harvests${parcelId ? `?parcelId=${encodeURIComponent(parcelId)}` : ""}`,
   )) ?? [];
 
 async function readOrNull<T>(path: string): Promise<T | null> {

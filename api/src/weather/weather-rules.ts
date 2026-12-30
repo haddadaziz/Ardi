@@ -85,12 +85,14 @@ export type FieldPlace = {
   crop: GrowingCrop | null;
   irrigationSystem: IrrigationType;
   tasks: PlannedTask[];
+  /** End of the pre-harvest interval (DAR) of a treatment, while it runs. */
+  harvestFrom: string | null;
 };
 
 /** What the days to come threaten on a parcel. Without a crop, there is nothing to protect. */
 export function alertsOfParcel(
   days: ForecastDay[],
-  { crop, irrigationSystem, tasks }: FieldPlace,
+  { crop, irrigationSystem, tasks, harvestFrom }: FieldPlace,
 ): WeatherAlert[] {
   if (!crop) return [];
   const isIrrigated = irrigationSystem !== 'RAINFED';
@@ -116,7 +118,9 @@ export function alertsOfParcel(
     const advice: WeatherAdvice[] = [];
     if (isIrrigated) advice.push('SUSPEND_IRRIGATION');
     if (severity !== 'LOW') advice.push('DRAIN');
-    if (alert.stage === 'RIPENING') advice.push('HARVEST_BEFORE');
+    // Never against the DAR: at least one allowed day must come before the rain.
+    const canHarvest = harvestFrom === null || harvestFrom < alert.from;
+    if (alert.stage === 'RIPENING' && canHarvest) advice.push('HARVEST_BEFORE');
     return {
       ...alert,
       advice,

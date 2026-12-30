@@ -29,11 +29,13 @@ const tomatoes: FieldPlace = {
   crop: { code: 'TOMATO', sowingDate: '2026-12-10' },
   irrigationSystem: 'DRIP',
   tasks: [],
+  harvestFrom: null,
 };
 const wheat: FieldPlace = {
   crop: { code: 'SOFT_WHEAT', sowingDate: '2026-11-15' },
   irrigationSystem: 'RAINFED',
   tasks: [],
+  harvestFrom: null,
 };
 const task = (type: PlannedTask['type'], day: number): PlannedTask => ({
   id: `${type}-${day}`,
@@ -93,6 +95,21 @@ describe('Weather alerts of a parcel', () => {
     expect(alertsOfParcel(daysOf(wet(45)), wheat)).toMatchObject([
       { severity: 'HIGH', advice: ['DRAIN'] },
     ]);
+  });
+
+  it.each([
+    ['without a treatment', null, true],
+    ['once the DAR is over before the rain', '2027-01-02', true],
+    ['while the DAR runs until the rain', '2027-01-03', false],
+    ['while the DAR runs after the rain', '2027-01-09', false],
+  ])('advise to harvest what is ripe %s', (_, harvestFrom, expected) => {
+    const [{ stage, advice }] = alertsOfParcel(daysOf({}, {}, wet(12)), {
+      ...tomatoes,
+      crop: { code: 'TOMATO', sowingDate: '2026-08-25' },
+      harvestFrom,
+    });
+    expect(stage).toBe('RIPENING');
+    expect(advice.includes('HARVEST_BEFORE')).toBe(expected);
   });
 
   it('refresh the crop from 38 °C, above all in flower', () => {
