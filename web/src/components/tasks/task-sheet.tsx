@@ -117,7 +117,7 @@ function Sheet({ task }: { task: Task }) {
         )}
         {dosage && <Fact label={t("dosage")}>{dosage}</Fact>}
         {durationDays !== null && (
-          <Fact label={t("duration")}>
+          <Fact label={t(type === "FEEDING" ? "feedDays" : "duration")}>
             {t("days", { count: durationDays })}
           </Fact>
         )}

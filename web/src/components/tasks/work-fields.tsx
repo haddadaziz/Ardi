@@ -77,6 +77,21 @@ export function WorkFields(props: WorkFieldsProps) {
             adornment={<Suffix>m³</Suffix>}
           />
         )}
+        {type === "FEEDING" && (
+          <Field
+            label={t("feedDays")}
+            name="durationDays"
+            type="number"
+            inputMode="numeric"
+            step={1}
+            min={1}
+            max={365}
+            placeholder="1"
+            defaultValue={task?.durationDays ?? undefined}
+            error={fieldErrors.durationDays && t("errors.quantity")}
+            adornment={<Suffix>{t("days")}</Suffix>}
+          />
+        )}
       </div>
       {type === "PHYTO_TREATMENT" && (
         <Field

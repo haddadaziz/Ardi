@@ -185,7 +185,7 @@
     "GRAZING_NOT_FOUND": "Ce pâturage n'existe plus.",
     "ITEM_NOT_FOUND": "Cet article n'existe plus.",
     "ITEM_ARCHIVED": "Cet article est archivé. Remettez-le en stock pour le modifier.",
-    "ITEM_IN_USE": "Cet article a déjà servi. Vous pouvez seulement l'archiver.",
+    "ITEM_IN_USE": "Cet article a déjà servi ou fait partie d'une ration. Vous pouvez seulement l'archiver.",
     "NOT_ENOUGH_STOCK": "Il n'y a pas assez de stock pour cette sortie.",
     "STOCK_MOVEMENT_NOT_FOUND": "Ce mouvement n'existe plus.",
     "STOCK_MOVEMENT_LOCKED": "Seul le dernier mouvement d'un article peut être annulé.",
@@ -202,7 +202,18 @@
     "WITHDRAWAL_ACTIVE": "Vente ou abattage impossible : le délai d'attente d'un soin n'est pas terminé à cette date.",
     "NO_ANIMAL_ON_DAY": "Ce troupeau n'avait aucun animal à cette date.",
     "ANIMAL_HAS_CARE": "Cet animal a reçu des soins : il reste dans le carnet sanitaire. Déclarez plutôt son départ.",
-    "DISEASE_NOT_FOUND": "Cette maladie n'est plus dans le carnet sanitaire."
+    "DISEASE_NOT_FOUND": "Cette maladie n'est plus dans le carnet sanitaire.",
+    "HERD_LAYS_EGGS": "Les volailles n'ont pas de gestation à suivre.",
+    "BREEDING_NOT_FOUND": "Cette saillie n'existe plus.",
+    "BREEDING_CLOSED": "Cette saillie est déjà terminée.",
+    "BREEDING_HAS_BIRTHS": "Des petits sont nés de cette saillie. Annulez d'abord la mise bas.",
+    "BREEDING_REPLACED": "Cette femelle a été saillie de nouveau depuis. Supprimez d'abord la dernière saillie.",
+    "YOUNG_HAVE_RECORDS": "Impossible d'annuler : des informations ont été notées sur les petits depuis leur naissance.",
+    "PRODUCTION_NOT_FOUND": "Cette journée n'est plus notée.",
+    "MILK_IN_OTHER_HERD": "Le lait d'un de ces animaux est déjà noté dans un autre troupeau ce jour-là.",
+    "WEIGHING_NOT_FOUND": "Cette pesée n'existe plus.",
+    "ANIMAL_HAS_RECORDS": "Des saillies, du lait ou des pesées sont notés pour cet animal. Déclarez plutôt son départ.",
+    "HERD_HAS_RECORDS": "Des saillies, une production ou des pesées sont notées pour ce troupeau. Il ne peut pas être supprimé."
   },
   "Error": {
     "title": "Le service ne répond pas",
@@ -698,12 +709,22 @@
       "building": "Bâtiment introuvable",
       "herd": "Troupeau introuvable",
       "animal": "Animal introuvable",
-      "hint": "Il n'existe plus, ou il appartient à une autre exploitation."
+      "hint": "Il n'existe plus, ou il appartient à une autre exploitation.",
+      "breeding": "Saillie introuvable"
     },
     "tasks": "Travaux",
     "seeTasks": "Voir et planifier",
     "health": "Santé",
-    "seeHealth": "Carnet sanitaire"
+    "seeHealth": "Carnet sanitaire",
+    "records": "Suivi du troupeau",
+    "feeding": "Alimentation",
+    "milk": "Lait",
+    "eggs": "Œufs",
+    "breeding": "Reproduction",
+    "weights": "Pesées",
+    "seeBreeding": "Saillies et naissances",
+    "seeWeights": "Poids et croissance",
+    "births": "Naissances attendues"
   },
   "BuildingForm": {
     "title": "Nouveau bâtiment",
@@ -896,6 +917,262 @@
       "SHEEP": "Piétin, Gale, Clavelée, Peste des petits ruminants, Entérotoxémie, Diarrhée, Parasites internes, Mammite, Pneumonie",
       "GOAT": "Peste des petits ruminants, Diarrhée, Parasites internes, Gale, Mammite, Pneumonie, Entérotoxémie",
       "POULTRY": "Coccidiose, Newcastle, Gumboro, Bronchite infectieuse, Colibacillose, Salmonellose, Poux rouges, Picage"
+    }
+  },
+  "HerdProduction": {
+    "grams": "{weight, number} g",
+    "kilos": "{weight, number} kg"
+  },
+  "Feeding": {
+    "title": "Alimentation",
+    "back": "Retour au troupeau",
+    "hungry": "Aucun aliment noté pour aujourd'hui",
+    "fedUntil": "Nourri jusqu'au {day}",
+    "ration": "Ration",
+    "noRation": "Écrivez ce que le troupeau mange par jour : chaque distribution sera déjà remplie.",
+    "noRationTechnician": "Votre gérant n'a pas encore écrit la ration.",
+    "archived": "Article archivé, retirez-le de la ration",
+    "inStock": "{quantity} en stock",
+    "daysLeft": "{count, plural, =0 {moins d'un jour} one {# jour} other {# jours}}",
+    "perDay": "{quantity} / jour",
+    "perAnimal": "{quantity} par animal",
+    "dailyCost": "Coût par jour",
+    "costPerAnimal": "{cost} par animal",
+    "monthCost": "Distribué en 30 jours",
+    "monthHint": "Aliments et main-d'œuvre",
+    "addRation": "Écrire la ration",
+    "editRation": "Ration",
+    "give": "Distribuer",
+    "distributions": "Distributions"
+  },
+  "FeedingForm": {
+    "cancel": "Annuler",
+    "choose": "Choisir",
+    "optional": "Facultatif",
+    "notes": "Note",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "rationTitle": "Ration",
+    "rationHint": "Pour tout le troupeau et pour un jour.",
+    "title": "Distribuer",
+    "taskTitle": "{days, plural, one {Ration du jour} other {Ration de # jours}}",
+    "date": "Date",
+    "duration": "Pour",
+    "days": "jours",
+    "feeds": "Aliments",
+    "item": "Article",
+    "quantity": "Quantité",
+    "perDay": "Par jour",
+    "inStock": "{quantity} en stock",
+    "after": "reste {quantity}",
+    "perAnimal": "{quantity} par animal et par jour",
+    "addLine": "Ajouter un aliment",
+    "removeLine": "Retirer {name}",
+    "noFeed": "Ajoutez d'abord un article dans les stocks, catégorie Aliments du bétail.",
+    "alreadyFed": "Ce troupeau a déjà son aliment jusqu'au {day}. Validez seulement si vous en donnez en plus.",
+    "give": "Valider la distribution",
+    "errors": {
+      "required": "Requis",
+      "invalid": "Invalide",
+      "feeds": "Choisissez au moins un aliment du stock."
+    }
+  },
+  "Breeding": {
+    "title": "Reproduction",
+    "back": "Retour",
+    "empty": "Notez une saillie ou une insémination : la date de la mise bas se calcule toute seule.",
+    "expected": "Naissances attendues",
+    "past": "Terminées",
+    "add": "Ajouter une saillie",
+    "females": "{count, plural, one {# femelle} other {# femelles}}",
+    "in": "{count, plural, =0 {aujourd'hui} one {demain} other {dans # jours}}",
+    "late": "{count, plural, one {# jour de retard} other {# jours de retard}}",
+    "types": {
+      "MATING": "Saillie du {day}",
+      "INSEMINATION": "Insémination du {day}"
+    },
+    "born": "{count, plural, =0 {Aucun petit vivant} one {# petit né} other {# petits nés}}",
+    "recordBirth": "Mise bas",
+    "fail": "Sans suite",
+    "failQuestion": "Cette saillie n'a rien donné ?",
+    "failHint": "Retour en chaleur, avortement ou femelle vide.",
+    "remove": "Supprimer",
+    "removeQuestion": "Supprimer cette saillie ?",
+    "failed": "Sans suite",
+    "gone": "Femelle partie avant la mise bas",
+    "undo": "Annuler",
+    "undoQuestion": "Remettre cette saillie en attente ?",
+    "undoHint": "Les petits ajoutés avec elle seront retirés du troupeau."
+  },
+  "BreedingForm": {
+    "cancel": "Annuler",
+    "choose": "Choisir",
+    "optional": "Facultatif",
+    "notes": "Note",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "title": "Ajouter une saillie",
+    "noMother": "Ce troupeau n'a aucune femelle.",
+    "mother": "Femelle",
+    "females": "Femelles",
+    "max": "{count, number} animaux dans le lot",
+    "replaces": "Sa saillie du {day} sera notée sans suite.",
+    "type": "Méthode",
+    "types": {
+      "MATING": "Saillie",
+      "INSEMINATION": "Insémination"
+    },
+    "date": "Date",
+    "firstDay": "Premier jour",
+    "dateHint": "La mise bas en découle",
+    "sire": "Mâle ou semence",
+    "sirePlaceholder": "Boucle, nom ou référence",
+    "errors": {
+      "females": "Trop pour ce jour-là",
+      "mother": "Absente ce jour-là",
+      "date": "Avant la dernière saillie, ou invalide"
+    }
+  },
+  "BirthForm": {
+    "cancel": "Annuler",
+    "choose": "Choisir",
+    "optional": "Facultatif",
+    "notes": "Note",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "title": "Mise bas",
+    "bredOn": "saillie du {day}",
+    "date": "Date",
+    "young": "Petits nés vivants",
+    "one": "Petit {number}",
+    "noYoung": "Aucun petit vivant.",
+    "tagNumber": "Boucle",
+    "name": "Nom",
+    "sex": "Sexe",
+    "addYoung": "Ajouter un petit",
+    "removeYoung": "Retirer ce petit",
+    "quantity": "Petits nés vivants",
+    "isOver": "Toutes les mises bas sont terminées",
+    "isOverHint": "Sinon, vous pourrez en ajouter d'autres plus tard.",
+    "errors": {
+      "date": "Après la saillie",
+      "quantity": "Invalide",
+      "required": "Requis",
+      "taken": "Une de ces boucles est déjà utilisée dans l'exploitation."
+    }
+  },
+  "Production": {
+    "titles": {
+      "MILK": "Lait",
+      "EGG": "Œufs"
+    },
+    "back": "Retour au troupeau",
+    "empty": {
+      "MILK": "Notez le lait de chaque jour, par animal ou pour tout le troupeau.",
+      "EGG": "Notez les œufs ramassés chaque jour : le taux de ponte se calcule tout seul."
+    },
+    "amounts": {
+      "MILK": "{quantity, number} L",
+      "EGG": "{quantity, plural, one {# œuf} other {# œufs}}"
+    },
+    "yields": {
+      "MILK": "{value} par animal",
+      "EGG": "ponte {value}"
+    },
+    "perAnimal": {
+      "MILK": "Par animal trait",
+      "EGG": "Taux de ponte"
+    },
+    "perDay": "Par jour",
+    "week": "Moyenne de 7 jours",
+    "change": "{change} en une semaine",
+    "chart": "Production des 30 derniers jours : {count, plural, one {# jour noté} other {# jours notés}}, de {low} à {high}.",
+    "withheldDays": "Délai d'attente : à ne pas vendre",
+    "add": {
+      "MILK": "Noter le lait",
+      "EGG": "Noter les œufs"
+    },
+    "correct": {
+      "MILK": "Corriger le lait",
+      "EGG": "Corriger les œufs"
+    },
+    "days": "Jour par jour",
+    "milked": "{count, plural, one {# animal trait} other {# animaux traits}}",
+    "broken": "{count, plural, one {# cassé} other {# cassés}}",
+    "withheld": "{amount} à ne pas vendre"
+  },
+  "ProductionForm": {
+    "cancel": "Annuler",
+    "choose": "Choisir",
+    "optional": "Facultatif",
+    "notes": "Note",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "date": "Date",
+    "collected": "Œufs ramassés",
+    "broken": "Dont cassés",
+    "hens": "{count, plural, one {# poule} other {# poules}}",
+    "eggsHint": "Comptez aussi les œufs cassés.",
+    "tooMany": "C'est beaucoup plus que le nombre de poules. Avez-vous compté plusieurs jours ?",
+    "measure": "Mesure",
+    "measures": {
+      "ANIMALS": "Par animal",
+      "HERD": "Tout le troupeau"
+    },
+    "liters": "Litres du jour",
+    "litersHint": "Total des traites. Laissez vide si l'animal n'est pas trait.",
+    "withheld": "Délai d'attente : à ne pas vendre",
+    "total": "Total",
+    "milked": "Animaux traits",
+    "remove": "Supprimer cette journée",
+    "removeQuestion": "Supprimer la production de cette journée ?",
+    "errors": {
+      "date": "Invalide",
+      "invalid": "Invalide",
+      "broken": "Trop",
+      "animals": "Notez au moins un animal présent ce jour-là.",
+      "milked": "Trop, ou vide"
+    }
+  },
+  "Growth": {
+    "title": "Pesées",
+    "back": "Retour",
+    "empty": "Pesez les animaux de temps en temps : leur croissance se calcule toute seule.",
+    "weight": "Poids",
+    "averageWeight": "Poids moyen",
+    "dailyGain": "Croissance",
+    "sinceLast": "Depuis la pesée d'avant",
+    "gain": "{grams} g / jour",
+    "conversion": "Indice de consommation",
+    "conversionHint": "{ratio, number} kg d'aliment pour 1 kg gagné : {feed, number} kg distribués du {from} au {to}.",
+    "add": "Ajouter une pesée",
+    "lastOfEach": "Dernier poids de chaque animal",
+    "all": "Toutes les pesées",
+    "weighed": "{count, plural, one {# animal pesé} other {# animaux pesés}}",
+    "remove": "Supprimer",
+    "removeQuestion": "Supprimer cette pesée ?"
+  },
+  "WeighingForm": {
+    "cancel": "Annuler",
+    "choose": "Choisir",
+    "optional": "Facultatif",
+    "notes": "Note",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "title": "Ajouter une pesée",
+    "date": "Date",
+    "average": "Poids moyen",
+    "count": "Animaux pesés",
+    "batchHint": "Pesez quelques animaux ensemble, puis divisez par leur nombre. Une pesée du même jour est remplacée.",
+    "weights": "Poids",
+    "weightsHint": "Laissez vide si l'animal n'est pas pesé.",
+    "last": "{weight} avant",
+    "noAnimal": "Aucun animal à peser.",
+    "errors": {
+      "date": "Invalide",
+      "invalid": "Invalide",
+      "count": "Trop, ou vide",
+      "animals": "Pesez au moins un animal présent ce jour-là."
     }
   },
   "Stock": {
@@ -1112,6 +1389,7 @@
     "declareLot": "Déclarer le lot récolté",
     "treated": "Animaux soignés",
     "dosage": "Dose",
+    "feedDays": "Durée de l'aliment",
     "duration": "Durée du traitement",
     "withdrawal": "Délai d'attente",
     "reminder": "Prochain rappel",
@@ -1215,7 +1493,8 @@
       "SHEEP": "Peste des petits ruminants, Clavelée, Entérotoxémie, Fièvre catarrhale ovine",
       "GOAT": "Peste des petits ruminants, Entérotoxémie",
       "POULTRY": "Newcastle, Gumboro, Bronchite infectieuse, Marek, Variole aviaire, Influenza aviaire"
-    }
+    },
+    "feedDays": "Durée de l'aliment"
   },
   "Health": {
     "title": "État sanitaire",

@@ -324,6 +324,106 @@ export type StockCategory =
 
 export type StockUnit = "KG" | "LITER" | "BAG" | "UNIT";
 
+export type HerdFeeding = {
+  /** For the whole herd. Empty without a ration. */
+  ration: {
+    itemId: string;
+    name: string;
+    unit: StockUnit;
+    quantityPerDay: number;
+    inStock: number;
+    /** For every herd that eats it. Empty when none has animals. */
+    daysLeft: number | null;
+    isArchived: boolean;
+  }[];
+  /** Last day that has its feed. */
+  fedUntil: string | null;
+  /** The costs are empty for a technician. */
+  dailyCost: number | null;
+  monthCost: number | null;
+  /** The latest first. */
+  distributions: {
+    taskId: string;
+    title: string;
+    date: string;
+    days: number;
+    inputs: { name: string; unit: StockUnit; quantity: number }[];
+    cost: number | null;
+  }[];
+};
+
+export type Breeding = {
+  id: string;
+  herdId: string;
+  /** Empty for a batch, like all that follows about the mother. */
+  animalId: string | null;
+  animalTag: string | null;
+  animalName: string | null;
+  type: "MATING" | "INSEMINATION";
+  date: string;
+  females: number;
+  sire: string | null;
+  notes: string | null;
+  expectedOn: string;
+  /** Gone: the mother left the farm before the birth. */
+  status: "EXPECTED" | "BIRTH" | "FAILED" | "GONE";
+  closedOn: string | null;
+  born: number;
+  young: { id: string; tagNumber: string; herdId: string }[];
+};
+
+export type AverageYield = { quantityPerDay: number; perAnimal: number };
+
+export type ProductionDay = {
+  date: string;
+  /** Liters, or eggs with the broken ones. */
+  quantity: number;
+  /** Those that were milked, or the hens of the day. */
+  animalCount: number;
+  /** Liters for an animal, or the laying rate: 0.89 for 89 %. */
+  perAnimal: number | null;
+  brokenEggs: number | null;
+  /** Given during a withdrawal period: it cannot be sold. */
+  withheld: number;
+  /** For the milk measured animal by animal. */
+  animals: {
+    animalId: string;
+    tagNumber: string;
+    quantity: number;
+    isWithheld: boolean;
+  }[];
+};
+
+export type HerdProduction = {
+  type: "MILK" | "EGG";
+  /** The latest first, 90 at most. */
+  days: ProductionDay[];
+  week: AverageYield | null;
+  weekBefore: AverageYield | null;
+};
+
+export type HerdGrowth = {
+  /** The latest first. */
+  weighings: {
+    id: string;
+    date: string;
+    /** Empty for a batch: the weight is an average. */
+    animalId: string | null;
+    animalTag: string | null;
+    weightKg: number;
+    animalCount: number;
+    /** In grams, since the weighing before. */
+    dailyGain: number | null;
+  }[];
+  /** Kilos of feed for a kilo gained, for a band of poultry. */
+  conversion: {
+    from: string;
+    to: string;
+    feedKg: number;
+    ratio: number;
+  } | null;
+};
+
 export type StockItem = {
   id: string;
   name: string;
@@ -430,8 +530,9 @@ export type Task = {
   /** Days to wait before a harvest. */
   darDays: number | null;
   darEndDate: string | null;
-  /** The four that follow are for the cares of the animals. */
+  /** Days of a treatment, or days that a feed lasts. */
   durationDays: number | null;
+  /** The three that follow are for the cares of the animals. */
   dosage: string | null;
   withdrawal: Withdrawal | null;
   /** Once done: the first day on which each product can be sold again. */

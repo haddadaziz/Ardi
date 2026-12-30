@@ -42,6 +42,17 @@ const knownCodes = [
   "NO_ANIMAL_ON_DAY",
   "ANIMAL_HAS_CARE",
   "DISEASE_NOT_FOUND",
+  "HERD_LAYS_EGGS",
+  "BREEDING_NOT_FOUND",
+  "BREEDING_CLOSED",
+  "BREEDING_HAS_BIRTHS",
+  "BREEDING_REPLACED",
+  "YOUNG_HAVE_RECORDS",
+  "PRODUCTION_NOT_FOUND",
+  "MILK_IN_OTHER_HERD",
+  "WEIGHING_NOT_FOUND",
+  "ANIMAL_HAS_RECORDS",
+  "HERD_HAS_RECORDS",
 ] as const;
 
 /** The error of a whole form. Its place exists from the start, so that it is read aloud. */
