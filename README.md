@@ -2,12 +2,19 @@
 
 Dépôt du projet fil rouge **Ardi** (NestJS, Next.js, PostgreSQL / Prisma).
 
-## Diagrammes UML
+## Diagrammes
 
-Les diagrammes UML complets au format **draw.io** sont disponibles dans :
-- [`docs/diagrams/ardi-diagrams.drawio`](docs/diagrams/ardi-diagrams.drawio)
+Les diagrammes sont au format **draw.io**, un fichier par diagramme, à ouvrir sur [app.diagrams.net](https://app.diagrams.net) :
 
-Il contient 3 onglets importables directement sur [app.diagrams.net](https://app.diagrams.net) :
-1. **Diagramme de Classes UML** (`User`, `RefreshToken`, `Farm`, `Invitation`, `Parcel`, `Crop`, `CropRotation`, `SoilAnalysis`, `Task`, `TaskInput`, `WeatherAlert`, `InputItem`, `StockMovement`, `HarvestLot` et les énumérations)
-2. **Diagramme de Cas d'Utilisation** (`Gérant`, `Technicien`, `Membre de l'exploitation`, `Administrateur Plateforme`, `Visiteur / Acheteur`, `API Open-Meteo`)
-3. **Diagramme de Séquence** (Validation d'une tâche, décrémentation atomique du stock via `prisma.$transaction` et contrôle DAR)
+| Diagramme | Contenu |
+| --- | --- |
+| [Classes](docs/diagrams/ardi-diagramme-de-classe.drawio) | `User`, `RefreshToken`, `Farm`, `Invitation`, `Parcel`, `Crop`, `CropRotation`, `SoilAnalysis`, `Task`, `TaskInput`, `WeatherAlert`, `InputItem`, `StockMovement`, `HarvestLot` et les énumérations |
+| [Cas d'utilisation](docs/diagrams/ardi-diagramme-de-cas-d-utilisation.drawio) | `Gérant`, `Technicien`, `Membre de l'exploitation`, `Administrateur Plateforme`, `Visiteur / Acheteur`, `API Open-Meteo` |
+| [Séquence](docs/diagrams/ardi-diagramme-de-sequence.drawio) | Validation d'une tâche, décrémentation atomique du stock via `prisma.$transaction` et contrôle DAR |
+| [Gantt](docs/diagrams/ardi-diagramme-de-gantt.drawio) | Planning du MVP sur 12 semaines (6 sprints) |
+
+## Branches
+
+- `dev` : branche de travail, qui réunit les fonctionnalités validées.
+- `main` et `prod` : mises à jour à la fin du projet.
+- Une branche par fonctionnalité (par exemple `feature/prisma-schema`), créée depuis `dev`, fusionnée dans `dev` après validation, puis supprimée.
