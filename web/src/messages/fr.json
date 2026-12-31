@@ -1797,7 +1797,7 @@
       "crops": "Rien à compter pour les cultures de cette campagne.",
       "herds": "Rien à compter pour les troupeaux de cette campagne."
     },
-    "herdHint": "En dirhams, chaque dépense et chaque vente à sa date. Coût du litre sans l'achat des animaux, coût du kilo sur le poids vif.",
+    "herdHint": "En dirhams, chaque dépense et chaque vente à sa date. Coût du litre sans l'achat des animaux, coût du kilo sur le poids vif, avec l'achat des animaux seulement pour un troupeau sans naissance.",
     "noWeight": "Pas de coût au kilo pour {names} : il faut une pesée avant la vente.",
     "unsold": "Pas encore de vente : {names}. {count, plural, one {Sa marge est} other {Leurs marges sont}} négative{count, plural, one {} other {s}} en attendant."
   },

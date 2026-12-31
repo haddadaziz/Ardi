@@ -67,6 +67,16 @@ describe('unitCostOf', () => {
     expect(unitCostOf(totals, herd({}), milk, SEASON).costPerUnit).toBe(0.45);
   });
 
+  it('counts the animals bought in the cost of a kilo, except in a breeding herd', () => {
+    const sold = [move('SALE', '2026-10-10', 10)];
+    const weighings = [weigh('2026-10-01', 50)];
+    const costOf = (movements: HerdLife['movements']) =>
+      unitCostOf(totals, herd({ movements, weighings }), undefined, SEASON)
+        .costPerUnit;
+    expect(costOf(sold)).toBe(2.901);
+    expect(costOf([move('BIRTH', '2026-03-01', 10), ...sold])).toBe(0.901);
+  });
+
   it('has no unit cost before anything is given or sold', () => {
     expect(unitCostOf(totals, herd({}), undefined, SEASON)).toEqual({
       product: 'MEAT',

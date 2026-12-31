@@ -92,9 +92,9 @@ export type HerdLife = {
 export type HerdOutput = { type: ProductionType; quantity: number } | undefined;
 
 /**
- * The cost of what a herd gives. The cows bought are still there after years of milk:
- * their price is not in that of a liter. Hens and animals to fatten are used up, so
- * theirs is in that of an egg or of a kilo.
+ * The cost of what a herd gives. The animals bought for milk or for breeding stay for
+ * years: their price is in the margin, not in the cost of a liter or of a kilo. Hens and
+ * animals to fatten are used up, so theirs is in that of an egg or of a kilo.
  */
 export function unitCostOf(
   { purchaseCost, feedCost, careCost, laborCost }: LivestockTotals,
@@ -104,8 +104,8 @@ export function unitCostOf(
 ): Pick<HerdTotals, 'product' | 'quantity' | 'costPerUnit'> {
   const product = output?.type ?? 'MEAT';
   const quantity = output ? output.quantity : liveWeightOf(herd, season);
-  const cost =
-    feedCost + careCost + laborCost + (product === 'MILK' ? 0 : purchaseCost);
+  const isKept = product === 'MILK' || (product === 'MEAT' && hasBirths(herd));
+  const cost = feedCost + careCost + laborCost + (isKept ? 0 : purchaseCost);
   return {
     product,
     quantity,
@@ -114,6 +114,10 @@ export function unitCostOf(
       : null,
   };
 }
+
+/** A herd that gives births is kept for breeding. Without any, it is there to fatten. */
+const hasBirths = ({ movements }: HerdLife) =>
+  movements.some(({ type }) => type === 'BIRTH');
 
 /**
  * Kilos of the animals sold or slaughtered during the season, at their last weighing.
