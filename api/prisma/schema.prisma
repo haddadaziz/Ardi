@@ -115,6 +115,8 @@ model Farm {
   name           String
   region         String
   description    String?
+  /// Number given by the national identification of the farms, if it has one.
+  nationalId     String?  @map("national_id")
   type           FarmType
   /// GeoJSON geometry of type Polygon. Empty until the manager draws it.
   outlineGeoJson Json?    @map("outline_geojson")

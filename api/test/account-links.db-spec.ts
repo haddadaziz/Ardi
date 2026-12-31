@@ -169,6 +169,57 @@ describe('Links sent by e-mail', () => {
     });
   });
 
+  describe('account page', () => {
+    it('changes the name', async () => {
+      const { accessToken } = await register();
+      const rename = (fullName: string) =>
+        request(app.getHttpServer())
+          .patch('/api/auth/me')
+          .set('Authorization', `Bearer ${accessToken}`)
+          .send({ fullName });
+      const { body } = await rename('  Salma  Alaoui ').expect(200);
+      expect(body.fullName).toBe('Salma Alaoui');
+      await rename('S').expect(400);
+    });
+
+    it('changes the password with the current one, and closes the other devices', async () => {
+      const { user, accessToken, refreshToken } = await register();
+      const change = (currentPassword: string, password = NEW_PASSWORD) =>
+        post('change-password', { currentPassword, password }, accessToken);
+      const { body: refused } = await change('un-autre').expect(400);
+      expect(refused.fields[0].field).toBe('currentPassword');
+      await change(PASSWORD, 'court').expect(400);
+      await post('change-password', {
+        currentPassword: PASSWORD,
+        password: NEW_PASSWORD,
+      }).expect(401);
+
+      const { body: session } = await change(PASSWORD).expect(200);
+      await post('refresh', { refreshToken }).expect(401);
+      await post('refresh', { refreshToken: session.refreshToken }).expect(200);
+      const { email } = user;
+      await post('login', { email, password: PASSWORD }).expect(401);
+      await post('login', { email, password: NEW_PASSWORD }).expect(200);
+      await vi.waitFor(() =>
+        expect(mailsTo(email, 'vient d’être changé')).toHaveLength(1),
+      );
+    });
+
+    it('stops whoever tries passwords', async () => {
+      const { accessToken } = await register();
+      const statuses: number[] = [];
+      for (let i = 0; i < 11; i++) {
+        const { status } = await post(
+          'change-password',
+          { currentPassword: 'devine', password: NEW_PASSWORD },
+          accessToken,
+        );
+        statuses.push(status);
+      }
+      expect(statuses).toEqual([...Array<number>(10).fill(400), 429]);
+    });
+  });
+
   describe('forgotten password', () => {
     it('changes the password, closes the sessions and confirms the address', async () => {
       const session = await register();

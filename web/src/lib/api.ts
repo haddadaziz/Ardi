@@ -33,6 +33,8 @@ export type Farm = {
   region: Region;
   type: FarmType;
   description: string | null;
+  /** Given by the national identification of the farms. */
+  nationalId: string | null;
   /** Empty until the manager draws it. */
   outline: Polygon | null;
   areaHectares: number | null;

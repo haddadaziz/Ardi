@@ -147,6 +147,18 @@ describe('Farms and invitations', () => {
         description: null,
       });
       await call('patch', 'farms/mine', manager, { name: null }).expect(400);
+
+      const { body: numbered } = await call('patch', 'farms/mine', manager, {
+        nationalId: ' MA  1234 ',
+      }).expect(200);
+      expect(numbered).toMatchObject({
+        nationalId: 'MA 1234',
+        type: 'COOPERATIVE',
+      });
+      const { body: cleared } = await call('patch', 'farms/mine', manager, {
+        nationalId: '',
+      }).expect(200);
+      expect(cleared.nationalId).toBeNull();
     });
 
     it('is outlined when it is created or later, with an area that Ardi calculates', async () => {

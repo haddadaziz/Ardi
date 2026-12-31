@@ -42,6 +42,11 @@ export default async function TeamPage() {
               {farm.description}
             </p>
           )}
+          {farm.nationalId && (
+            <p className="text-muted wrap-anywhere">
+              {t("numbered", { number: farm.nationalId })}
+            </p>
+          )}
           {isManager && (
             <Link
               href="/exploitation"

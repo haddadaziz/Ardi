@@ -98,6 +98,16 @@ export function FarmEditor({ user, farm }: { user: User; farm?: Farm }) {
             defaultValue={farm?.description ?? ""}
             error={fieldErrors.description && t("errors.description")}
           />
+          <Field
+            label={t("nationalId")}
+            hint={t("nationalIdHint")}
+            name="nationalId"
+            placeholder={t("optional")}
+            autoComplete="off"
+            maxLength={40}
+            defaultValue={farm?.nationalId ?? ""}
+            error={fieldErrors.nationalId && t("errors.nationalId")}
+          />
 
           <FormAlert code={isPending ? undefined : state.errorCode} />
 

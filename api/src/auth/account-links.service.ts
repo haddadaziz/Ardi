@@ -136,6 +136,23 @@ export class AccountLinksService {
     void this.warnOfChange(user);
   }
 
+  /** The other devices have to log in again. False when the current password is wrong. */
+  async changePassword(
+    user: User,
+    current: string,
+    password: string,
+  ): Promise<boolean> {
+    if (!(await this.passwords.verify(current, user.passwordHash)))
+      return false;
+    const passwordHash = await this.passwords.hash(password);
+    await this.prisma.$transaction(async (tx) => {
+      await this.tokens.closeAll(user.id, tx);
+      await tx.user.update({ where: { id: user.id }, data: { passwordHash } });
+    });
+    void this.warnOfChange(user);
+    return true;
+  }
+
   private async warnOfChange({ id, email, fullName }: User): Promise<void> {
     const url = this.urlOf('/mot-de-passe-oublie');
     try {

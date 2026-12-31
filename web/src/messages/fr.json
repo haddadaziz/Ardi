@@ -93,7 +93,8 @@
     "team": "Équipe",
     "logout": "Se déconnecter",
     "openUnverified": "Mon compte, adresse e-mail à confirmer",
-    "unverified": "Confirmez votre adresse e-mail : c'est elle qui vous rendra votre compte si vous perdez votre mot de passe."
+    "unverified": "Confirmez votre adresse e-mail : c'est elle qui vous rendra votre compte si vous perdez votre mot de passe.",
+    "edit": "Modifier mon compte"
   },
   "Welcome": {
     "title": "Bienvenue"
@@ -134,8 +135,12 @@
     "errors": {
       "name": "2 caractères minimum",
       "region": "Région requise",
-      "description": "200 caractères maximum"
-    }
+      "description": "200 caractères maximum",
+      "nationalId": "40 caractères maximum"
+    },
+    "nationalId": "Numéro national",
+    "nationalIdHint": "Celui de votre exploitation, si elle en a un.",
+    "numbered": "Numéro national : {number}"
   },
   "Team": {
     "title": "Équipe",
@@ -2133,5 +2138,18 @@
       "date": "Invalide",
       "price": "Invalide"
     }
+  },
+  "AccountForm": {
+    "title": "Mon compte",
+    "subtitle": "Votre nom et votre mot de passe.",
+    "emailHint": "Votre adresse sert à vous connecter : elle ne se change pas ici.",
+    "saveName": "Enregistrer le nom",
+    "nameSaved": "Votre nom est enregistré.",
+    "currentPassword": "Mot de passe actuel",
+    "newPassword": "Nouveau mot de passe",
+    "wrongPassword": "Ce n'est pas votre mot de passe actuel",
+    "savePassword": "Changer le mot de passe",
+    "passwordSaved": "C'est fait. Vos autres appareils devront se reconnecter.",
+    "back": "Retour"
   }
 }

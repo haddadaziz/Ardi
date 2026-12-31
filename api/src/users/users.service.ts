@@ -17,6 +17,10 @@ export class UsersService {
     return this.prisma.user.findUnique({ where: { email } });
   }
 
+  rename(id: string, fullName: string): Promise<User> {
+    return this.prisma.user.update({ where: { id }, data: { fullName } });
+  }
+
   /** The unique index decides: two sign-ups at the same time cannot both succeed. */
   async create(data: NewUser): Promise<User> {
     try {

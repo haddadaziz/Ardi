@@ -4,6 +4,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Patch,
   Post,
   UseGuards,
 } from '@nestjs/common';
@@ -24,19 +25,23 @@ import {
 import { ErrorResponseDto } from '../common/errors/error-response.dto.js';
 import type { User } from '../generated/prisma/client.js';
 import { UserDto } from '../users/user.dto.js';
+import { UsersService } from '../users/users.service.js';
 import { AccountLinksService } from './account-links.service.js';
 import { AuthService } from './auth.service.js';
 import { CurrentUser } from './decorators/current-user.decorator.js';
 import { Public } from './decorators/public.decorator.js';
 import {
+  ChangePasswordDto,
   ForgotPasswordDto,
   LinkTokenDto,
   LoginDto,
   RefreshTokenDto,
   RegisterDto,
   ResetPasswordDto,
+  UpdateProfileDto,
 } from './dto/credentials.dto.js';
 import { SessionDto, TokensDto } from './dto/session.dto.js';
+import { AccountThrottlerGuard } from './guards/account-throttler.guard.js';
 import { LoginThrottlerGuard } from './guards/login-throttler.guard.js';
 import { TokensService } from './tokens.service.js';
 
@@ -47,6 +52,7 @@ export class AuthController {
     private readonly auth: AuthService,
     private readonly tokens: TokensService,
     private readonly links: AccountLinksService,
+    private readonly users: UsersService,
   ) {}
 
   @Public()
@@ -179,5 +185,44 @@ export class AuthController {
   @ApiUnauthorizedResponse({ type: ErrorResponseDto })
   me(@CurrentUser() user: User): UserDto {
     return UserDto.from(user);
+  }
+
+  @Patch('me')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Change le nom de la personne connectée' })
+  @ApiOkResponse({ type: UserDto })
+  @ApiBadRequestResponse({ type: ErrorResponseDto })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto })
+  async rename(
+    @CurrentUser() { id }: User,
+    @Body() { fullName }: UpdateProfileDto,
+  ): Promise<UserDto> {
+    return UserDto.from(await this.users.rename(id, fullName));
+  }
+
+  @UseGuards(AccountThrottlerGuard)
+  @Post('change-password')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Change le mot de passe, avec celui d’avant',
+    description:
+      'Ferme les autres sessions et en ouvre une nouvelle ici. Un e-mail prévient la personne.',
+  })
+  @ApiOkResponse({ type: SessionDto })
+  @ApiBadRequestResponse({
+    type: ErrorResponseDto,
+    description: 'Le mot de passe actuel est faux (champ currentPassword)',
+  })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto })
+  @ApiTooManyRequestsResponse({
+    type: ErrorResponseDto,
+    description: 'Plus de 10 essais en une minute',
+  })
+  changePassword(
+    @CurrentUser() user: User,
+    @Body() dto: ChangePasswordDto,
+  ): Promise<SessionDto> {
+    return this.auth.changePassword(user, dto);
   }
 }

@@ -51,6 +51,16 @@ export class RegisterDto {
   role: UserRole;
 }
 
+export class UpdateProfileDto extends PickType(RegisterDto, ['fullName']) {}
+
+export class ChangePasswordDto extends PickType(RegisterDto, ['password']) {
+  @ApiProperty({ example: 'olives-et-soleil' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(128)
+  currentPassword: string;
+}
+
 export class ForgotPasswordDto extends PickType(LoginDto, ['email']) {}
 
 export class LinkTokenDto {

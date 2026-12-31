@@ -5,9 +5,17 @@ import { type ComponentProps, useState } from "react";
 import { Field } from "@/components/ui/field";
 import { PasswordSprout } from "./password-sprout";
 
-type PasswordFieldProps = Omit<ComponentProps<typeof Field>, "label" | "type">;
+type PasswordFieldProps = Omit<
+  ComponentProps<typeof Field>,
+  "label" | "type"
+> & { label?: string };
 
-export function PasswordField({ minLength, ...props }: PasswordFieldProps) {
+export function PasswordField({
+  label,
+  name = "password",
+  minLength,
+  ...props
+}: PasswordFieldProps) {
   const t = useTranslations("Auth");
   const [isVisible, setIsVisible] = useState(false);
   const [length, setLength] = useState(0);
@@ -15,8 +23,8 @@ export function PasswordField({ minLength, ...props }: PasswordFieldProps) {
   return (
     <Field
       {...props}
-      label={t("password")}
-      name="password"
+      label={label ?? t("password")}
+      name={name}
       type={isVisible ? "text" : "password"}
       required
       minLength={minLength}

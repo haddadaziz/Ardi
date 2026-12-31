@@ -3,6 +3,7 @@ import { IsIn, IsString, Length, MaxLength, ValidateIf } from 'class-validator';
 import { IsPolygon, POLYGON_EXAMPLE } from '../common/geo/is-polygon.js';
 import type { Polygon } from '../common/geo/polygon.js';
 import { NormalizeSpaces } from '../common/validation/normalize.js';
+import { OptionalText } from '../common/validation/optional-text.js';
 import {
   type Farm,
   FarmType,
@@ -37,6 +38,10 @@ export class CreateFarmDto {
   @MaxLength(200)
   description?: string | null;
 
+  /** Its format depends on the service that gave it. */
+  @OptionalText(40)
+  nationalId?: string | null;
+
   @ApiPropertyOptional({
     type: 'object',
     additionalProperties: true,
@@ -70,6 +75,13 @@ export class FarmDto {
   description: string | null;
 
   @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Numéro national de l’exploitation',
+  })
+  nationalId: string | null;
+
+  @ApiProperty({
     type: 'object',
     additionalProperties: true,
     nullable: true,
@@ -93,6 +105,7 @@ export class FarmDto {
       region,
       type,
       description,
+      nationalId: farm.nationalId,
       // Checked by parsePolygon before it was stored.
       outline: farm.outlineGeoJson as unknown as Polygon | null,
       areaHectares,

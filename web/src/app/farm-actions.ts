@@ -28,6 +28,7 @@ async function saveFarm(
       region: form.get("region"),
       type: form.get("type"),
       description: form.get("description") || null,
+      nationalId: form.get("nationalId") || null,
     },
   });
   // Already created from another tab: that farm is the one to show.

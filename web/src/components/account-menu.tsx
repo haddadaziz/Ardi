@@ -65,17 +65,24 @@ export function AccountMenu({ user }: { user: User }) {
               <ResendLink />
             </div>
           )}
+          <Link
+            href="/compte"
+            onClick={() => setIsOpen(false)}
+            className={`${buttonStyle("outline")} mt-4`}
+          >
+            {t("edit")}
+          </Link>
           {/* The bar of a phone has no room for it. */}
           {user.role === "MANAGER" && user.farmId && (
             <Link
               href="/equipe"
               onClick={() => setIsOpen(false)}
-              className={`${buttonStyle("outline")} mt-4 lg:hidden`}
+              className={`${buttonStyle("outline")} mt-3 lg:hidden`}
             >
               {t("team")}
             </Link>
           )}
-          <form action={logout} className="mt-4 max-lg:mt-3">
+          <form action={logout} className="mt-3">
             <Button variant="outline">{t("logout")}</Button>
           </form>
         </div>
