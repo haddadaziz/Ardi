@@ -25,7 +25,7 @@ export function MapControls(props: MapControlsProps) {
 
   return (
     <>
-      <div className="map-controls absolute z-4 flex flex-col gap-2">
+      <div className="map-controls absolute z-4 flex gap-2">
         {props.canTilt && notice !== "unavailable" && (
           <ControlButton
             label={t(props.is3D ? "view2d" : "view3d")}

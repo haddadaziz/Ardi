@@ -400,14 +400,16 @@
     }
   }
 
+  /* Side by side: the panel of a phone would cover the last ones of a column. */
   .map-controls {
     top: 4.75rem;
     inset-inline-end: 1rem;
+    flex-direction: row;
   }
 
   .map-notice {
-    top: 7.25rem;
-    inset-inline: 1rem 4.75rem;
+    top: 8rem;
+    inset-inline: 1rem;
   }
 
   .map-credits {
@@ -458,6 +460,7 @@
       top: auto;
       bottom: 1.25rem;
       inset-inline: 1.25rem auto;
+      flex-direction: column;
     }
 
     .map-notice {
@@ -639,13 +642,9 @@
     }
   }
 
-  /* Faded in only: a dot that opens would show white text on its light green. */
+  /* At once: a dot that opens would first show white text on its light green. */
   .parcel-tag:is([data-pointed="true"], [data-selected="true"], :focus-visible)
     > .parcel-tag-box {
-    transition:
-      background-color 0.25s ease,
-      color 0.25s ease,
-      opacity 0.4s ease;
     background: var(--color-lime);
     color: var(--color-ground);
   }
