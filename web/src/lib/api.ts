@@ -261,6 +261,8 @@ export type HerdMovement = {
   date: string;
   /** Always positive: the type gives the direction. */
   quantity: number;
+  /** Dirhams for all these animals. Empty for a technician. */
+  amount: number | null;
   notes: string | null;
   animalId: string | null;
   animalTag: string | null;
@@ -564,6 +566,26 @@ export type HarvestLot = {
   brokenDar: Dar | null;
 };
 
+/** Eggs or milk, from the days of a herd. */
+export type AnimalLot = {
+  id: string;
+  lotCode: string;
+  herdId: string;
+  type: HerdProduction["type"];
+  season: string;
+  firstDay: string;
+  lastDay: string;
+  /** Eggs or liters. */
+  quantity: number;
+  qualityGrade: "A" | "B" | "C";
+  /** Dirhams for an egg or a liter. The prices are empty for a technician. */
+  estimatedPricePerUnit: number | null;
+  actualPricePerUnit: number | null;
+  value: number | null;
+  /** A care written down after the lot, whose withdrawal period was not over. */
+  brokenWithdrawal: Dar | null;
+};
+
 /** Dirhams, unless the name tells another unit. */
 export type ProfitTotals = {
   revenue: number;
@@ -581,6 +603,28 @@ export type ProfitTotals = {
   unpricedLots: number;
 };
 
+export type LivestockTotals = {
+  revenue: number;
+  estimatedRevenue: number;
+  /** The animals bought. */
+  purchaseCost: number;
+  feedCost: number;
+  careCost: number;
+  laborCost: number;
+  margin: number;
+  unpricedLots: number;
+  /** Purchases and sales of animals without a price. */
+  unpricedMovements: number;
+};
+
+export type HerdTotals = LivestockTotals & {
+  herdId: string;
+  product: HerdProduction["type"] | "MEAT";
+  /** Liters, eggs or kilos of live weight. Empty when a weighing is missing. */
+  quantity: number | null;
+  costPerUnit: number | null;
+};
+
 /** Read by the manager only. */
 export type Profitability = {
   /** Such as "2026-2027". */
@@ -594,29 +638,43 @@ export type Profitability = {
   /** Without a code: the works done on a bare parcel. */
   crops: (ProfitTotals & { cropCode: string | null; parcelIds: string[] })[];
   /** What no margin counts. */
-  otherCosts: { livestock: number; losses: number; unassigned: number };
+  livestock: LivestockTotals;
+  /** The best margin first. */
+  herds: HerdTotals[];
+  otherCosts: { losses: number; unassigned: number };
 };
 
-/** What anyone sees by scanning the QR code of a lot. */
-export type PublicLot = Pick<
-  HarvestLot,
-  "lotCode" | "cropCode" | "harvestDate" | "qualityGrade"
-> & {
+type PublicFacts<StepType> = {
+  lotCode: string;
+  qualityGrade: "A" | "B" | "C";
   region: Region;
   /** Empty for an individual farm. */
   cooperative: string | null;
-  isDarRespected: boolean;
-  /** The one whose pre-harvest interval ended last. */
+  /** The one whose waiting time ended last. */
   treatment: Pick<Dar, "treatedOn" | "endDate"> | null;
-  /** The works before the harvest, grouped by type. */
-  steps: {
-    type:
-      "SOWING" | "FERTILIZATION" | "IRRIGATION" | "WEEDING" | "PHYTO_TREATMENT";
-    count: number;
-    from: string;
-    to: string;
-  }[];
+  /** The works before the lot, grouped by type. */
+  steps: { type: StepType; count: number; from: string; to: string }[];
 };
+
+export type PublicCropLot = PublicFacts<
+  "SOWING" | "FERTILIZATION" | "IRRIGATION" | "WEEDING" | "PHYTO_TREATMENT"
+> &
+  Pick<HarvestLot, "cropCode" | "harvestDate"> & {
+    kind: "CROP";
+    isDarRespected: boolean;
+  };
+
+export type PublicAnimalLot = PublicFacts<
+  "FEEDING" | "VACCINATION" | "VET_TREATMENT" | "VET_VISIT"
+> &
+  Pick<AnimalLot, "type" | "firstDay" | "lastDay"> & {
+    kind: "ANIMAL";
+    species: Species;
+    isWithdrawalRespected: boolean;
+  };
+
+/** What anyone sees by scanning the QR code of a lot. */
+export type PublicLot = PublicCropLot | PublicAnimalLot;
 
 export type CropStage = "DORMANT" | "GROWING" | "FLOWERING" | "RIPENING";
 

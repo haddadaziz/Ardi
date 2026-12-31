@@ -503,10 +503,10 @@
           <mxGeometry x="1" y="28" width="258" height="91" as="geometry" />
         </mxCell>
         <mxCell id="cls-herdmovement" value="HerdMovement (Mouvement d&#39;effectif)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=28;collapsible=0;fillColor=#ccfbf1;strokeColor=#0d9488;fontColor=#134e4a;fontSize=13;" vertex="1" parent="1">
-          <mxGeometry x="2340" y="760" width="260" height="176" as="geometry" />
+          <mxGeometry x="2340" y="760" width="260" height="190" as="geometry" />
         </mxCell>
-        <mxCell id="cls-herdmovement-attrs" value="+ id: UUID&#xa;+ herdId: UUID&#xa;+ animalId?: UUID&#xa;+ type: HerdMovementType&#xa;+ date: DateTime&#xa;+ quantity: int {&gt; 0}&#xa;+ notes?: string&#xa;+ transferId?: UUID&#xa;+ breedingId?: UUID&#xa;+ createdAt: DateTime" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-herdmovement">
-          <mxGeometry x="1" y="28" width="258" height="147" as="geometry" />
+        <mxCell id="cls-herdmovement-attrs" value="+ id: UUID&#xa;+ herdId: UUID&#xa;+ animalId?: UUID&#xa;+ type: HerdMovementType&#xa;+ date: DateTime&#xa;+ quantity: int {&gt; 0}&#xa;+ amount?: Decimal {&gt;= 0}&#xa;+ notes?: string&#xa;+ transferId?: UUID&#xa;+ breedingId?: UUID&#xa;+ createdAt: DateTime" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-herdmovement">
+          <mxGeometry x="1" y="28" width="258" height="161" as="geometry" />
         </mxCell>
         <mxCell id="note-2" value="Élevage&#xa;&#xa;L&#39;effectif n&#39;est jamais stocké : c&#39;est la somme des mouvements. Il ne passe jamais sous zéro.&#xa;&#xa;Bovins et camelins : suivi un par un (INDIVIDUAL). Volailles : par bande (BATCH). Ovins et caprins : au choix.&#xa;&#xa;Un transfert écrit deux mouvements, un par troupeau, avec le même transferId.&#xa;&#xa;Un seul pâturage sans date de fin par troupeau.&#xa;&#xa;Un soin (VACCINATION, VET_TREATMENT) terminé bloque la vente jusqu&#39;à la fin de son délai d&#39;attente." style="shape=note;size=14;whiteSpace=wrap;align=left;verticalAlign=top;spacing=8;fillColor=#fefce8;strokeColor=#ca8a04;fontSize=11;" vertex="1" parent="1">
           <mxGeometry x="2340" y="130" width="260" height="270" as="geometry" />
@@ -899,6 +899,30 @@
           <mxGeometry x="0.93" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
         </mxCell>
         <mxCell id="rel-breeding-herdmovement-n" value="naissances" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;fontStyle=2;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel-breeding-herdmovement">
+          <mxGeometry x="0" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="cls-animallot" value="AnimalLot (Lot d&#39;œufs ou de lait)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=28;collapsible=0;fillColor=#fce7f3;strokeColor=#db2777;fontColor=#831843;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="2820" y="990" width="260" height="248" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-animallot-attrs" value="+ id: UUID&#xa;+ farmId: UUID&#xa;+ herdId: UUID&#xa;+ lotCode: string {unique}&#xa;+ type: ProductionType&#xa;+ firstDay: DateTime&#xa;+ lastDay: DateTime&#xa;+ quantity: Decimal {&gt; 0}&#xa;+ qualityGrade: QualityGrade&#xa;+ estimatedPricePerUnit?: Decimal&#xa;+ actualPricePerUnit?: Decimal" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-animallot">
+          <mxGeometry x="1" y="28" width="258" height="175" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-animallot-sep" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#db2777;" vertex="1" parent="cls-animallot">
+          <mxGeometry x="0" y="204" width="260" height="8" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-animallot-methods" value="+ generateQrCode(): string&#xa;+ getPublicTraceability(): PublicAnimalLotDto" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-animallot">
+          <mxGeometry x="1" y="212" width="258" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="rel-herd-animallot" value="" style="html=1;rounded=0;fontSize=10;endArrow=none;strokeColor=#334155;startArrow=none;exitX=0.85;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.85;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-herd" target="cls-animallot">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="2181" y="690" /><mxPoint x="2262" y="690" /><mxPoint x="2262" y="1201" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-herd-animallot-a" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-herd-animallot">
+          <mxGeometry x="-0.93" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-herd-animallot-b" value="0..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-herd-animallot">
+          <mxGeometry x="0.93" relative="1" as="geometry"><mxPoint x="0" y="-9" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="rel-herd-animallot-n" value="est vendu en" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;fontStyle=2;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel-herd-animallot">
           <mxGeometry x="0" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
         </mxCell>
       </root>

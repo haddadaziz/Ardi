@@ -14,7 +14,13 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import type { Measure, ResultRow } from "./types";
+import {
+  COSTS,
+  type CostKind,
+  type Group,
+  type Measure,
+  type ResultRow,
+} from "./types";
 import { useDirhams } from "./use-dirhams";
 
 /** Told apart by someone who does not see every colour, on the ground of the panel. */
@@ -22,6 +28,9 @@ const COLOURS = {
   gain: "#3f97d0",
   loss: "#d9693a",
   inputs: "#c08a1e",
+  purchases: "#3f97d0",
+  feed: "#c08a1e",
+  care: "#2fa58a",
   labor: "#8f7ae0",
   water: "#3f97d0",
 };
@@ -33,17 +42,18 @@ const NAME_LENGTH = 15;
 const shorten = (name: string) =>
   name.length > NAME_LENGTH ? `${name.slice(0, NAME_LENGTH - 1)}…` : name;
 
-/** One bar for each parcel or crop. The table below gives the same numbers. */
+/** One bar for each parcel, crop or herd. The table below gives the same numbers. */
 export default function ResultChart(props: {
   rows: ResultRow[];
+  group: Group;
   measure: Measure;
 }) {
-  const { measure } = props;
+  const { group, measure } = props;
   const t = useTranslations("Profitability");
   const { showNumber } = useDirhams();
   const isCosts = measure === "costs";
+  const kinds = COSTS[group];
   const rows = props.rows
-    .map((row) => ({ ...row, cost: row.inputCost + row.laborCost }))
     .toSorted((a, b) =>
       measure === "margin"
         ? b.margin - a.margin
@@ -56,15 +66,14 @@ export default function ResultChart(props: {
     return <p className="py-6 text-muted">{t("noWater")}</p>;
   }
 
-  const hasLoss =
-    measure === "margin" && rows.some(({ margin }) => margin < 0);
+  const hasLoss = measure === "margin" && rows.some(({ margin }) => margin < 0);
 
   return (
     <figure>
       <figcaption className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
         {t(`captions.${measure}`)}
         {isCosts &&
-          (["inputs", "labor"] as const).map((key) => (
+          kinds.map((key) => (
             <span key={key} className="flex items-center gap-1.5">
               <Key colour={COLOURS[key]} />
               {t(key)}
@@ -86,7 +95,10 @@ export default function ResultChart(props: {
                 (min: number) => Math.min(0, min),
                 (max: number) => Math.max(0, max),
               ]}
-              padding={{ left: hasLoss ? AMOUNT_WIDTH : 0, right: AMOUNT_WIDTH }}
+              padding={{
+                left: hasLoss ? AMOUNT_WIDTH : 0,
+                right: AMOUNT_WIDTH,
+              }}
             />
             <YAxis
               type="category"
@@ -102,7 +114,9 @@ export default function ResultChart(props: {
             <Tooltip
               cursor={{ fill: "var(--color-surface)", stroke: "none" }}
               isAnimationActive={false}
-              content={(tooltip) => <Detail {...tooltip} measure={measure} />}
+              content={(tooltip) => (
+                <Detail {...tooltip} group={group} measure={measure} />
+              )}
             />
             {measure === "margin" && (
               <Bar dataKey="margin" radius={4} isAnimationActive={false}>
@@ -118,30 +132,27 @@ export default function ResultChart(props: {
                 />
               </Bar>
             )}
-            {isCosts && (
-              <Bar
-                dataKey="inputCost"
-                stackId="cost"
-                fill={COLOURS.inputs}
-                stroke="var(--color-ground)"
-                isAnimationActive={false}
-              />
-            )}
-            {isCosts && (
-              <Bar
-                dataKey="laborCost"
-                stackId="cost"
-                fill={COLOURS.labor}
-                stroke="var(--color-ground)"
-                radius={[0, 4, 4, 0]}
-                isAnimationActive={false}
-              >
-                <LabelList
-                  dataKey="cost"
-                  content={(label) => <Amount {...label} show={showNumber} />}
-                />
-              </Bar>
-            )}
+            {isCosts &&
+              kinds.map((kind) => (
+                <Bar
+                  key={kind}
+                  dataKey={({ costs }: ResultRow) => costs[kind] ?? 0}
+                  stackId="cost"
+                  fill={COLOURS[kind]}
+                  stroke="var(--color-ground)"
+                  isAnimationActive={false}
+                >
+                  {/* On the last part that has a width: the others are not drawn. */}
+                  <LabelList
+                    dataKey="cost"
+                    content={(label) =>
+                      lastCostOf(rows[Number(label.index)], kinds) === kind && (
+                        <Amount {...label} show={showNumber} />
+                      )
+                    }
+                  />
+                </Bar>
+              ))}
             {measure === "water" && (
               <Bar
                 dataKey="waterM3"
@@ -162,6 +173,9 @@ export default function ResultChart(props: {
     </figure>
   );
 }
+
+const lastCostOf = ({ costs }: ResultRow, kinds: CostKind[]) =>
+  kinds.findLast((kind) => costs[kind]);
 
 const Key = ({ colour }: { colour: string }) => (
   <span
@@ -198,8 +212,9 @@ function Amount(props: LabelProps & { show: (amount: number) => string }) {
 function Detail({
   active,
   payload,
+  group,
   measure,
-}: Partial<TooltipContentProps> & { measure: Measure }) {
+}: Partial<TooltipContentProps> & { group: Group; measure: Measure }) {
   const t = useTranslations("Profitability");
   const { showDirhams, showWater } = useDirhams();
   const row = payload?.[0]?.payload as ResultRow | undefined;
@@ -209,8 +224,10 @@ function Detail({
       ? [[t("water"), showWater(row.waterM3)]]
       : [
           [t("revenue"), showDirhams(row.revenue)],
-          [t("inputs"), showDirhams(row.inputCost)],
-          [t("labor"), showDirhams(row.laborCost)],
+          ...COSTS[group].map((kind) => [
+            t(kind),
+            showDirhams(row.costs[kind] ?? 0),
+          ]),
           [t("columns.margin"), showDirhams(row.margin)],
         ];
   return (

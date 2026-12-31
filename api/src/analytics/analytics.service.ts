@@ -4,6 +4,12 @@ import { Prisma } from '../generated/prisma/client.js';
 import { seasonOf, today, toDay } from '../parcels/season.js';
 import { laborCostOf } from '../tasks/task-rules.js';
 import {
+  type HerdEntry,
+  type HerdTotals,
+  livestockTotalOf,
+  unitCostOf,
+} from './herd-profitability.js';
+import {
   byCrop,
   byParcel,
   costPerHarvestedKg,
@@ -39,17 +45,22 @@ export class AnalyticsService {
     farmId: string,
     season = seasonOf(today()),
   ): Promise<ProfitabilityDto> {
-    const [works, harvests, movements] = await Promise.all([
+    const [works, harvests, trades, lots, movements] = await Promise.all([
       this.findWorks(farmId),
       this.findHarvests(farmId),
+      this.findTrades(farmId),
+      this.findAnimalLots(farmId),
       this.findOtherMovements(farmId),
     ]);
     const entries = [...works.onParcels, ...harvests];
     const seasons = seasonsOf(entries);
-    const others = [...works.onHerds, ...movements];
+    const herdEntries = [...works.onHerds, ...trades, ...lots];
+    const ownHerds = herdEntries.filter(
+      ({ date }) => seasonOf(toDay(date)) === season,
+    );
     const own = entries.filter((entry) => seasons.get(entry) === season);
     const costOf = (kind: OtherCost['kind']) =>
-      others
+      movements
         .filter((other) => other.season === season && other.kind === kind)
         .reduce((sum, { cost }) => sum.plus(cost), new Prisma.Decimal(0))
         .toNumber();
@@ -59,7 +70,8 @@ export class AnalyticsService {
         ...new Set([
           seasonOf(today()),
           ...seasons.values(),
-          ...others.map((other) => other.season),
+          ...herdEntries.map(({ date }) => seasonOf(toDay(date))),
+          ...movements.map((other) => other.season),
         ]),
       ]
         .toSorted()
@@ -67,8 +79,9 @@ export class AnalyticsService {
       total: { ...totalOf(own), costPerKg: costPerHarvestedKg(own) },
       parcels: byParcel(own),
       crops: byCrop(own),
+      livestock: livestockTotalOf(ownHerds),
+      herds: await this.compareHerds(farmId, season, ownHerds),
       otherCosts: {
-        livestock: costOf('livestock'),
         losses: costOf('losses'),
         unassigned: costOf('unassigned'),
       },
@@ -78,37 +91,57 @@ export class AnalyticsService {
   /** The finished ones. What a reopened task had taken came back in stock. */
   private async findWorks(
     farmId: string,
-  ): Promise<{ onParcels: Entry[]; onHerds: OtherCost[] }> {
+  ): Promise<{ onParcels: Entry[]; onHerds: HerdEntry[] }> {
     const tasks = await this.prisma.task.findMany({
       where: { farmId, status: 'COMPLETED' },
       select: {
         parcelId: true,
+        herdId: true,
         completedAt: true,
         laborQuantity: true,
         laborUnitCost: true,
         waterVolumeM3: true,
         cropRotation: planting,
-        stockMovements: { select: { type: true, totalCost: true } },
+        stockMovements: {
+          select: {
+            type: true,
+            totalCost: true,
+            inputItem: { select: { category: true } },
+          },
+        },
       },
     });
     const onParcels: Entry[] = [];
-    const onHerds: OtherCost[] = [];
-    for (const { parcelId, completedAt, cropRotation, ...task } of tasks) {
+    const onHerds: HerdEntry[] = [];
+    for (const {
+      parcelId,
+      herdId,
+      completedAt,
+      cropRotation,
+      ...task
+    } of tasks) {
       const date = completedAt!;
-      const inputs = netCostOf(task.stockMovements);
       const labor = laborCostOf(task.laborQuantity, task.laborUnitCost);
       if (parcelId) {
         onParcels.push({
           parcelId,
           planting: cropRotation,
           date,
-          inputs,
+          inputs: netCostOf(task.stockMovements),
           labor,
           waterM3: task.waterVolumeM3,
         });
       } else {
-        const season = seasonOf(toDay(date));
-        onHerds.push({ kind: 'livestock', season, cost: inputs.plus(labor) });
+        const isFeed = ({ inputItem }: (typeof task.stockMovements)[number]) =>
+          inputItem.category === 'FEED';
+        onHerds.push({
+          // The database wants a parcel or a herd.
+          herdId: herdId!,
+          date,
+          feed: netCostOf(task.stockMovements.filter(isFeed)),
+          care: netCostOf(task.stockMovements.filter((own) => !isFeed(own))),
+          labor,
+        });
       }
     }
     return { onParcels, onHerds };
@@ -143,6 +176,106 @@ export class AnalyticsService {
     });
   }
 
+  /** The animals bought, sold and slaughtered. One eaten at home has no price to give. */
+  private async findTrades(farmId: string): Promise<HerdEntry[]> {
+    const movements = await this.prisma.herdMovement.findMany({
+      where: {
+        herd: { farmId },
+        type: { in: ['PURCHASE', 'SALE', 'SLAUGHTER'] },
+      },
+      select: { herdId: true, type: true, date: true, amount: true },
+    });
+    return movements.map(({ herdId, type, date, amount }) => ({
+      herdId,
+      date,
+      ...(amount &&
+        (type === 'PURCHASE' ? { purchase: amount } : { revenue: amount })),
+      unpriced: !amount && type !== 'SLAUGHTER' ? 'MOVEMENT' : undefined,
+    }));
+  }
+
+  private async findAnimalLots(farmId: string): Promise<HerdEntry[]> {
+    const lots = await this.prisma.animalLot.findMany({ where: { farmId } });
+    return lots.map(({ herdId, lastDay, quantity, ...lot }) => {
+      const price = lot.actualPricePerUnit ?? lot.estimatedPricePerUnit;
+      return {
+        herdId,
+        date: lastDay,
+        // Rounded like the value written on the lot, so that the sums agree.
+        revenue: price?.times(quantity).toDecimalPlaces(MONEY_DECIMALS),
+        isEstimated: lot.actualPricePerUnit === null,
+        unpriced: price ? undefined : 'LOT',
+      };
+    });
+  }
+
+  /** The best margin first. */
+  private async compareHerds(
+    farmId: string,
+    season: string,
+    entries: HerdEntry[],
+  ): Promise<HerdTotals[]> {
+    const { from, to } = daysOf(season);
+    const herds = await this.prisma.herd.findMany({
+      where: {
+        farmId,
+        id: { in: [...new Set(entries.map(({ herdId }) => herdId))] },
+      },
+      select: {
+        id: true,
+        species: true,
+        movements: {
+          select: { type: true, quantity: true, date: true, animalId: true },
+        },
+      },
+    });
+    const ids = herds.map(({ id }) => id);
+    const outputs = await this.prisma.production.groupBy({
+      by: ['herdId', 'type'],
+      where: { herdId: { in: ids }, date: { gte: from, lte: to } },
+      _sum: { quantity: true, brokenEggs: true },
+    });
+    const animalIds = herds.flatMap(({ movements }) =>
+      movements.flatMap(({ animalId }) => animalId ?? []),
+    );
+    // The weight follows the animal: it may have been written in another herd.
+    const weighings = (
+      await this.prisma.weighing.findMany({
+        where: {
+          OR: [
+            { herdId: { in: ids }, animalId: null },
+            { animalId: { in: animalIds } },
+          ],
+        },
+      })
+    ).map((own) => ({ ...own, weightKg: own.weightKg.toNumber() }));
+    return herds
+      .map((herd) => {
+        const totals = livestockTotalOf(
+          entries.filter(({ herdId }) => herdId === herd.id),
+        );
+        const output = outputs.find(({ herdId }) => herdId === herd.id);
+        const life = {
+          ...herd,
+          weighings: weighings.filter(
+            ({ herdId, animalId }) => animalId || herdId === herd.id,
+          ),
+        };
+        const given = output && {
+          type: output.type,
+          quantity:
+            (output._sum.quantity?.toNumber() ?? 0) -
+            (output._sum.brokenEggs ?? 0),
+        };
+        return {
+          herdId: herd.id,
+          ...totals,
+          ...unitCostOf(totals, life, given, { from, to }),
+        };
+      })
+      .toSorted((a, b) => b.margin - a.margin);
+  }
+
   /** What left the stock without a task: nobody knows for which parcel. */
   private async findOtherMovements(farmId: string): Promise<OtherCost[]> {
     const movements = await this.prisma.stockMovement.findMany({
@@ -170,3 +303,14 @@ const netCostOf = (movements: Movement[]): Prisma.Decimal =>
       type === 'OUT' ? sum.plus(totalCost) : sum.minus(totalCost),
     new Prisma.Decimal(0),
   );
+
+/** Until today for the season that is not over. */
+function daysOf(season: string): { from: Date; to: Date } {
+  const [start, end] = season.split('-');
+  const day = today();
+  const last = `${end}-08-31`;
+  return {
+    from: new Date(`${start}-09-01`),
+    to: new Date(last < day ? last : day),
+  };
+}

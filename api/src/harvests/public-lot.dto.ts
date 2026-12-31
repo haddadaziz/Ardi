@@ -1,9 +1,13 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { REGIONS } from '../farms/regions.js';
 import {
+  type AnimalLot,
   type Farm,
   FarmType,
+  type Herd,
+  ProductionType,
   QualityGrade,
+  Species,
   type Task,
 } from '../generated/prisma/client.js';
 import { toDay } from '../parcels/season.js';
@@ -28,10 +32,7 @@ export type PublicLot = LotWithCrop & {
   works: PublicWork[];
 };
 
-export class PublicStepDto {
-  @ApiProperty({ enum: STEPS, example: 'IRRIGATION' })
-  type: (typeof STEPS)[number];
-
+class StepDto {
   @ApiProperty({ example: 4, description: 'Nombre de fois' })
   count: number;
 
@@ -55,15 +56,9 @@ export class PublicTreatmentDto {
 }
 
 /** Read by anyone who scans the QR code: no price, no person, no position, no id. */
-export class PublicLotDto {
+class LotDto {
   @ApiProperty({ example: 'ARDI-7K4M-9QXT' })
   lotCode: string;
-
-  @ApiProperty({ example: 'TOMATO' })
-  cropCode: string;
-
-  @ApiProperty({ format: 'date', example: '2026-12-28' })
-  harvestDate: string;
 
   @ApiProperty({ enum: QualityGrade, enumName: 'QualityGrade' })
   qualityGrade: QualityGrade;
@@ -80,16 +75,32 @@ export class PublicLotDto {
   cooperative: string | null;
 
   @ApiProperty({
-    description: 'Délai avant récolte (DAR) des traitements enregistrés',
-  })
-  isDarRespected: boolean;
-
-  @ApiProperty({
     type: PublicTreatmentDto,
     nullable: true,
     description: 'Le traitement dont le délai a fini le plus tard',
   })
   treatment: PublicTreatmentDto | null;
+}
+
+export class PublicStepDto extends StepDto {
+  @ApiProperty({ enum: STEPS, example: 'IRRIGATION' })
+  type: (typeof STEPS)[number];
+}
+
+export class PublicLotDto extends LotDto {
+  @ApiProperty({ enum: ['CROP'] })
+  kind: 'CROP';
+
+  @ApiProperty({ example: 'TOMATO' })
+  cropCode: string;
+
+  @ApiProperty({ format: 'date', example: '2026-12-28' })
+  harvestDate: string;
+
+  @ApiProperty({
+    description: 'Délai avant récolte (DAR) des traitements enregistrés',
+  })
+  isDarRespected: boolean;
 
   @ApiProperty({
     type: [PublicStepDto],
@@ -98,20 +109,31 @@ export class PublicLotDto {
   steps: PublicStepDto[];
 
   static from(lot: PublicLot): PublicLotDto {
-    const { farm, cropRotation, brokenDar } = lot;
+    const { cropRotation, brokenDar } = lot;
     return {
-      lotCode: lot.lotCode,
+      kind: 'CROP',
+      ...describe(lot),
       cropCode: cropRotation.crop.code,
       harvestDate: toDay(lot.harvestDate),
-      qualityGrade: lot.qualityGrade,
-      region: farm.region,
-      cooperative: farm.type === FarmType.COOPERATIVE ? farm.name : null,
       isDarRespected: !brokenDar,
       treatment: toTreatment(brokenDar ?? lastToEnd(lot.works)),
       steps: toSteps(lot),
     };
   }
 }
+
+type DescribedLot = {
+  lotCode: string;
+  qualityGrade: QualityGrade;
+  farm: Pick<Farm, 'name' | 'region' | 'type'>;
+};
+
+const describe = ({ lotCode, qualityGrade, farm }: DescribedLot) => ({
+  lotCode,
+  qualityGrade,
+  region: farm.region,
+  cooperative: farm.type === FarmType.COOPERATIVE ? farm.name : null,
+});
 
 const lastToEnd = (works: PublicWork[]) =>
   works
@@ -133,12 +155,86 @@ function toSteps({ cropRotation, works }: PublicLot): PublicStepDto[] {
   const steps: PublicStepDto[] = cropRotation.crop.isPerennial
     ? []
     : [{ type: 'SOWING', count: 1, from: sowing, to: sowing }];
-  for (const type of PUBLIC_WORKS) {
+  return [...steps, ...groupSteps(PUBLIC_WORKS, works)].toSorted(oldestFirst);
+}
+
+const oldestFirst = (a: StepDto, b: StepDto) => a.from.localeCompare(b.from);
+
+/** The works come the oldest first. */
+function groupSteps<T extends string>(
+  types: readonly T[],
+  works: Pick<Task, 'type' | 'completedAt'>[],
+): (StepDto & { type: T })[] {
+  return types.flatMap((type) => {
     const days = works.flatMap((work) =>
       work.type === type && work.completedAt ? [toDay(work.completedAt)] : [],
     );
-    if (days.length === 0) continue;
-    steps.push({ type, count: days.length, from: days[0], to: days.at(-1)! });
+    if (days.length === 0) return [];
+    return { type, count: days.length, from: days[0], to: days.at(-1)! };
+  });
+}
+
+/** What a buyer can see of the life of a herd. */
+export const PUBLIC_CARES = [
+  'FEEDING',
+  'VACCINATION',
+  'VET_TREATMENT',
+  'VET_VISIT',
+] as const;
+
+export type PublicAnimalLot = AnimalLot &
+  DescribedLot & {
+    herd: Pick<Herd, 'species'>;
+    isRespected: boolean;
+    treatment: PublicTreatmentDto | null;
+    /** Done on the herd before the lot, the oldest first. */
+    works: Pick<Task, 'type' | 'completedAt'>[];
+  };
+
+export class PublicCareDto extends StepDto {
+  @ApiProperty({ enum: PUBLIC_CARES, example: 'VACCINATION' })
+  type: (typeof PUBLIC_CARES)[number];
+}
+
+/** Eggs or milk. Neither the name of the herd nor that of a disease or a product. */
+export class PublicAnimalLotDto extends LotDto {
+  @ApiProperty({ enum: ['ANIMAL'] })
+  kind: 'ANIMAL';
+
+  @ApiProperty({ enum: ProductionType, enumName: 'ProductionType' })
+  type: ProductionType;
+
+  @ApiProperty({ enum: Species, enumName: 'Species' })
+  species: Species;
+
+  @ApiProperty({ format: 'date', example: '2026-12-22' })
+  firstDay: string;
+
+  @ApiProperty({ format: 'date', example: '2026-12-28' })
+  lastDay: string;
+
+  @ApiProperty({
+    description: 'Délai d’attente des soins vétérinaires enregistrés',
+  })
+  isWithdrawalRespected: boolean;
+
+  @ApiProperty({
+    type: [PublicCareDto],
+    description: 'Vie du troupeau pendant l’année d’avant, par type',
+  })
+  steps: PublicCareDto[];
+
+  static from(lot: PublicAnimalLot): PublicAnimalLotDto {
+    return {
+      kind: 'ANIMAL',
+      ...describe(lot),
+      type: lot.type,
+      species: lot.herd.species,
+      firstDay: toDay(lot.firstDay),
+      lastDay: toDay(lot.lastDay),
+      isWithdrawalRespected: lot.isRespected,
+      treatment: lot.treatment,
+      steps: groupSteps(PUBLIC_CARES, lot.works).toSorted(oldestFirst),
+    };
   }
-  return steps.toSorted((a, b) => a.from.localeCompare(b.from));
 }

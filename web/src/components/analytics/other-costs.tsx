@@ -4,9 +4,9 @@ import { useTranslations } from "next-intl";
 import type { Profitability } from "@/lib/api";
 import { useDirhams } from "./use-dirhams";
 
-const KINDS = ["livestock", "losses", "unassigned"] as const;
+const KINDS = ["losses", "unassigned"] as const;
 
-/** Spent by the farm, but for no crop: said, so that nobody believes it is counted. */
+/** Spent by the farm, but for no crop and no herd: said, so that nobody believes it is counted. */
 export function OtherCosts({ costs }: { costs: Profitability["otherCosts"] }) {
   const t = useTranslations("Profitability");
   const { showDirhams } = useDirhams();

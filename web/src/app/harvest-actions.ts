@@ -2,11 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import type { HarvestLot } from "@/lib/api";
+import type { AnimalLot, HarvestLot } from "@/lib/api";
 import { type FormState, toFormState } from "@/lib/form-state";
 import { callAsUser } from "@/lib/session";
 
 const lotPath = (id: string) => `/harvests/${encodeURIComponent(id)}`;
+
+const animalLotPath = (id: string) => `/animal-lots/${encodeURIComponent(id)}`;
 
 const read = (form: FormData, name: string) =>
   String(form.get(name) ?? "").trim() || undefined;
@@ -17,7 +19,10 @@ const readNumber = (form: FormData, name: string) => {
   return text === undefined ? undefined : Number(text);
 };
 
-export async function saveLot(_: FormState, form: FormData): Promise<FormState> {
+export async function saveLot(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
   const id = read(form, "id");
   const parcelId = encodeURIComponent(String(form.get("parcelId")));
   const result = await callAsUser<HarvestLot>(
@@ -37,11 +42,42 @@ export async function saveLot(_: FormState, form: FormData): Promise<FormState> 
   return open(`/recoltes/${result.data.id}`);
 }
 
-/** Returns the code of the error, if there is one. */
+/** Eggs or milk. */
+export async function saveAnimalLot(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const id = read(form, "id");
+  const herdId = encodeURIComponent(String(form.get("herdId")));
+  const result = await callAsUser<AnimalLot>(
+    id ? animalLotPath(id) : `/herds/${herdId}/lots`,
+    {
+      method: id ? "PUT" : "POST",
+      body: {
+        firstDay: form.get("firstDay"),
+        lastDay: form.get("lastDay"),
+        quantity: readNumber(form, "quantity"),
+        qualityGrade: form.get("qualityGrade"),
+        estimatedPricePerUnit: readNumber(form, "estimatedPricePerUnit"),
+        actualPricePerUnit: readNumber(form, "actualPricePerUnit"),
+      },
+    },
+  );
+  if (!result.ok) return toFormState(result.error);
+  return open(`/elevage/lots/${result.data.id}`);
+}
+
+/** These return the code of the error, if there is one. */
 export async function removeLot(id: string) {
   const result = await callAsUser(lotPath(id), { method: "DELETE" });
   if (!result.ok) return result.error.code;
   open("/recoltes");
+}
+
+export async function removeAnimalLot(id: string) {
+  const result = await callAsUser(animalLotPath(id), { method: "DELETE" });
+  if (!result.ok) return result.error.code;
+  open("/elevage/lots");
 }
 
 function open(path: string): never {

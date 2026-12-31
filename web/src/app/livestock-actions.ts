@@ -67,6 +67,7 @@ export async function saveHerd(
               type: form.get("entryType"),
               date: form.get("date"),
               quantity,
+              amount: readNumber(form, "amount"),
             },
           }),
         },
@@ -89,8 +90,24 @@ export async function recordMovement(
       quantity: readNumber(form, "quantity"),
       animalIds: animalIds.length > 0 ? animalIds : undefined,
       toHerdId: read(form, "toHerdId"),
+      amount: readNumber(form, "amount"),
       notes: read(form, "notes"),
     },
+  });
+  if (!result.ok) return toFormState(result.error);
+  return open(`/elevage/troupeaux/${herdId}`);
+}
+
+/** An empty price is one that is not known. */
+export async function priceMovement(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const herdId = String(form.get("herdId"));
+  const id = encodeURIComponent(String(form.get("id")));
+  const result = await callAsUser(herdPath(herdId, `/movements/${id}`), {
+    method: "PATCH",
+    body: { amount: readNumber(form, "amount") ?? null },
   });
   if (!result.ok) return toFormState(result.error);
   return open(`/elevage/troupeaux/${herdId}`);
@@ -117,6 +134,7 @@ export async function saveAnimal(
         ...(!id && {
           entryType: form.get("entryType"),
           entryDate: read(form, "entryDate"),
+          amount: readNumber(form, "amount"),
         }),
       },
     },

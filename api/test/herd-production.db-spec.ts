@@ -239,7 +239,7 @@ describe('Feeding, breeding and production of the herds', () => {
           'analytics/profitability',
           manager,
         ).expect(200);
-        return (body as ProfitabilityDto).otherCosts;
+        return (body as ProfitabilityDto).livestock;
       };
       const { body: task } = await distribute(
         manager,
@@ -249,13 +249,9 @@ describe('Feeding, breeding and production of the herds', () => {
         0,
         3,
       ).expect(201);
-      expect(await read()).toEqual({
-        livestock: 144,
-        losses: 0,
-        unassigned: 0,
-      });
+      expect(await read()).toMatchObject({ feedCost: 144, margin: -144 });
       await call('post', `tasks/${task.id}/reopen`, manager).expect(200);
-      expect(await read()).toEqual({ livestock: 0, losses: 0, unassigned: 0 });
+      expect(await read()).toMatchObject({ feedCost: 0, margin: 0 });
     });
 
     it('refuses what the stock or the herd does not have', async () => {

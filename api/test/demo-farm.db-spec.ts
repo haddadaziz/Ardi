@@ -13,6 +13,7 @@ import type { HerdHealthDto } from '../src/animal-health/animal-health.dto.js';
 import type { ProfitabilityDto } from '../src/analytics/profitability.dto.js';
 import type { SessionDto } from '../src/auth/dto/session.dto.js';
 import { PrismaService } from '../src/database/prisma.service.js';
+import type { AnimalLotDto } from '../src/harvests/animal-lot.dto.js';
 import type { HarvestLotDto } from '../src/harvests/harvest.dto.js';
 import type { BreedingDto } from '../src/livestock/breeding.dto.js';
 import type { HerdFeedingDto } from '../src/livestock/feeding.dto.js';
@@ -127,6 +128,7 @@ describe('Demonstration farm', () => {
       breedings: await prisma.breeding.count(ofHerd),
       productions: await prisma.production.count(ofHerd),
       weighings: await prisma.weighing.count(ofHerd),
+      animalLots: await prisma.animalLot.count(inFarm),
       tasks: await prisma.task.count(inFarm),
       taskInputs: await prisma.taskInput.count(ofTask),
       taskAnimals: await prisma.taskAnimal.count(ofTask),
@@ -239,7 +241,7 @@ describe('Demonstration farm', () => {
       manager,
     );
     expect(feeding.ration[0].daysLeft).toBe(6);
-    expect(feeding.distributions).toHaveLength(2);
+    expect(feeding.distributions).toHaveLength(4);
     const eggs = await read<HerdProductionDto>(
       `${pathOf('Pondeuses')}/productions`,
       manager,
@@ -272,6 +274,10 @@ describe('Demonstration farm', () => {
       .get(`/api/public/lots/${lotCode}`)
       .expect(200);
     expect(body).toMatchObject({ cropCode: 'TOMATO' });
+    const animalLots = await read<AnimalLotDto[]>('animal-lots', manager);
+    expect(
+      animalLots.filter(({ brokenWithdrawal }) => brokenWithdrawal),
+    ).toMatchObject([{ type: 'EGG' }]);
   });
 
   it(
@@ -287,7 +293,16 @@ describe('Demonstration farm', () => {
       );
       expect(seasons.length).toBeGreaterThan(1);
       expect(current.total.margin).toBeGreaterThan(0);
-      expect(current.otherCosts.livestock).toBeGreaterThan(0);
+      expect(current.livestock.margin).toBeGreaterThan(0);
+      expect(current.livestock.unpricedLots).toBe(1);
+      expect(
+        Object.fromEntries(
+          current.herds.map(({ product, costPerUnit }) => [
+            product,
+            costPerUnit! > 0,
+          ]),
+        ),
+      ).toEqual({ MILK: true, EGG: true, MEAT: true });
       const years = await Promise.all(
         seasons.map((season) =>
           read<ProfitabilityDto>(`${path}?season=${season}`, manager),

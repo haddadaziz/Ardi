@@ -19,7 +19,7 @@ export const linkStyle =
   "-my-2.5 inline-flex min-h-11 items-center text-lime underline-offset-4 hover:underline";
 
 export function Missing(props: {
-  what: "building" | "herd" | "animal" | "breeding";
+  what: "building" | "herd" | "animal" | "breeding" | "movement";
 }) {
   const { what } = props;
   const t = useTranslations("Livestock");

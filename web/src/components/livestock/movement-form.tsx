@@ -12,6 +12,7 @@ import { FormAlert } from "@/components/ui/form-alert";
 import { useForm } from "@/components/ui/use-form";
 import type { HerdDetail } from "@/lib/api";
 import { Missing } from "./parts";
+import { PriceField } from "./price-field";
 
 const EXITS = ["SALE", "DEATH", "SLAUGHTER", "TRANSFER"] as const;
 const ENTRIES = ["BIRTH", "PURCHASE", "INITIAL"] as const;
@@ -52,6 +53,9 @@ function Form({
   const [chosen, setType] = useState<MovementType | "">(
     types.length === 1 ? types[0] : "",
   );
+  const [quantity, setQuantity] = useState("");
+  const [checked, setChecked] = useState(animalId ? 1 : 0);
+  const hasPrice = ["PURCHASE", "SALE", "SLAUGHTER"].includes(chosen);
   const active = herd.animals.filter(({ status }) => status === "ACTIVE");
   const exit = animalId
     ? `/elevage/troupeaux/${herd.id}/animaux/${animalId}`
@@ -124,6 +128,8 @@ function Form({
             required
             min={1}
             max={1_000_000}
+            value={quantity}
+            onChange={(event) => setQuantity(event.target.value)}
             error={fieldErrors.quantity && t("errors.quantity")}
           />
         ) : (
@@ -138,7 +144,12 @@ function Form({
                 </p>
               )}
             </div>
-            <ul className="max-h-52 overflow-y-auto rounded-2xl border border-field bg-surface p-1.5">
+            <ul
+              onChange={({ currentTarget }) =>
+                setChecked(currentTarget.querySelectorAll(":checked").length)
+              }
+              className="max-h-52 overflow-y-auto rounded-2xl border border-field bg-surface p-1.5"
+            >
               {active.map(({ id, tagNumber, name }) => (
                 <li key={id}>
                   <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-2.5 transition-colors duration-200 hover:bg-line/50 has-checked:text-lime">
@@ -157,6 +168,13 @@ function Form({
               ))}
             </ul>
           </fieldset>
+        )}
+        {hasPrice && user.role === "MANAGER" && (
+          <PriceField
+            isPurchase={chosen === "PURCHASE"}
+            animals={isBatch ? Number(quantity) : checked}
+            error={fieldErrors.amount}
+          />
         )}
         <Field
           label={t("notes")}

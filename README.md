@@ -76,7 +76,7 @@ Pour voir les tables dans le navigateur, ouvrez http://localhost:8080/?pgsql=db&
 | `npm run db:deploy` | Applique les migrations existantes |
 | `npm run db:studio` | Ouvre Prisma Studio, autre façon de voir et modifier les données |
 
-Certaines règles sont écrites en SQL, car Prisma ne sait pas les exprimer (`..._business_rules/migration.sql`) : stock jamais négatif, superficie positive, DAR obligatoire pour un traitement, une seule saison en cours par parcelle, une seule invitation en attente par e-mail. Celles de l'élevage sont dans `..._livestock/migration.sql` : capacité positive, suivi imposé par l'espèce, un seul pâturage en cours par troupeau. Celles des stocks sont dans `..._stock/migration.sql` : nom d'article unique dans l'exploitation, motif cohérent avec le sens du mouvement. Celles de la santé animale sont dans `..._animal_health/migration.sql` : durée et délais d'attente obligatoires pour un traitement vétérinaire. Celles de la reproduction et des productions sont dans `..._herd_production/migration.sql` : une seule saillie en attente par femelle, une seule saisie de lait ou d'œufs et une seule pesée par jour. Celle des récoltes est dans `..._harvest_lots/migration.sql` : forme du code d'un lot. Celles des interventions sont dans `..._tasks_and_crop_issues/migration.sql` : une parcelle ou un troupeau, jamais les deux, et un travail qui leur convient. La base refuse aussi une tâche ou un lot rattaché à la parcelle d'une autre exploitation.
+Certaines règles sont écrites en SQL, car Prisma ne sait pas les exprimer (`..._business_rules/migration.sql`) : stock jamais négatif, superficie positive, DAR obligatoire pour un traitement, une seule saison en cours par parcelle, une seule invitation en attente par e-mail. Celles de l'élevage sont dans `..._livestock/migration.sql` : capacité positive, suivi imposé par l'espèce, un seul pâturage en cours par troupeau. Celles des stocks sont dans `..._stock/migration.sql` : nom d'article unique dans l'exploitation, motif cohérent avec le sens du mouvement. Celles de la santé animale sont dans `..._animal_health/migration.sql` : durée et délais d'attente obligatoires pour un traitement vétérinaire. Celles de la reproduction et des productions sont dans `..._herd_production/migration.sql` : une seule saillie en attente par femelle, une seule saisie de lait ou d'œufs et une seule pesée par jour. Celle des récoltes est dans `..._harvest_lots/migration.sql` : forme du code d'un lot. Celles de la rentabilité de l'élevage sont dans `..._herd_profitability/migration.sql` : un prix seulement pour un achat, une vente ou un abattage, des œufs entiers et des jours dans l'ordre pour un lot. Celles des interventions sont dans `..._tasks_and_crop_issues/migration.sql` : une parcelle ou un troupeau, jamais les deux, et un travail qui leur convient. La base refuse aussi une tâche ou un lot rattaché à la parcelle d'une autre exploitation.
 
 ## Ferme de démonstration
 
@@ -95,6 +95,7 @@ docker compose run --rm --build demo
 | --- | --- |
 | Délai avant récolte en cours | Jnan du puits : la récolte est refusée encore cinq jours |
 | QR code, DAR respecté ou non | Récoltes : un lot de tomates porte « DAR non respecté » |
+| Lots d'œufs et de lait, délai d'attente respecté ou non | Récoltes, puis Œufs et lait : un lot d'œufs porte « Hors délai », un lot de lait est sans prix |
 | Alertes de rotation | Bir Nord (même culture) et Les Buttes (même famille) |
 | Sol à corriger, attaque forte | Les Buttes |
 | Stock bas, article épuisé | Aliment pondeuses et Vaccin Newcastle |
@@ -104,7 +105,7 @@ docker compose run --rm --build demo
 | Naissances attendues | Louiza (MA 0507) dans une semaine, et 12 brebis |
 | Baisse de la ponte et du lait | Pondeuses, et Laitières |
 | Croissance et indice de consommation | Poulets de chair |
-| Marges, coûts et eau sur deux campagnes | Rentabilité : la campagne précédente montre une orge à perte |
+| Marge des cultures et de chaque troupeau, coûts et eau | Rentabilité : coût du litre, de l'œuf et du kilo. La campagne précédente montre une orge à perte |
 
 - **Vos comptes ne changent pas** : la commande n'écrit que dans la ferme de `gerant@demo.ardi.test`. Un test le vérifie.
 - **Relancer la commande** remet cette ferme à neuf et efface ce qui y a été ajouté. Les dates partent du jour où elle est lancée : relancez-la avant une présentation, sinon les délais sont terminés. Les lots reçoivent de nouveaux codes.
@@ -289,6 +290,7 @@ Les sources sont affichées sur la carte (« Powered by Esri ⓘ »). Ne les ret
 | `POST /api/herds/:id/animals` | Ajoute un animal. Un technicien n'ajoute que des naissances |
 | `PUT` et `DELETE /api/herds/:id/animals/:animalId` | Le gérant corrige un animal, ou retire une erreur de saisie |
 | `POST /api/herds/:id/movements` | Enregistre une arrivée, un départ ou un transfert. Un technicien ne déclare que les naissances et les mortalités |
+| `PATCH /api/herds/:id/movements/:movementId` | Le gérant écrit ou corrige le prix d'un achat, d'une vente ou d'un abattage |
 | `DELETE /api/herds/:id/movements/:movementId` | Le gérant annule un mouvement |
 | `POST /api/herds/:id/grazings`, `PATCH` et `DELETE /api/herds/:id/grazings/:grazingId` | Mène un troupeau sur une parcelle, termine ou retire ce pâturage |
 
@@ -297,6 +299,7 @@ Les sources sont affichées sur la carte (« Powered by Esri ⓘ »). Ne les ret
 - **Transfert** : entre deux troupeaux de même espèce et de même suivi. Il écrit un mouvement de chaque côté, et l'annuler retire les deux.
 - **Capacité** : la dépasser donne une alerte, sans rien interdire.
 - **Pâturage** : un seul en cours par troupeau. En commencer un autre termine le précédent.
+- **Prix** : celui de tous les animaux du mouvement, facultatif et réservé au gérant. Entre plusieurs animaux suivis un par un, il est partagé au centime (`api/src/livestock/trade.ts`).
 - **Volailles** : au-delà de 500 par bande, le site rappelle les obligations de la loi 49-99.
 
 ### Alimentation, reproduction et production
@@ -337,7 +340,7 @@ Les sources sont affichées sur la carte (« Powered by Esri ⓘ »). Ne les ret
 - **Soins** : une vaccination, un traitement vétérinaire ou une visite est une [intervention](#interventions) sur un troupeau. Le calendrier, le stock et les coûts marchent donc de la même façon. Un animal vendu ou mort ne reçoit plus de soin.
 - **Délais d'attente** : viande, puis lait ou œufs selon l'espèce, en jours. Ils sont obligatoires pour un vaccin et un traitement, 0 s'il n'y en a pas. Ardi n'en propose aucun : ils sont écrits sur la notice ou l'ordonnance.
 - **Calcul** : le délai commence après la dernière dose (`api/src/animal-health/withdrawal.ts`). Il suit l'animal, ou la bande, dans un autre troupeau.
-- **Blocage** : la vente et l'abattage sont refusés pendant un délai viande (409 `WITHDRAWAL_ACTIVE`). Les délais lait et œufs sont affichés. `refuseWithdrawal` les fera respecter quand les lots de lait et d'œufs existeront.
+- **Blocage** : la vente et l'abattage sont refusés pendant un délai viande (409 `WITHDRAWAL_ACTIVE`). Les délais lait et œufs bloquent les [lots d'œufs et de lait](#lots-dœufs-et-de-lait).
 - **Soin noté en retard** : les ventes déjà faites pendant son délai sont signalées dans le carnet.
 - **Rappel** : en terminant un soin, une date de rappel ajoute le suivant au calendrier.
 - **Mortalité anormale** (`api/src/animal-health/mortality.ts`) : plus de 3 % du troupeau et au moins 2 morts en 7 jours. Les 3 % viennent d'un seuil européen pour les volailles (décision 2005/734/CE, annexe II). Ardi l'applique à toutes les espèces. **C'est un repère, à faire valider par un vétérinaire**, comme les noms de vaccins et de maladies proposés dans les formulaires.
@@ -397,6 +400,20 @@ Les sources sont affichées sur la carte (« Powered by Esri ⓘ »). Ne les ret
 - **Code** : unique et tiré au hasard, par exemple `ARDI-7K4M-9QXT`, sans caractères qui se ressemblent. Il ouvre la fiche publique du lot.
 - **Prix** : réservés au gérant. Un technicien déclare et corrige les lots, sans voir ni saisir de prix.
 
+### Lots d'œufs et de lait
+
+| Route | Effet |
+| --- | --- |
+| `GET /api/animal-lots` et `GET /api/animal-lots/:id` | Lots de l'exploitation, ou d'un troupeau (`?herdId=`), puis l'un d'eux |
+| `POST /api/herds/:id/lots` | Déclare un lot : premier et dernier jour, quantité, qualité, prix de l'œuf ou du litre |
+| `PUT /api/animal-lots/:id` | Corrige un lot |
+| `DELETE /api/animal-lots/:id` | Le gérant supprime une erreur de saisie |
+
+- **Jours** : un mois au plus par lot, et le troupeau doit avoir des animaux le premier et le dernier jour.
+- **Délai d'attente** (`api/src/harvests/lot-withdrawal.ts`) : dans une bande, un seul jour sous délai refuse le lot (409 `WITHDRAWAL_ACTIVE`), car personne ne distingue les œufs d'une poule soignée. Dans un troupeau suivi animal par animal, le lait des autres reste vendable, à hauteur de ce qui est noté pour eux (409 `MILK_WITHHELD` au-delà).
+- **Soin enregistré en retard** : comme pour les récoltes, le lot est signalé (`brokenWithdrawal`) et son prix peut encore être écrit.
+- **Prix** : réservés au gérant, avec trois décimales pour un œuf.
+
 ### QR code et fiche publique
 
 | Route | Effet |
@@ -405,7 +422,8 @@ Les sources sont affichées sur la carte (« Powered by Esri ⓘ »). Ne les ret
 
 - **Page** : `/lot/ARDI-7K4M-9QXT` sur le site, ouverte par le QR code. Elle n'est pas proposée aux moteurs de recherche.
 - **Ce qu'elle montre** : le produit, la région, la date, la qualité, le code, le respect du DAR et les travaux regroupés par type avec leurs dates. Le nom de l'exploitation apparaît seulement pour une coopérative, car celui d'une exploitation individuelle est souvent celui d'une personne.
-- **Ce qu'elle ne montre jamais** : prix, quantité, personnes, nom et position de la parcelle, titres et notes des interventions, produits utilisés. La réponse a son propre DTO (`api/src/harvests/public-lot.dto.ts`), et un test échoue si un champ s'y ajoute.
+- **Œufs et lait** : la même adresse montre l'espèce, les jours, le respect du délai d'attente et les soins, visites et distributions d'aliment de l'année.
+- **Ce qu'elle ne montre jamais** : prix, quantité, personnes, nom et position de la parcelle, nom du troupeau, maladies, titres et notes des interventions, produits utilisés. La réponse a son propre DTO (`api/src/harvests/public-lot.dto.ts`), et un test échoue si un champ s'y ajoute.
 - **DAR** : recalculé à chaque lecture. Si un traitement est enregistré après le lot, la fiche passe à « DAR non respecté ».
 - **QR code** : dessiné par le site à partir du code du lot et de `SITE_URL`, sans service extérieur. Il se télécharge en image, ou s'imprime en une grande étiquette ou en 12 étiquettes sur une feuille A4.
 - **`SITE_URL`** : une étiquette imprimée ne se corrige plus. Réglez l'adresse définitive du site avant d'imprimer de vraies étiquettes.
@@ -423,14 +441,17 @@ Remettez `WEB_HOST=127.0.0.1` ensuite : sinon, le site reste ouvert à tout le W
 
 | Route | Effet |
 | --- | --- |
-| `GET /api/analytics/profitability` | Coûts, recettes et marge des cultures sur la campagne en cours, ou une autre avec `?season=2025-2026`. **Réservé au gérant** |
+| `GET /api/analytics/profitability` | Coûts, recettes et marge des cultures et des troupeaux sur la campagne en cours, ou une autre avec `?season=2025-2026`. **Réservé au gérant** |
 
 - **Marge nette** = recettes − (intrants + main-d'œuvre), par parcelle, par culture et pour toutes les cultures. Rien n'est enregistré : tout est recalculé à chaque lecture, donc un prix corrigé compte tout de suite. Les règles sont dans `api/src/analytics/profitability.ts`.
 - **Coûts** : ceux des interventions terminées, au prix de sortie du stock.
 - **Recettes** : les lots au prix de vente, ou au prix estimé avant la vente. Un lot sans prix manque aux recettes, et le site le signale.
 - **Campagne** : de septembre à août. Une culture annuelle compte en entier dans la campagne de sa dernière récolte, pour ne pas séparer ses coûts de ses recettes. Sans récolte, elle reste dans la campagne en cours, puis dans celle où elle se termine. Un verger et la luzerne comptent chaque dépense et chaque récolte à sa date.
 - **Coût de revient au kilo** : pour l'ensemble des cultures, il laisse de côté celles qui n'ont encore rien donné.
-- **Dépenses non comptées** : l'élevage, les pertes de stock et les sorties sans intervention sont affichés à part, car ils ne concernent aucune culture. La marge des troupeaux viendra avec leurs recettes.
+- **Troupeaux** (`api/src/analytics/herd-profitability.ts`) : marge = animaux vendus ou abattus et lots d'œufs et de lait − (animaux achetés + aliments + soins et autres produits + main-d'œuvre). Chaque montant compte à sa date. Un achat, une vente ou un lot sans prix est signalé.
+- **Coût du litre, de l'œuf et du kilo** : les coûts de la campagne divisés par les litres notés, les œufs non cassés, ou le poids vif des animaux vendus et abattus à leur dernière pesée. Pour les volailles de chair, celles encore présentes comptent aussi. L'achat des animaux n'entre pas dans le coût du litre, car une vache donne du lait pendant des années. Il entre dans celui de l'œuf, et dans celui du kilo seulement pour un troupeau sans naissance, donc à l'engrais : les reproducteurs achetés restent. Sans pesée, le coût du kilo reste vide.
+- **Méthode** : comme celle de l'[Institut de l'élevage](https://idele.fr/fileadmin/medias/Documents/Note_methodologique_indicateurs_BV_AB.pdf), les achats d'animaux diminuent la marge sans être une charge de production. Ardi fait une exception pour les poules et l'engraissement. Il ne compte pas la variation du cheptel : un troupeau qui s'agrandit montre donc une marge plus basse l'année des achats.
+- **Dépenses non comptées** : les pertes de stock et les sorties sans intervention sont affichées à part, car elles ne concernent ni une culture ni un troupeau.
 
 ## Météo
 
@@ -464,7 +485,7 @@ Les diagrammes sont au format **draw.io**, un fichier par diagramme, à ouvrir s
 
 | Diagramme | Contenu |
 | --- | --- |
-| [Classes](docs/diagrams/ardi-diagramme-de-classe.drawio) | `User`, `RefreshToken`, `Farm`, `Invitation`, `Parcel`, `Crop`, `CropRotation`, `SoilAnalysis`, `CropIssue`, `Task`, `TaskInput`, `WeatherAlert` (calculée, sans table), `InputItem`, `StockMovement`, `HarvestLot`, `Building`, `Herd`, `Animal`, `HerdMovement`, `Grazing`, `TaskAnimal`, `AnimalDisease`, `RationLine`, `Breeding`, `Production`, `Weighing` et les énumérations |
+| [Classes](docs/diagrams/ardi-diagramme-de-classe.drawio) | `User`, `RefreshToken`, `Farm`, `Invitation`, `Parcel`, `Crop`, `CropRotation`, `SoilAnalysis`, `CropIssue`, `Task`, `TaskInput`, `WeatherAlert` (calculée, sans table), `InputItem`, `StockMovement`, `HarvestLot`, `AnimalLot`, `Building`, `Herd`, `Animal`, `HerdMovement`, `Grazing`, `TaskAnimal`, `AnimalDisease`, `RationLine`, `Breeding`, `Production`, `Weighing` et les énumérations |
 | [Cas d'utilisation](docs/diagrams/ardi-diagramme-de-cas-d-utilisation.drawio) | `Gérant`, `Technicien`, `Membre de l'exploitation`, `Administrateur Plateforme`, `Visiteur / Acheteur`, `API Open-Meteo` |
 | [Séquence](docs/diagrams/ardi-diagramme-de-sequence.drawio) | 2 pages : validation d'une tâche avec décrémentation atomique du stock (`prisma.$transaction`), puis déclaration d'une récolte avec contrôle DAR |
 | [Gantt](docs/diagrams/ardi-diagramme-de-gantt.drawio) | Planning du MVP sur 12 semaines (6 sprints) |

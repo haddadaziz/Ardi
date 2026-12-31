@@ -9,11 +9,17 @@ import { useFarmMap } from "@/components/map/map-context";
 import { RotationHeader } from "@/components/rotation/rotation-header";
 import { buttonStyle } from "@/components/ui/button";
 import type { Animal, HerdDetail, HerdMovement } from "@/lib/api";
+import { useAmounts } from "@/components/stock/use-amounts";
+import { daysBetween, todayInMorocco } from "@/lib/days";
+import { isTrade } from "./price-form";
 import { Fact, FIRST_ROWS, linkStyle, Missing, Remove, Rows } from "./parts";
 import { useShowDay } from "./use-show-day";
 
 /** Above, law 49-99 asks for an authorization and a veterinarian. */
 const MAX_FREE_POULTRY = 500;
+
+/** Days during which an animal is shown at the top of its herd. */
+const NEWBORN_DAYS = 30;
 
 type Tab = "animals" | "movements" | "grazings";
 
@@ -175,12 +181,18 @@ function Animals({ herd }: { herd: HerdDetail }) {
   const search = text.trim().toLocaleLowerCase();
   const matches = ({ tagNumber, name }: Animal) =>
     `${tagNumber} ${name ?? ""}`.toLocaleLowerCase().includes(search);
+  const today = todayInMorocco();
+  // The newborns first: they are the ones to look after, and the last tag numbers.
+  const rankOf = ({ status, birthDate }: Animal) =>
+    status !== "ACTIVE"
+      ? 2
+      : birthDate && daysBetween(birthDate, today) <= NEWBORN_DAYS
+        ? 0
+        : 1;
   // Those that left come last, and only leave a trace.
   const animals = herd.animals
     .filter(matches)
-    .sort(
-      (a, b) => Number(b.status === "ACTIVE") - Number(a.status === "ACTIVE"),
-    );
+    .toSorted((a, b) => rankOf(a) - rankOf(b));
 
   if (herd.animals.length === 0) {
     return <p className="text-pretty text-muted">{t("noAnimal")}</p>;
@@ -236,13 +248,14 @@ export function Movements({ herdId, movements, canUndo }: MovementsProps) {
   const t = useTranslations("Livestock");
   const format = useFormatter();
   const showDay = useShowDay();
+  const { showMoney } = useAmounts();
   if (movements.length === 0) {
     return <p className="text-pretty text-muted">{t("noMovement")}</p>;
   }
   return (
     <Rows
       rows={movements.map((movement) => {
-        const { id, type, date, quantity, notes } = movement;
+        const { id, type, date, quantity, amount, notes } = movement;
         const { animalId, animalTag, otherHerd } = movement;
         const isIn = isArrival(movement);
         // The arrival of an animal goes away with the animal itself.
@@ -261,6 +274,19 @@ export function Movements({ herdId, movements, canUndo }: MovementsProps) {
               <p className="text-sm text-pretty text-muted">
                 {[showDay(date), animalTag, notes].filter(Boolean).join(" · ")}
               </p>
+              {canUndo && isTrade(movement) && (
+                <Link
+                  href={`/elevage/troupeaux/${herdId}/mouvement/${id}`}
+                  aria-label={
+                    amount === null
+                      ? undefined
+                      : t("priceOf", { amount: showMoney(amount) })
+                  }
+                  className="inline-flex min-h-9 items-center text-sm font-semibold text-lime underline-offset-4 hover:underline"
+                >
+                  {amount === null ? t("addPrice") : showMoney(amount)}
+                </Link>
+              )}
             </div>
             <span
               className={`font-semibold tabular-nums ${isIn ? "text-lime" : ""}`}

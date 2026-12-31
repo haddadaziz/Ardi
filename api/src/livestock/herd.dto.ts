@@ -13,6 +13,7 @@ import {
   IsIn,
   IsInt,
   IsNotEmptyObject,
+  IsNumber,
   IsOptional,
   IsString,
   IsUUID,
@@ -46,6 +47,19 @@ import type { HerdSummary } from './livestock-rules.js';
 
 const MAX_ANIMALS = 1_000_000;
 
+const Amount = (description: string) => (target: object, key: string) => {
+  ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    example: 4200,
+    description: `${description}, en dirhams. Réservé au gérant`,
+  })(target, key);
+  IsOptional()(target, key);
+  IsNumber({ maxDecimalPlaces: 2 })(target, key);
+  Min(0)(target, key);
+  Max(1_000_000_000)(target, key);
+};
+
 /** The first animals of a batch. */
 export class HerdEntryDto {
   @ApiProperty({ enum: ENTRY_TYPES })
@@ -61,6 +75,9 @@ export class HerdEntryDto {
   @Min(1)
   @Max(MAX_ANIMALS)
   quantity: number;
+
+  @Amount('Prix total, pour un achat seulement')
+  amount?: number | null;
 }
 
 export class CreateHerdDto {
@@ -154,8 +171,17 @@ export class RecordMovementDto {
   @IsUUID()
   toHerdId?: string;
 
+  @Amount('Prix total de ces animaux, pour un achat, une vente ou un abattage')
+  amount?: number | null;
+
   @OptionalText(300)
   notes?: string | null;
+}
+
+/** The rest of a movement is taken back, then written again. */
+export class UpdateMovementDto {
+  @Amount('Prix total de ces animaux, vide s’il n’est pas connu')
+  amount?: number | null;
 }
 
 export class UpdateAnimalDto {
@@ -213,6 +239,9 @@ export class AddAnimalDto extends UpdateAnimalDto {
   @IsOptional()
   @IsPastDay()
   entryDate?: string;
+
+  @Amount('Prix de l’animal, pour un achat seulement')
+  amount?: number | null;
 }
 
 export class StartGrazingDto {
@@ -391,6 +420,14 @@ export class MovementDto {
   @ApiProperty({ example: 4, description: 'Toujours positif' })
   quantity: number;
 
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description:
+      'Prix total d’un achat, d’une vente ou d’un abattage. Réservé au gérant',
+  })
+  amount: number | null;
+
   @ApiProperty({ type: String, nullable: true })
   notes: string | null;
 
@@ -407,13 +444,14 @@ export class MovementDto {
   })
   otherHerd: string | null;
 
-  static from(movement: MovementWithDetails): MovementDto {
+  static from(movement: MovementWithDetails, withPrices: boolean): MovementDto {
     const { id, type, date, quantity, notes, animalId } = movement;
     return {
       id,
       type,
       date: toDay(date),
       quantity,
+      amount: withPrices ? (movement.amount?.toNumber() ?? null) : null,
       notes,
       animalId,
       animalTag: movement.animal?.tagNumber ?? null,
@@ -445,12 +483,14 @@ export class HerdDetailDto extends HerdDto {
   @ApiProperty({ type: [GrazingDto], description: 'Du plus récent au premier' })
   grazings: GrazingDto[];
 
-  static fromDetail(detail: HerdDetail): HerdDetailDto {
+  static fromDetail(detail: HerdDetail, withPrices: boolean): HerdDetailDto {
     const { ...summary } = HerdDto.from(detail.herd);
     return {
       ...summary,
       animals: detail.animals.map((animal) => AnimalDto.from(animal)),
-      movements: detail.movements.map((movement) => MovementDto.from(movement)),
+      movements: detail.movements.map((movement) =>
+        MovementDto.from(movement, withPrices),
+      ),
       grazings: detail.grazings.map((grazing) => GrazingDto.from(grazing)),
     };
   }

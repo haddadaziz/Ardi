@@ -123,6 +123,21 @@ describe('Database schema', () => {
     return { owner, farm, parcel, crop, season, item, task, lot, herd, cow };
   }
 
+  const createAnimalLot = (values: object) =>
+    prisma.animalLot.create({
+      data: {
+        farmId: mine.farm.id,
+        herdId: mine.herd.id,
+        lotCode: 'LOT-MILK',
+        type: 'MILK',
+        firstDay: DAY,
+        lastDay: DAY,
+        quantity: 10,
+        qualityGrade: 'A',
+        ...values,
+      },
+    });
+
   type Fixture = Awaited<ReturnType<typeof createFarm>>;
   let mine: Fixture;
   let other: Fixture;
@@ -418,6 +433,35 @@ describe('Database schema', () => {
             durationDays: 2,
           },
         }),
+    ],
+    [
+      'a price for an animal that died',
+      /herd_movements_amount_of_trade/,
+      () =>
+        prisma.herdMovement.create({
+          data: {
+            herdId: mine.herd.id,
+            type: 'DEATH',
+            date: DAY,
+            quantity: 1,
+            amount: 10,
+          },
+        }),
+    ],
+    [
+      'a lot of milk from the herd of another farm',
+      /animal_lots_herd_id_farm_id_fkey/,
+      () => createAnimalLot({ herdId: other.herd.id }),
+    ],
+    [
+      'half an egg',
+      /animal_lots_whole_eggs/,
+      () => createAnimalLot({ type: 'EGG', quantity: 1.5 }),
+    ],
+    [
+      'a lot of milk that ends before it starts',
+      /animal_lots_days_ordered/,
+      () => createAnimalLot({ lastDay: new Date('2026-10-01') }),
     ],
     [
       'deleting a parcel that has history',

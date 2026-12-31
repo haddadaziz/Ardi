@@ -402,6 +402,7 @@ describe('Harvests', () => {
       const { body } = await scan(lot.lotCode.toLowerCase()).expect(200);
       // Exact, so that a private field added later makes this test fail.
       expect(body).toEqual({
+        kind: 'CROP',
         lotCode: lot.lotCode,
         cropCode: 'TOMATO',
         harvestDate: dayIn(-1),
