@@ -1,6 +1,6 @@
 {
   "name": "ardi-api",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "description": "API REST d'Ardi",
   "private": true,
   "type": "module",

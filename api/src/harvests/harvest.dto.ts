@@ -56,7 +56,10 @@ export class SaveHarvestDto {
 }
 
 export class HarvestsQueryDto {
-  @ApiPropertyOptional({ format: 'uuid' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Seulement ceux de cette parcelle',
+  })
   @IsOptional()
   @IsUUID()
   parcelId?: string;

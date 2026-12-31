@@ -1,8 +1,7 @@
 import { type INestApplication, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
-import { ErrorResponseDto } from './common/errors/error-response.dto.js';
+import { setupSwagger } from './common/docs/swagger.js';
 import { HttpExceptionFilter } from './common/errors/http-exception.filter.js';
 import { ValidationException } from './common/errors/validation.exception.js';
 import { logRequests } from './common/logging/log-requests.js';
@@ -30,24 +29,4 @@ export function setupApp(app: INestApplication): void {
   app.useGlobalFilters(new HttpExceptionFilter());
   app.enableShutdownHooks();
   if (config.get('API_DOCS', { infer: true }) === 'on') setupSwagger(app);
-}
-
-function setupSwagger(app: INestApplication): void {
-  const config = new DocumentBuilder()
-    .setTitle('Ardi API')
-    .setDescription(
-      "API de pilotage d'exploitations et de coopératives agricoles",
-    )
-    .setVersion('0.1.0')
-    .addBearerAuth()
-    .build();
-  SwaggerModule.setup(
-    'api/docs',
-    app,
-    () =>
-      SwaggerModule.createDocument(app, config, {
-        extraModels: [ErrorResponseDto],
-      }),
-    { customSiteTitle: 'Ardi API' },
-  );
 }

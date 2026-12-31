@@ -65,7 +65,10 @@ export class SaveAnimalLotDto {
 }
 
 export class AnimalLotsQueryDto {
-  @ApiPropertyOptional({ format: 'uuid' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Seulement ceux de ce troupeau',
+  })
   @IsOptional()
   @IsUUID()
   herdId?: string;

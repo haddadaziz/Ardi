@@ -29,7 +29,11 @@ class PageQueryDto {
   @MaxLength(100)
   search?: string;
 
-  @ApiPropertyOptional({ default: 1, minimum: 1 })
+  @ApiPropertyOptional({
+    default: 1,
+    minimum: 1,
+    description: 'Numéro de la page',
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -39,14 +43,21 @@ class PageQueryDto {
 }
 
 export class FarmQueryDto extends PageQueryDto {
-  @ApiPropertyOptional({ enum: REGIONS })
+  @ApiPropertyOptional({
+    enum: REGIONS,
+    description: 'Seulement celles de cette région',
+  })
   @IsOptional()
   @IsIn(REGIONS)
   region?: string;
 }
 
 export class AccountQueryDto extends PageQueryDto {
-  @ApiPropertyOptional({ enum: UserRole, enumName: 'UserRole' })
+  @ApiPropertyOptional({
+    enum: UserRole,
+    enumName: 'UserRole',
+    description: 'Seulement ceux de ce rôle',
+  })
   @IsOptional()
   @IsIn(Object.values(UserRole))
   role?: UserRole;

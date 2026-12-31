@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import {
   Body,
   ConflictException,
@@ -16,6 +17,14 @@ import { AppModule } from '../src/app.module.js';
 import { setupApp } from '../src/app.setup.js';
 import { Public } from '../src/auth/decorators/public.decorator.js';
 import { PrismaService } from '../src/database/prisma.service.js';
+
+type Operation = {
+  summary?: string;
+  tags: string[];
+  security?: unknown[];
+  responses: Record<string, { content?: unknown }>;
+  parameters?: { name: string; in: string; description?: string }[];
+};
 
 class AreaDto {
   @IsPositive()
@@ -161,5 +170,47 @@ describe('API (e2e)', () => {
     expect(Object.keys(body.components.schemas)).toEqual(
       expect.arrayContaining(['HealthDto', 'ErrorResponseDto']),
     );
+  });
+
+  it('documents every route', async () => {
+    const { body } = await request(app.getHttpServer()).get('/api/docs-json');
+    const { version } = JSON.parse(
+      await readFile(new URL('../package.json', import.meta.url), 'utf8'),
+    ) as { version: string };
+    expect(body.info.version).toBe(version);
+
+    const tags = body.tags.map(({ name }: { name: string }) => name);
+    const usedTags = new Set<string>();
+    const gaps: string[] = [];
+    for (const [path, methods] of Object.entries<Record<string, Operation>>(
+      body.paths,
+    )) {
+      if (path.startsWith('/api/sample')) continue;
+      for (const [method, operation] of Object.entries(methods)) {
+        const { summary, responses, parameters = [], security } = operation;
+        const missing = [
+          !summary && 'summary',
+          !operation.tags.every((tag) => tags.includes(tag)) && 'known tag',
+          security && !responses['401'] && '401',
+          path.includes('{') && !responses['404'] && '404',
+          ...Object.entries(responses).map(
+            ([status, { content }]) =>
+              status !== '204' && !content && `body of ${status}`,
+          ),
+          ...parameters.map(
+            (parameter) =>
+              parameter.in === 'query' &&
+              !parameter.description &&
+              `description of ${parameter.name}`,
+          ),
+        ].filter(Boolean);
+        operation.tags.forEach((tag) => usedTags.add(tag));
+        if (missing.length > 0) {
+          gaps.push(`${method} ${path}: ${missing.join(', ')}`);
+        }
+      }
+    }
+    expect(gaps).toEqual([]);
+    expect([...usedTags].sort()).toEqual([...tags].sort());
   });
 });

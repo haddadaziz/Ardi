@@ -11,7 +11,7 @@ import { PrismaService } from '../database/prisma.service.js';
 import { HealthDto } from './health.dto.js';
 
 @Public()
-@ApiTags('Santé')
+@ApiTags('État de l’API')
 @Controller('health')
 export class HealthController {
   constructor(private readonly database: PrismaService) {}
