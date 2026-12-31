@@ -7,7 +7,7 @@ const variants = {
 
 /** Also for a link that looks like a button. */
 export function buttonStyle(variant: keyof typeof variants): string {
-  return `flex min-h-control w-full cursor-pointer items-center justify-center gap-3 rounded-2xl px-5 text-center font-bold transition duration-200 active:scale-[0.98] aria-disabled:cursor-progress ${variants[variant]}`;
+  return `flex min-h-control w-full cursor-pointer items-center justify-center gap-3 rounded-2xl px-3 text-center sm:px-5 font-bold transition duration-200 active:scale-[0.98] aria-disabled:cursor-progress ${variants[variant]}`;
 }
 
 type ButtonProps = ComponentProps<"button"> & {

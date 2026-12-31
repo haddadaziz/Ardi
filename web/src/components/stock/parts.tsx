@@ -50,7 +50,7 @@ export function MovementRow(props: MovementRowProps) {
         {task && (
           <Link
             href={`/interventions/${task.id}`}
-            className="text-sm font-semibold wrap-anywhere text-lime underline-offset-4 hover:underline"
+            className="inline-flex min-h-9 max-lg:min-h-11 items-center text-sm font-semibold wrap-anywhere text-lime underline-offset-4 hover:underline"
           >
             {task.title}
           </Link>

@@ -6,6 +6,7 @@ import { useFarmMap } from "@/components/map/map-context";
 import { PageHeading } from "@/components/page-heading";
 import { useAmounts } from "@/components/stock/use-amounts";
 import { buttonStyle } from "@/components/ui/button";
+import { Details } from "@/components/ui/details";
 import type { Task } from "@/lib/api";
 import { dayOf, isLate } from "@/lib/tasks";
 
@@ -64,12 +65,12 @@ export function TaskRow({ task }: { task: Task }) {
       <DayMark day={dayOf(task)} isAlert={isLate(task)} />
       <span className="min-w-0 grow">
         <span
-          className={`block truncate font-semibold ${status === "CANCELLED" ? "text-muted line-through" : ""}`}
+          className={`block font-semibold wrap-anywhere ${status === "CANCELLED" ? "text-muted line-through" : ""}`}
         >
           {title}
         </span>
-        <span className="block truncate text-sm text-muted">
-          {[placeName(task), assignedTo.fullName].filter(Boolean).join(" · ")}
+        <span className="block text-sm text-muted">
+          <Details parts={[placeName(task), assignedTo.fullName]} />
         </span>
       </span>
       {status !== "TODO" && (

@@ -282,7 +282,7 @@ export function Movements({ herdId, movements, canUndo }: MovementsProps) {
                       ? undefined
                       : t("priceOf", { amount: showMoney(amount) })
                   }
-                  className="inline-flex min-h-9 items-center text-sm font-semibold text-lime underline-offset-4 hover:underline"
+                  className="inline-flex min-h-9 max-lg:min-h-11 items-center text-sm font-semibold text-lime underline-offset-4 hover:underline"
                 >
                   {amount === null ? t("addPrice") : showMoney(amount)}
                 </Link>

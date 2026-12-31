@@ -45,7 +45,7 @@ export default async function TeamPage() {
           {isManager && (
             <Link
               href="/exploitation"
-              className="pointer-events-auto mt-2 inline-flex min-h-9 items-center font-semibold text-lime underline-offset-4 hover:underline lg:mt-4"
+              className="pointer-events-auto mt-2 inline-flex min-h-9 max-lg:min-h-11 items-center font-semibold text-lime underline-offset-4 hover:underline lg:mt-4"
             >
               {t("edit.link")}
             </Link>

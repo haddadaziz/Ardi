@@ -42,7 +42,7 @@ export function TaskPanel({ today }: { today: string }) {
                 type="button"
                 aria-pressed={isMine === isMineOnly}
                 onClick={() => showMineOnly(isMine)}
-                className="min-h-9 cursor-pointer text-sm font-semibold text-muted underline-offset-6 hover:text-ink aria-pressed:text-ink aria-pressed:underline"
+                className="min-h-9 max-lg:min-h-11 cursor-pointer text-sm font-semibold text-muted underline-offset-6 hover:text-ink aria-pressed:text-ink aria-pressed:underline"
               >
                 {t(isMine ? "mine" : "everyone")}
               </button>

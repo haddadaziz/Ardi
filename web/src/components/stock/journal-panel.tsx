@@ -31,7 +31,7 @@ export function JournalPanel({ journal, isLatest }: JournalPanelProps) {
             title={
               <Link
                 href={`/stocks/${itemId}`}
-                className="underline-offset-4 hover:underline"
+                className="py-2.5 underline-offset-4 hover:underline"
               >
                 {itemName}
               </Link>

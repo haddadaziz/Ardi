@@ -121,7 +121,7 @@ export function Remove(props: RemoveProps) {
       <button
         type="button"
         onClick={() => setIsAsking(true)}
-        className="min-h-9 cursor-pointer text-sm font-semibold text-muted underline-offset-4 hover:text-ink hover:underline"
+        className="min-h-9 max-lg:min-h-11 cursor-pointer text-sm font-semibold text-muted underline-offset-4 hover:text-ink hover:underline"
       >
         {label}
       </button>

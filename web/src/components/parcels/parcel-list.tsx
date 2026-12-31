@@ -12,7 +12,7 @@ import { OutlineIcon } from "./outline-icon";
 import { useCropName } from "./use-crop-name";
 
 const linkStyle =
-  "inline-flex min-h-9 items-center text-sm font-semibold text-muted underline-offset-4 hover:text-ink hover:underline";
+  "inline-flex min-h-9 max-lg:min-h-11 items-center text-sm font-semibold text-muted underline-offset-4 hover:text-ink hover:underline";
 
 /** The farm at a glance: pointing at a parcel lights it up on the map. */
 export function ParcelList() {

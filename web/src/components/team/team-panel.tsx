@@ -69,7 +69,9 @@ export function TeamPanel(props: TeamPanelProps) {
                   <span className="font-normal text-muted"> {t("you")}</span>
                 )}
               </p>
-              <p className="truncate text-sm text-muted">{email}</p>
+              <p className="text-sm wrap-anywhere text-muted">
+                <Email address={email} />
+              </p>
             </div>
             <span className="text-sm text-muted">{t(`roles.${role}`)}</span>
             {isManager && role === "TECHNICIAN" && (
@@ -152,6 +154,18 @@ function InviteForm() {
   );
 }
 
+/** Too long for a phone, it is cut after its "@" first. */
+function Email({ address }: { address: string }) {
+  const domain = address.lastIndexOf("@") + 1;
+  return (
+    <>
+      {address.slice(0, domain)}
+      <wbr />
+      {address.slice(domain)}
+    </>
+  );
+}
+
 function InvitationRow({ invitation }: { invitation: Invitation }) {
   const t = useTranslations("Team");
   const showDay = useShowInvitationDay();
@@ -163,8 +177,8 @@ function InvitationRow({ invitation }: { invitation: Invitation }) {
     return (
       <>
         <Avatar name={email} isPending className="size-10 opacity-50" />
-        <p className="min-w-0 flex-1 truncate font-semibold text-muted">
-          {email}
+        <p className="min-w-0 flex-1 font-semibold wrap-anywhere text-muted">
+          <Email address={email} />
         </p>
         <span className="text-sm text-alert">{t("rejected")}</span>
       </>
@@ -183,7 +197,9 @@ function InvitationRow({ invitation }: { invitation: Invitation }) {
         className={`size-10 ${isExpired ? "opacity-50" : ""}`}
       />
       <div className="min-w-0 flex-1">
-        <p className="truncate font-semibold">{email}</p>
+        <p className="font-semibold wrap-anywhere">
+          <Email address={email} />
+        </p>
         <p className={`text-sm ${isExpired ? "text-alert" : "text-muted"}`}>
           {t(isExpired ? "expired" : "pendingUntil", {
             date: showDay(expiresAt),
@@ -195,7 +211,7 @@ function InvitationRow({ invitation }: { invitation: Invitation }) {
               type="button"
               aria-disabled={isPending}
               onClick={run(() => renewInvitation(email))}
-              className="min-h-9 cursor-pointer rounded-xl font-semibold text-lime underline-offset-4 hover:underline aria-disabled:cursor-progress aria-disabled:opacity-50"
+              className="min-h-9 max-lg:min-h-11 cursor-pointer rounded-xl font-semibold text-lime underline-offset-4 hover:underline aria-disabled:cursor-progress aria-disabled:opacity-50"
             >
               {t("renew")}
             </button>
@@ -211,7 +227,7 @@ function InvitationRow({ invitation }: { invitation: Invitation }) {
             type="button"
             aria-disabled={isPending}
             onClick={run(() => cancelInvitation(id))}
-            className="min-h-9 cursor-pointer rounded-xl font-semibold text-muted underline-offset-4 hover:text-ink hover:underline aria-disabled:cursor-progress aria-disabled:opacity-50"
+            className="min-h-9 max-lg:min-h-11 cursor-pointer rounded-xl font-semibold text-muted underline-offset-4 hover:text-ink hover:underline aria-disabled:cursor-progress aria-disabled:opacity-50"
           >
             {t(isExpired ? "removeInvitation" : "cancel")}
           </button>

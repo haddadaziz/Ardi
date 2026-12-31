@@ -25,7 +25,7 @@ export function MapControls(props: MapControlsProps) {
 
   return (
     <>
-      <div className="map-controls absolute z-1 flex flex-col gap-2">
+      <div className="map-controls absolute z-4 flex flex-col gap-2">
         {props.canTilt && notice !== "unavailable" && (
           <ControlButton
             label={t(props.is3D ? "view2d" : "view3d")}
@@ -77,16 +77,16 @@ export function MapControls(props: MapControlsProps) {
 
       <div
         role="status"
-        className="map-notice pointer-events-none absolute z-1"
+        className="map-notice pointer-events-none absolute z-4"
       >
         {notice && (
-          <div className="pointer-events-auto flex animate-reveal items-start gap-3 rounded-2xl border border-alert/40 bg-ground/95 py-2.5 ps-4 pe-2 text-sm text-pretty text-alert">
-            <p className="py-1">{t(notice)}</p>
+          <div className="pointer-events-auto flex animate-reveal items-start gap-3 rounded-2xl border border-alert/40 bg-ground/95 py-1.5 ps-4 pe-1 text-sm text-pretty text-alert">
+            <p className="py-2">{t(notice)}</p>
             <button
               type="button"
               onClick={props.onCloseNotice}
               aria-label="OK"
-              className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-xl hover:bg-alert/10"
+              className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl hover:bg-alert/10"
             >
               <Icon path="M6 6l12 12M18 6L6 18" />
             </button>
@@ -95,7 +95,7 @@ export function MapControls(props: MapControlsProps) {
       </div>
 
       {/* Required by the providers of the photos and of the relief. */}
-      <div className="map-credits absolute z-1 text-xs text-muted">
+      <div className="map-credits absolute z-4 text-xs text-muted">
         <details className="rounded-lg bg-ground/85 px-2 py-1">
           <summary className="cursor-pointer list-none">
             <bdi>{props.hasImagery ? "Powered by Esri" : "Terrain Tiles"}</bdi>

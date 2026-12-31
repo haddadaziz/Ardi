@@ -76,7 +76,7 @@ function SmallButton(props: { onClick: () => void; children: string }) {
     <button
       type="button"
       onClick={props.onClick}
-      className="min-h-9 cursor-pointer rounded-xl text-sm font-semibold text-lime underline-offset-4 hover:underline"
+      className="min-h-9 max-lg:min-h-11 cursor-pointer rounded-xl text-sm font-semibold text-lime underline-offset-4 hover:underline"
     >
       {props.children}
     </button>
