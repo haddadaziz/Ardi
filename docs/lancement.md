@@ -6,7 +6,7 @@ Ce qui n'est pas nécessaire pour développer et présenter le projet, mais qui 
 
 | Quoi | Pourquoi | Quand |
 | --- | --- | --- |
-| Service d'envoi d'e-mails, avec un domaine vérifié (SPF, DKIM, DMARC) | La confirmation d'adresse et le mot de passe oublié en dépendent. Sans domaine vérifié, les messages finissent dans les indésirables | Au déploiement : régler `SMTP_URL` et `MAIL_FROM`, puis essayer avec une vraie adresse |
+| Service d'envoi d'e-mails, avec un domaine vérifié (SPF, DKIM, DMARC) | La confirmation d'adresse, le mot de passe oublié et les invitations en dépendent. Sans domaine vérifié, les messages finissent dans les indésirables | Au déploiement : régler `SMTP_URL` et `MAIL_FROM`, puis essayer avec une vraie adresse |
 | Limiter les inscriptions, les demandes de lien et les renouvellements de session | La connexion est limitée, et un compte reçoit un lien par minute au plus. Un robot peut encore créer des comptes en masse, et donc faire partir des e-mails. L'API ne voit que l'adresse du site : le site doit d'abord lui transmettre celle du visiteur | Au déploiement, car cela dépend de l'hébergeur |
 | HTTPS | Les mots de passe circulent en clair sans lui. L'hébergeur doit transmettre l'en-tête `X-Forwarded-Proto: https`, sinon les cookies ne sont pas marqués `Secure` | Au déploiement |
 | Configuration Docker de production | `docker-compose.yml` sert au développement : il contient Adminer, Mailpit, Swagger, la ferme de démonstration et un mot de passe de base connu | Au déploiement |

@@ -19,7 +19,9 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiServiceUnavailableResponse,
   ApiTags,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
@@ -33,7 +35,14 @@ import {
   InvitationDto,
   ReceivedInvitationDto,
 } from './invitation.dto.js';
+import { LimitInvitations } from './invitation-throttler.guard.js';
 import { InvitationsService } from './invitations.service.js';
+
+const TooManyInvitations = () =>
+  ApiTooManyRequestsResponse({
+    type: ErrorResponseDto,
+    description: 'Plus de 20 en une heure (TOO_MANY_INVITATIONS)',
+  });
 
 @ApiTags('Invitations')
 @ApiBearerAuth()
@@ -43,11 +52,12 @@ export class InvitationsController {
   constructor(private readonly invitations: InvitationsService) {}
 
   @Roles('MANAGER')
+  @LimitInvitations()
   @Post()
   @ApiOperation({
     summary: 'Invite un technicien par son adresse e-mail',
     description:
-      'Aucun e-mail n’est envoyé : la personne voit l’invitation en se connectant avec cette adresse. Elle peut y répondre pendant 14 jours.',
+      'La personne reçoit un e-mail, si le gérant a confirmé sa propre adresse. Elle voit aussi l’invitation en se connectant avec cette adresse, et peut y répondre pendant 14 jours.',
   })
   @ApiCreatedResponse({ type: InvitationDto })
   @ApiBadRequestResponse({ type: ErrorResponseDto })
@@ -55,13 +65,14 @@ export class InvitationsController {
     type: ErrorResponseDto,
     description: 'ALREADY_INVITED, ALREADY_MEMBER ou INVITEE_UNAVAILABLE',
   })
+  @TooManyInvitations()
   async create(
     @FarmId() farmId: string,
     @CurrentUser() user: User,
     @Body() { email }: CreateInvitationDto,
   ): Promise<InvitationDto> {
     return InvitationDto.from(
-      await this.invitations.create(farmId, user.id, email),
+      await this.invitations.create(farmId, user, email),
     );
   }
 
@@ -74,6 +85,33 @@ export class InvitationsController {
   async findSent(@FarmId() farmId: string): Promise<InvitationDto[]> {
     const invitations = await this.invitations.findSent(farmId);
     return invitations.map((invitation) => InvitationDto.from(invitation));
+  }
+
+  @Roles('MANAGER')
+  @LimitInvitations()
+  @Post(':id/send')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Envoie de nouveau l’e-mail d’une invitation en attente',
+    description: 'Un e-mail toutes les dix minutes au plus.',
+  })
+  @ApiNoContentResponse()
+  @ApiForbiddenResponse({
+    type: ErrorResponseDto,
+    description: 'Le gérant confirme d’abord son adresse (EMAIL_NOT_VERIFIED)',
+  })
+  @ApiNotFoundResponse({ type: ErrorResponseDto })
+  @TooManyInvitations()
+  @ApiServiceUnavailableResponse({
+    type: ErrorResponseDto,
+    description: 'L’e-mail n’a pas pu partir (MAIL_UNAVAILABLE)',
+  })
+  send(
+    @FarmId() farmId: string,
+    @VerifiedUser() user: User,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    return this.invitations.sendAgain(farmId, user, id);
   }
 
   @Roles('MANAGER')

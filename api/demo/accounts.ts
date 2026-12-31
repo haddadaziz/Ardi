@@ -88,7 +88,14 @@ export async function prepareTeam(
             expiresAt,
             respondedAt: new Date(),
           },
-          { farmId, inviterId: manager.id, email: INVITED_EMAIL, expiresAt },
+          {
+            farmId,
+            inviterId: manager.id,
+            email: INVITED_EMAIL,
+            expiresAt,
+            // Nobody reads this address: nothing is really sent.
+            mailedAt: new Date(),
+          },
         ],
       });
       return team;

@@ -149,8 +149,8 @@
     "invite": "Inviter un technicien",
     "emailPlaceholder": "nom@exemple.com",
     "send": "Inviter",
-    "howItWorks": "Le technicien verra l'invitation en se connectant avec cette adresse, pendant 14 jours.",
-    "sent": "Invitation créée. Ardi n'envoie pas d'e-mail : copiez le lien et partagez-le.",
+    "howItWorks": "Le technicien reçoit un e-mail avec un lien. L'invitation dure 14 jours.",
+    "sent": "Invitation envoyée par e-mail. Vous pouvez aussi copier le lien et le partager.",
     "rejected": "Refusée",
     "copyLink": "Copier le lien",
     "cancel": "Annuler",
@@ -171,7 +171,13 @@
     "leaveHint": "Vous perdez l'accès tout de suite. Vos travaux à faire passent au gérant. Pour revenir, il vous faudra une nouvelle invitation.",
     "removeConfirm": "Retirer",
     "leaveConfirm": "Quitter",
-    "stay": "Rester"
+    "stay": "Rester",
+    "needsAddress": "Confirmez d'abord votre adresse, dans le menu de votre compte : d'ici là, l'invitation est créée sans e-mail.",
+    "notMailed": "Invitation créée, mais l'e-mail n'est pas parti. Copiez le lien et partagez-le.",
+    "noMail": "L'e-mail n'est pas parti.",
+    "mail": "Envoyer l'e-mail",
+    "mailAgain": "Renvoyer",
+    "mailed": "E-mail envoyé"
   },
   "Received": {
     "mapTitle": "Bientôt sur le terrain",
@@ -263,7 +269,8 @@
     "EMAIL_NOT_VERIFIED": "Confirmez d'abord votre adresse e-mail.",
     "MAIL_UNAVAILABLE": "L'e-mail n'a pas pu partir. Réessayez dans un instant.",
     "LINK_EXPIRED": "Ce lien a expiré ou a déjà servi.",
-    "MEMBER_NOT_FOUND": "Cette personne ne fait plus partie de l'équipe."
+    "MEMBER_NOT_FOUND": "Cette personne ne fait plus partie de l'équipe.",
+    "TOO_MANY_INVITATIONS": "Vous avez envoyé beaucoup d'invitations. Réessayez dans une heure, ou copiez le lien."
   },
   "Error": {
     "title": "Le service ne répond pas",

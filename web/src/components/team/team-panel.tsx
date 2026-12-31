@@ -6,6 +6,7 @@ import {
   cancelInvitation,
   inviteTechnician,
   leaveFarm,
+  mailInvitation,
   removeMember,
   renewInvitation,
 } from "@/app/farm-actions";
@@ -28,11 +29,13 @@ type TeamPanelProps = {
   invitations: Invitation[];
   /** The manager invites and removes the technicians. */
   isManager: boolean;
+  /** False until the manager has confirmed their own address. */
+  canMail: boolean;
 };
 
 /** The team as a list, and as pins on the fields: pointing at one lights up the other. */
 export function TeamPanel(props: TeamPanelProps) {
-  const { userId, members, invitations, isManager } = props;
+  const { userId, members, invitations, isManager, canMail } = props;
   const t = useTranslations("Team");
   const [activeId, setActiveId] = useState<string | null>(null);
   const pending = invitations.filter(
@@ -56,7 +59,7 @@ export function TeamPanel(props: TeamPanelProps) {
           pending: pending.length,
         })}
       />
-      {isManager && <InviteForm />}
+      {isManager && <InviteForm invitations={invitations} canMail={canMail} />}
 
       <ul className="team-list min-h-0 divide-y divide-line rounded-2xl border border-line bg-surface">
         {members.map(({ id, fullName, email, role }) => (
@@ -122,11 +125,15 @@ export function TeamPanel(props: TeamPanelProps) {
   );
 }
 
-function InviteForm() {
+function InviteForm({
+  invitations,
+  canMail,
+}: Pick<TeamPanelProps, "invitations" | "canMail">) {
   const t = useTranslations("Team");
   const { state, isPending, fieldErrors, formProps } =
     useForm(inviteTechnician);
   const { email: error } = fieldErrors;
+  const created = invitations.find(({ id }) => id === state.successId);
 
   return (
     <form {...formProps} className="space-y-gap">
@@ -148,7 +155,9 @@ function InviteForm() {
       </div>
       <FormAlert code={isPending ? undefined : state.errorCode} />
       <p role="status" className="text-sm text-pretty text-muted">
-        {t(state.successId ? "sent" : "howItWorks")}
+        {created && canMail
+          ? t(created.mailedAt ? "sent" : "notMailed")
+          : t(canMail ? "howItWorks" : "needsAddress")}
       </p>
     </form>
   );
@@ -169,9 +178,10 @@ function Email({ address }: { address: string }) {
 function InvitationRow({ invitation }: { invitation: Invitation }) {
   const t = useTranslations("Team");
   const showDay = useShowInvitationDay();
-  const { id, email, status, isExpired, expiresAt } = invitation;
+  const { id, email, status, isExpired, expiresAt, mailedAt } = invitation;
   const [isPending, startTransition] = useTransition();
   const [errorCode, setErrorCode] = useState<string>();
+  const [isMailed, setIsMailed] = useState(false);
 
   if (status !== "PENDING") {
     return (
@@ -189,6 +199,11 @@ function InvitationRow({ invitation }: { invitation: Invitation }) {
     if (isPending) return;
     startTransition(async () => setErrorCode(await action()));
   };
+  const mail = run(async () => {
+    const error = await mailInvitation(id);
+    setIsMailed(!error);
+    return error;
+  });
   return (
     <>
       <Avatar
@@ -205,7 +220,10 @@ function InvitationRow({ invitation }: { invitation: Invitation }) {
             date: showDay(expiresAt),
           })}
         </p>
-        <div className="flex gap-5 text-sm">
+        {!isExpired && !mailedAt && (
+          <p className="text-sm text-alert">{t("noMail")}</p>
+        )}
+        <div className="flex flex-wrap gap-x-5 text-sm">
           {isExpired ? (
             <button
               type="button"
@@ -216,12 +234,24 @@ function InvitationRow({ invitation }: { invitation: Invitation }) {
               {t("renew")}
             </button>
           ) : (
-            <CopyButton
-              label={t("copyLink")}
-              getText={() =>
-                `${window.location.origin}/inscription?email=${encodeURIComponent(email)}`
-              }
-            />
+            <>
+              <button
+                type="button"
+                aria-disabled={isPending}
+                onClick={mail}
+                className="min-h-9 max-lg:min-h-11 cursor-pointer rounded-xl font-semibold text-lime underline-offset-4 hover:underline aria-disabled:cursor-progress aria-disabled:opacity-50"
+              >
+                <span aria-live="polite">
+                  {t(isMailed ? "mailed" : mailedAt ? "mailAgain" : "mail")}
+                </span>
+              </button>
+              <CopyButton
+                label={t("copyLink")}
+                getText={() =>
+                  `${window.location.origin}/inscription?email=${encodeURIComponent(email)}`
+                }
+              />
+            </>
           )}
           <button
             type="button"

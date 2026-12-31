@@ -149,6 +149,8 @@ model Invitation {
   /// After this moment, a pending invitation cannot be answered anymore.
   expiresAt   DateTime         @map("expires_at") @db.Timestamptz(3)
   respondedAt DateTime?        @map("responded_at") @db.Timestamptz(3)
+  /// When its last e-mail left. Empty if none could be sent.
+  mailedAt    DateTime?        @map("mailed_at") @db.Timestamptz(3)
 
   farm    Farm @relation(fields: [farmId], references: [id], onDelete: Restrict)
   inviter User @relation(fields: [inviterId], references: [id], onDelete: Restrict)

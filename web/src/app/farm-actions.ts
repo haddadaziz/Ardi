@@ -65,6 +65,17 @@ export async function inviteTechnician(
   return { fieldErrors: {}, successId: result.data.id };
 }
 
+/** Writes again to someone who has not answered. */
+export async function mailInvitation(id: string) {
+  const result = await callAsUser(
+    `/invitations/${encodeURIComponent(id)}/send`,
+    { method: "POST" },
+  );
+  // Even refused: the technician may have answered in the meantime.
+  refresh();
+  return result.ok ? undefined : result.error.code;
+}
+
 /** Sends an expired invitation again: the new one replaces it. */
 export async function renewInvitation(email: string) {
   const result = await callAsUser("/invitations", {

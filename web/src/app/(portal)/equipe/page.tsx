@@ -60,6 +60,7 @@ export default async function TeamPage() {
         members={members}
         invitations={withoutAnswered(invitations)}
         isManager={isManager}
+        canMail={user.isEmailVerified}
       />
       <AutoRefresh />
     </PortalView>

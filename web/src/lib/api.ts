@@ -47,6 +47,8 @@ export type Invitation = {
   expiresAt: string;
   /** Still pending, but too old to be accepted. */
   isExpired: boolean;
+  /** Empty when no e-mail could be sent. */
+  mailedAt: string | null;
 };
 
 export type ReceivedInvitation = {

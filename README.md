@@ -256,12 +256,14 @@ Le mot de passe se choisit avec le lien reçu par e-mail : il n'est jamais tapé
 | `DELETE /api/farms/mine/members/:id` | Le gérant retire un technicien |
 | `POST /api/farms/mine/leave` | Le technicien quitte l'exploitation |
 | `POST` et `GET /api/invitations` | Le gérant invite un technicien, et suit ses invitations |
+| `POST /api/invitations/:id/send` | Le gérant envoie de nouveau l'e-mail d'une invitation en attente |
 | `DELETE /api/invitations/:id` | Le gérant annule une invitation en attente |
 | `GET /api/invitations/received` | Le technicien voit les invitations à son adresse |
 | `POST /api/invitations/:id/accept` et `/reject` | Le technicien rejoint l'exploitation, ou refuse |
 
 - **Isolation entre exploitations** : `@FarmId()` donne l'exploitation de l'utilisateur connecté, ou répond 403 (`NO_FARM`). Toute requête métier doit filtrer avec cette valeur. Aucune route ne reçoit l'identifiant d'une exploitation, et une ressource d'une autre exploitation répond 404.
-- Une invitation reste interne : aucun e-mail n'est envoyé. Le technicien la voit en se connectant avec l'adresse invitée, même si son compte est créé après. Le gérant peut copier un lien d'inscription déjà rempli.
+- **E-mail d'invitation** (`api/src/invitations/invitation-mail.ts`) : il mène à l'inscription déjà remplie, ou à la connexion si la personne a un compte. Il ne part que si le gérant a confirmé sa propre adresse, pour que personne n'écrive à des inconnus au nom d'Ardi. Un e-mail toutes les dix minutes au plus par invitation, et 20 invitations par heure (429 `TOO_MANY_INVITATIONS`).
+- Sans e-mail, l'invitation marche quand même : le technicien la voit en se connectant avec l'adresse invitée, même si son compte est créé après. Le gérant peut aussi copier le lien d'inscription.
 - **Durée** : une invitation peut être acceptée pendant 14 jours. Expirée, elle reste visible du gérant, qui peut inviter de nouveau la même adresse.
 - **Retrait ou départ d'un technicien** : l'accès s'arrête tout de suite. Ses interventions ouvertes passent au gérant. Ce qu'il a déjà noté garde son nom, et son compte reste utilisable ailleurs.
 - Un technicien appartient à une seule exploitation : en accepter une refuse les autres invitations.

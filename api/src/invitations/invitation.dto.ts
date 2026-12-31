@@ -41,10 +41,27 @@ export class InvitationDto {
   @ApiProperty({ type: Date, nullable: true })
   respondedAt: Date | null;
 
+  @ApiProperty({
+    type: Date,
+    nullable: true,
+    description: 'Départ du dernier e-mail, vide si aucun n’a pu partir',
+  })
+  mailedAt: Date | null;
+
   static from(invitation: Invitation): InvitationDto {
-    const { id, email, status, createdAt, expiresAt, respondedAt } = invitation;
+    const { id, email, status, createdAt, expiresAt } = invitation;
+    const { respondedAt, mailedAt } = invitation;
     const isExpired = status === 'PENDING' && expiresAt <= new Date();
-    return { id, email, status, createdAt, expiresAt, isExpired, respondedAt };
+    return {
+      id,
+      email,
+      status,
+      createdAt,
+      expiresAt,
+      isExpired,
+      respondedAt,
+      mailedAt,
+    };
   }
 }
 

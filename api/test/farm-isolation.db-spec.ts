@@ -8,6 +8,7 @@ import { AppModule } from '../src/app.module.js';
 import { setupApp } from '../src/app.setup.js';
 import type { SessionDto } from '../src/auth/dto/session.dto.js';
 import { PrismaService } from '../src/database/prisma.service.js';
+import { MailService } from '../src/mail/mail.service.js';
 import { today, toDay } from '../src/parcels/season.js';
 import { verifyEmail } from './database/verify-email.js';
 
@@ -82,6 +83,8 @@ describe('Isolation between farms', () => {
     const module = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PrismaService)
       .useValue(prisma)
+      .overrideProvider(MailService)
+      .useValue({ send: () => Promise.resolve() })
       .compile();
     app = module.createNestApplication({ logger: false });
     setupApp(app);
@@ -133,6 +136,7 @@ describe('Isolation between farms', () => {
   async function createFarm() {
     const manager = await register('MANAGER');
     const technician = await register('TECHNICIAN');
+    await verifyEmail(app, manager);
     await verifyEmail(app, technician);
     const add = async (path: string, values: object) => {
       const { body, status } = await call('post', path, manager, values);
@@ -422,6 +426,7 @@ describe('Isolation between farms', () => {
     ],
     'post parcels/{id}/archive': [['parcel']],
     'post parcels/{id}/restore': [['parcel']],
+    'post invitations/{id}/send': [['invitation']],
     'delete invitations/{id}': [['invitation']],
     'delete farms/mine/members/{id}': [['member']],
   };

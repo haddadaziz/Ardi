@@ -9,7 +9,12 @@ import { setupApp } from '../src/app.setup.js';
 import type { SessionDto } from '../src/auth/dto/session.dto.js';
 import { PrismaService } from '../src/database/prisma.service.js';
 import type { UserRole } from '../src/generated/prisma/client.js';
-import { INVITATION_LIFETIME } from '../src/invitations/invitations.service.js';
+import { MAX_INVITATIONS } from '../src/invitations/invitation-throttler.guard.js';
+import {
+  INVITATION_LIFETIME,
+  MAIL_INTERVAL,
+} from '../src/invitations/invitations.service.js';
+import { type Mail, MailService } from '../src/mail/mail.service.js';
 import { verifyEmail } from './database/verify-email.js';
 
 const FARM = {
@@ -22,6 +27,7 @@ describe('Farms and invitations', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
   let counter = 0;
+  const send = vi.fn<(mail: Mail) => Promise<void>>().mockResolvedValue();
 
   beforeAll(async () => {
     prisma = new PrismaService(
@@ -30,6 +36,8 @@ describe('Farms and invitations', () => {
     const module = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PrismaService)
       .useValue(prisma)
+      .overrideProvider(MailService)
+      .useValue({ send })
       .compile();
     app = module.createNestApplication({ logger: false });
     setupApp(app);
@@ -244,6 +252,117 @@ describe('Farms and invitations', () => {
       const technician = await register('TECHNICIAN', 'later@ardi.test');
       await call('post', `invitations/${id}/accept`, technician).expect(204);
       expect(await membersOf(manager)).toContain(technician.user.id);
+    });
+
+    describe('e-mail', () => {
+      const mailsTo = (address: string) =>
+        send.mock.calls
+          .map(([mail]) => mail)
+          .filter(
+            ({ to, subject }) => to === address && /invite/.test(subject),
+          );
+      const sentBy = async (manager: SessionDto) =>
+        (await call('get', 'invitations', manager)).body as {
+          mailedAt: string | null;
+        }[];
+
+      it('leads to the sign-up page, or to the login page with an account', async () => {
+        const manager = await managerWithFarm({ name: 'Domaine <b>Atlas</b>' });
+        await invite(manager, 'new+one@ardi.test');
+        const [mail] = mailsTo('new+one@ardi.test');
+        expect(mail.text).toContain('Salma Idrissi');
+        expect(mail.text).toContain(
+          'http://localhost:3000/inscription?email=new%2Bone%40ardi.test',
+        );
+        expect(mail.html).not.toContain('<b>Atlas');
+
+        const { user } = await register('TECHNICIAN');
+        await invite(manager, user.email);
+        expect(mailsTo(user.email)[0].text).toContain(
+          'http://localhost:3000/connexion',
+        );
+        expect((await sentBy(manager)).every(({ mailedAt }) => mailedAt)).toBe(
+          true,
+        );
+      });
+
+      it('leaves the invitation in place when it cannot be sent', async () => {
+        const manager = await managerWithFarm();
+        send.mockRejectedValueOnce(new Error('offline'));
+        const id = await invite(manager, 'offline@ardi.test');
+        expect(await sentBy(manager)).toMatchObject([{ id, mailedAt: null }]);
+
+        send.mockRejectedValueOnce(new Error('offline'));
+        const { body } = await call(
+          'post',
+          `invitations/${id}/send`,
+          manager,
+        ).expect(503);
+        expect(body.code).toBe('MAIL_UNAVAILABLE');
+        await call('post', `invitations/${id}/send`, manager).expect(204);
+        expect(await sentBy(manager)).toMatchObject([
+          { id, mailedAt: expect.any(String) },
+        ]);
+      });
+
+      it('is sent again after ten minutes, and never for a closed invitation', async () => {
+        const manager = await managerWithFarm();
+        const email = 'again@ardi.test';
+        const id = await invite(manager, email);
+        const sendAgain = () => call('post', `invitations/${id}/send`, manager);
+        await sendAgain().expect(204);
+        expect(mailsTo(email)).toHaveLength(1);
+        await prisma.invitation.update({
+          where: { id },
+          data: { mailedAt: new Date(Date.now() - MAIL_INTERVAL - 1000) },
+        });
+        await Promise.all([sendAgain(), sendAgain()]);
+        expect(mailsTo(email)).toHaveLength(2);
+
+        await call(
+          'post',
+          `invitations/${id}/send`,
+          await managerWithFarm(),
+        ).expect(404);
+        await prisma.invitation.update({
+          where: { id },
+          data: { expiresAt: new Date() },
+        });
+        await sendAgain().expect(404);
+      });
+
+      it('waits until the manager has confirmed their own address', async () => {
+        const manager = await managerWithFarm();
+        const confirm = (emailVerifiedAt: Date | null) =>
+          prisma.user.update({
+            where: { id: manager.user.id },
+            data: { emailVerifiedAt },
+          });
+        await confirm(null);
+        const id = await invite(manager, 'unknown-sender@ardi.test');
+        expect(mailsTo('unknown-sender@ardi.test')).toEqual([]);
+        const { body } = await call(
+          'post',
+          `invitations/${id}/send`,
+          manager,
+        ).expect(403);
+        expect(body.code).toBe('EMAIL_NOT_VERIFIED');
+        await confirm(new Date());
+        await call('post', `invitations/${id}/send`, manager).expect(204);
+        expect(mailsTo('unknown-sender@ardi.test')).toHaveLength(1);
+      });
+
+      it('cannot be used to write to a crowd', async () => {
+        const manager = await managerWithFarm();
+        for (let n = 0; n < MAX_INVITATIONS; n++) {
+          await invite(manager, `crowd${n}@ardi.test`);
+        }
+        const { body } = await call('post', 'invitations', manager, {
+          email: 'crowd@ardi.test',
+        }).expect(429);
+        expect(body.code).toBe('TOO_MANY_INVITATIONS');
+        await invite(await managerWithFarm(), 'crowd@ardi.test');
+      });
     });
 
     it('can be sent again after a refusal, but not while it is pending', async () => {

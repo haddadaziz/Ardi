@@ -1,8 +1,12 @@
 import {
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import type { Environment } from '../config/environment.js';
 import { isUniqueConstraintError } from '../database/errors.js';
 import { PrismaService } from '../database/prisma.service.js';
 import type {
@@ -11,10 +15,14 @@ import type {
   Prisma,
   User,
 } from '../generated/prisma/client.js';
+import { MailService } from '../mail/mail.service.js';
 import { UsersService } from '../users/users.service.js';
+import { invitationMail } from './invitation-mail.js';
 
 /** Long enough for someone who seldom opens Ardi, short enough to be forgotten. */
 export const INVITATION_LIFETIME = 14 * 24 * 60 * 60_000;
+/** Nobody receives the same invitation more often. */
+export const MAIL_INTERVAL = 10 * 60_000;
 
 /** The ones that can still be answered. */
 const isOpen = () => ({
@@ -23,19 +31,24 @@ const isOpen = () => ({
 });
 
 /**
- * Invitations stay inside Ardi: no e-mail is sent. The invited person finds them
- * by logging in with the invited address, even if the account is created later.
+ * The invited person finds the invitation by logging in with the invited address, even
+ * if the account is created later. The e-mail only shows them the way: without it, the
+ * invitation works all the same.
  */
 @Injectable()
 export class InvitationsService {
+  private readonly logger = new Logger(InvitationsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly users: UsersService,
+    private readonly mail: MailService,
+    private readonly config: ConfigService<Environment, true>,
   ) {}
 
   async create(
     farmId: string,
-    inviterId: string,
+    inviter: User,
     email: string,
   ): Promise<Invitation> {
     const invitee = await this.users.findByEmail(email);
@@ -53,6 +66,93 @@ export class InvitationsService {
       });
     }
 
+    const invitation = await this.store(farmId, inviter.id, email);
+    // An unknown sender would write to anyone in the name of Ardi.
+    if (!inviter.emailVerifiedAt) return invitation;
+    try {
+      return await this.write(invitation, inviter);
+    } catch (error) {
+      this.logFailure(invitation, error);
+      return invitation;
+    }
+  }
+
+  /** Does nothing when an e-mail has just been sent: that one is on its way. */
+  async sendAgain(farmId: string, inviter: User, id: string): Promise<void> {
+    const invitation = await this.prisma.invitation.findFirst({
+      where: { id, farmId, ...isOpen() },
+    });
+    if (!invitation) throw invitationNotFound();
+    try {
+      await this.write(invitation, inviter);
+    } catch (error) {
+      this.logFailure(invitation, error);
+      throw new ServiceUnavailableException({
+        code: 'MAIL_UNAVAILABLE',
+        message: 'The e-mail could not be sent',
+      });
+    }
+  }
+
+  private async write(
+    invitation: Invitation,
+    inviter: User,
+  ): Promise<Invitation> {
+    const { id, farmId, email } = invitation;
+    const mailedAt = new Date();
+    // Written first: two requests at the same time send a single e-mail.
+    const { count } = await this.prisma.invitation.updateMany({
+      where: {
+        id,
+        OR: [
+          { mailedAt: null },
+          { mailedAt: { lte: new Date(mailedAt.getTime() - MAIL_INTERVAL) } },
+        ],
+      },
+      data: { mailedAt },
+    });
+    if (count === 0) return invitation;
+    try {
+      const farm = await this.prisma.farm.findUniqueOrThrow({
+        where: { id: farmId },
+      });
+      const hasAccount = Boolean(await this.users.findByEmail(email));
+      const names = { inviter: inviter.fullName, farm: farm.name };
+      await this.mail.send({
+        to: email,
+        ...invitationMail(names, hasAccount, this.urlFor(email, hasAccount)),
+      });
+    } catch (error) {
+      // It never arrived: the manager can ask again without waiting.
+      await this.prisma.invitation.updateMany({
+        where: { id },
+        data: { mailedAt: invitation.mailedAt },
+      });
+      throw error;
+    }
+    return { ...invitation, mailedAt };
+  }
+
+  private urlFor(email: string, hasAccount: boolean): string {
+    const site = this.config.get('SITE_URL', { infer: true });
+    if (hasAccount) return new URL('/connexion', site).href;
+    const url = new URL('/inscription', site);
+    url.searchParams.set('email', email);
+    return url.href;
+  }
+
+  /** Never the address: the logs are not a list of people. */
+  private logFailure({ id }: Invitation, error: unknown): void {
+    const reason =
+      error instanceof Error && 'code' in error ? String(error.code) : 'error';
+    this.logger.error(`E-mail of invitation ${id} not sent: ${reason}`);
+  }
+
+  private async store(
+    farmId: string,
+    inviterId: string,
+    email: string,
+  ): Promise<Invitation> {
     try {
       return await this.prisma.$transaction(async (tx) => {
         const now = new Date();
