@@ -241,7 +241,7 @@ describe('Demonstration farm', () => {
       manager,
     );
     expect(feeding.ration[0].daysLeft).toBe(6);
-    expect(feeding.distributions).toHaveLength(2);
+    expect(feeding.distributions).toHaveLength(4);
     const eggs = await read<HerdProductionDto>(
       `${pathOf('Pondeuses')}/productions`,
       manager,

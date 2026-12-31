@@ -237,7 +237,7 @@ async function addStock({ farmId, manager, stock }: DemoFarm) {
     urea: await add('Urée 46 %', 'FERTILIZER', 'KG', 300, 5.2, 100),
     fungicide: await add('Fongicide mildiou', 'PHYTO', 'LITER', 12, 185, 2),
     insecticide: await add('Insecticide', 'PHYTO', 'LITER', 5, 240, 1),
-    feed: await add('Aliment pondeuses', 'FEED', 'KG', 1100, 4.6, 500),
+    feed: await add('Aliment pondeuses', 'FEED', 'KG', 2060, 4.6, 500),
     broilerFeed: await add('Aliment poulets', 'FEED', 'KG', 900, 5.2, 100),
     hay: await add('Foin de luzerne', 'FEED', 'KG', 1600, 1.8, 300),
     barley: await add('Orge en grain', 'FEED', 'KG', 900, 3.9, 200),
@@ -746,7 +746,7 @@ async function careForHerds(
   });
 }
 
-/** What each herd eats in a day, and what was given out. */
+/** What each herd eats in a day, what was given out, and the hours of work. */
 async function feedHerds(
   farm: DemoFarm,
   { cows, sheep, hens, broilers }: Ids<typeof addLivestock>,
@@ -776,10 +776,14 @@ async function feedHerds(
   await give(35, broilers, items.broilerFeed, 80, 14);
   await give(21, broilers, items.broilerFeed, 190, 14);
   await give(7, broilers, items.broilerFeed, 240, 14);
+  await give(24, cows, items.hay, 315, 7);
+  await give(17, cows, items.hay, 315, 7);
   await give(10, cows, items.hay, 315, 7);
   await give(3, cows, items.hay, 315, 7);
   // Finished yesterday: the ewes wait for theirs.
   await give(7, sheep, items.barley, 161, 7);
+  await give(21, hens, items.feed, 480, 7);
+  await give(14, hens, items.feed, 480, 7);
   await give(7, hens, items.feed, 480, 7);
   await stock.record(manager, farmId, items.feed, {
     reason: 'PURCHASE',
@@ -787,6 +791,13 @@ async function feedHerds(
     quantity: 250,
     unitCost: 4.9,
   });
+  const work = (day: number, herdId: string, title: string, hours: number) =>
+    done(day, herdId, 'OTHER', title, {
+      labor: { quantity: hours, unit: 'HOUR', unitCost: 15 },
+    });
+  await work(3, cows, 'Traite du mois', 90);
+  await work(3, hens, 'Ramassage des œufs du mois', 45);
+  await work(6, broilers, 'Surveillance de la bande', 14);
   // Leaves less than the threshold.
   await give(0, hens, items.feed, 455, 7);
 }
