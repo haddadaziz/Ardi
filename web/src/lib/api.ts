@@ -263,6 +263,8 @@ export type Animal = {
   motherId: string | null;
   motherTag: string | null;
   status: "ACTIVE" | ExitType;
+  /** Changes with the photo. Empty without one. */
+  photoAt: string | null;
 };
 
 export type HerdMovement = {
@@ -815,22 +817,33 @@ export type Options = { method?: string; body?: unknown; accessToken?: string };
 
 const apiUrl = process.env.API_URL ?? "http://localhost:3001";
 
+/** The answer as it is, for what is not JSON. A picture is sent without any change. */
+export function fetchApi(
+  path: string,
+  { method, body, accessToken }: Options,
+): Promise<Response> {
+  const isFile = body instanceof Blob;
+  return fetch(`${apiUrl}/api${path}`, {
+    method,
+    cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
+    headers: {
+      ...(body !== undefined && {
+        "Content-Type": isFile ? body.type : "application/json",
+      }),
+      ...(accessToken && { Authorization: `Bearer ${accessToken}` }),
+    },
+    body: body === undefined || isFile ? body : JSON.stringify(body),
+  });
+}
+
 /** Calls the API from the server of the website: the browser never sees a token. */
 export async function callApi<T>(
   path: string,
   { method = "GET", body, accessToken }: Options = {},
 ): Promise<Result<T>> {
   try {
-    const response = await fetch(`${apiUrl}/api${path}`, {
-      method,
-      cache: "no-store",
-      signal: AbortSignal.timeout(10_000),
-      headers: {
-        ...(body !== undefined && { "Content-Type": "application/json" }),
-        ...(accessToken && { Authorization: `Bearer ${accessToken}` }),
-      },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
+    const response = await fetchApi(path, { method, body, accessToken });
     const text = await response.text();
     const data: unknown = text ? JSON.parse(text) : undefined;
     return response.ok

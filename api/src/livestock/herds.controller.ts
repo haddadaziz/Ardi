@@ -10,17 +10,22 @@ import {
   Patch,
   Post,
   Put,
+  StreamableFile,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiBody,
   ApiConflictResponse,
+  ApiConsumes,
   ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiPayloadTooLargeResponse,
+  ApiProduces,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -205,6 +210,66 @@ export class HerdLifeController {
   ): Promise<HerdDetailDto> {
     return HerdDetailDto.fromDetail(
       await this.animals.remove(farmId, herdId, id),
+      seesPrices(user),
+    );
+  }
+
+  @Get('animals/:id/photo')
+  @ApiOperation({ summary: 'Photo d’un animal' })
+  @ApiProduces('image/jpeg')
+  @ApiOkResponse({ schema: { type: 'string', format: 'binary' } })
+  @ApiNotFoundResponse({
+    type: ErrorResponseDto,
+    description: 'ANIMAL_PHOTO_NOT_FOUND',
+  })
+  async findPhoto(
+    @FarmId() farmId: string,
+    @Param('herdId', ParseUUIDPipe) herdId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<StreamableFile> {
+    return new StreamableFile(
+      await this.animals.findPhoto(farmId, herdId, id),
+      { type: 'image/jpeg' },
+    );
+  }
+
+  @Roles('MANAGER', 'TECHNICIAN')
+  @Put('animals/:id/photo')
+  @ApiOperation({
+    summary: 'Enregistre la photo d’un animal',
+    description:
+      'L’image JPEG elle-même, de 1 Mo au plus. Elle remplace celle d’avant.',
+  })
+  @ApiConsumes('image/jpeg')
+  @ApiBody({ schema: { type: 'string', format: 'binary' } })
+  @ApiOkResponse({ type: HerdDetailDto })
+  @ApiBadRequestResponse({ type: ErrorResponseDto })
+  @ApiPayloadTooLargeResponse({ type: ErrorResponseDto })
+  async savePhoto(
+    @FarmId() farmId: string,
+    @CurrentUser() user: User,
+    @Param('herdId', ParseUUIDPipe) herdId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() photo: unknown,
+  ): Promise<HerdDetailDto> {
+    return HerdDetailDto.fromDetail(
+      await this.animals.savePhoto(farmId, herdId, id, photo),
+      seesPrices(user),
+    );
+  }
+
+  @Roles('MANAGER')
+  @Delete('animals/:id/photo')
+  @ApiOperation({ summary: 'Supprime la photo d’un animal' })
+  @ApiOkResponse({ type: HerdDetailDto })
+  async removePhoto(
+    @FarmId() farmId: string,
+    @CurrentUser() user: User,
+    @Param('herdId', ParseUUIDPipe) herdId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<HerdDetailDto> {
+    return HerdDetailDto.fromDetail(
+      await this.animals.removePhoto(farmId, herdId, id),
       seesPrices(user),
     );
   }

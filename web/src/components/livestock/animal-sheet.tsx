@@ -7,6 +7,7 @@ import { useFarmMap } from "@/components/map/map-context";
 import { RotationHeader } from "@/components/rotation/rotation-header";
 import { buttonStyle } from "@/components/ui/button";
 import type { HerdDetail } from "@/lib/api";
+import { AnimalPhoto } from "./animal-photo";
 import { Movements } from "./herd-sheet";
 import { Fact, linkStyle, Missing } from "./parts";
 import { useShowDay } from "./use-show-day";
@@ -44,6 +45,13 @@ export function AnimalSheet({
         </p>
       )}
       <AnimalWithdrawals herdId={herd.id} animalId={id} />
+      <AnimalPhoto
+        // A photo removed takes its question away with it.
+        key={animal.photoAt}
+        herdId={herd.id}
+        animal={animal}
+        canRemove={isManager}
+      />
       <dl className="divide-y divide-line border-y border-line">
         <Fact label={t("sex")}>{t(`sexes.${sex}`)}</Fact>
         {breed && <Fact label={t("breed")}>{breed}</Fact>}

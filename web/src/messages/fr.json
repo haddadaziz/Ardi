@@ -277,7 +277,8 @@
     "MEMBER_NOT_FOUND": "Cette personne ne fait plus partie de l'équipe.",
     "TOO_MANY_INVITATIONS": "Vous avez envoyé beaucoup d'invitations. Réessayez dans une heure, ou copiez le lien.",
     "ITEM_NOT_SUITABLE": "Cet article est d'une autre catégorie. Choisissez-en un autre.",
-    "LOT_IN_STOCK": "Une partie de ce lot est dans le stock d'aliments. Annulez d'abord cette entrée, dans la fiche de l'article."
+    "LOT_IN_STOCK": "Une partie de ce lot est dans le stock d'aliments. Annulez d'abord cette entrée, dans la fiche de l'article.",
+    "PHOTO_UNREADABLE": "Cette image ne peut pas être lue. Choisissez une photo JPEG ou PNG."
   },
   "Error": {
     "title": "Le service ne répond pas",
@@ -2151,5 +2152,13 @@
     "savePassword": "Changer le mot de passe",
     "passwordSaved": "C'est fait. Vos autres appareils devront se reconnecter.",
     "back": "Retour"
+  },
+  "AnimalPhoto": {
+    "alt": "Photo de {tag}",
+    "add": "Ajouter une photo",
+    "change": "Changer la photo",
+    "sending": "Envoi…",
+    "remove": "Supprimer la photo",
+    "removeQuestion": "Supprimer cette photo ?"
   }
 }

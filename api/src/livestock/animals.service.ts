@@ -3,6 +3,7 @@ import { isUniqueConstraintError } from '../database/errors.js';
 import { conflict, invalidField } from '../common/errors/refusals.js';
 import { PrismaService } from '../database/prisma.service.js';
 import type { Herd, Prisma, UserRole } from '../generated/prisma/client.js';
+import { requireJpeg } from './animal-photo.js';
 import { isEntry } from './headcount.js';
 import type { AddAnimalDto, HerdDetail, UpdateAnimalDto } from './herd.dto.js';
 import { readHerd } from './herds.service.js';
@@ -116,6 +117,48 @@ export class AnimalsService {
         );
       }
       await tx.animal.delete({ where: { id } });
+    });
+  }
+
+  async findPhoto(
+    farmId: string,
+    herdId: string,
+    id: string,
+  ): Promise<Uint8Array> {
+    const photo = await this.prisma.animalPhoto.findFirst({
+      where: { animalId: id, animal: { farmId, herdId } },
+    });
+    if (!photo) {
+      throw new NotFoundException({
+        code: 'ANIMAL_PHOTO_NOT_FOUND',
+        message: 'This animal has no photo',
+      });
+    }
+    return photo.content;
+  }
+
+  /** The new one replaces the one before. */
+  savePhoto(
+    farmId: string,
+    herdId: string,
+    id: string,
+    body: unknown,
+  ): Promise<HerdDetail> {
+    return this.change(farmId, herdId, async (tx) => {
+      await findAnimal(tx, herdId, id);
+      const content = requireJpeg(body);
+      await tx.animalPhoto.upsert({
+        where: { animalId: id },
+        create: { animalId: id, content },
+        update: { content },
+      });
+    });
+  }
+
+  removePhoto(farmId: string, herdId: string, id: string): Promise<HerdDetail> {
+    return this.change(farmId, herdId, async (tx) => {
+      await findAnimal(tx, herdId, id);
+      await tx.animalPhoto.deleteMany({ where: { animalId: id } });
     });
   }
 

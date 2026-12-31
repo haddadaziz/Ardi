@@ -435,11 +435,24 @@ model Animal {
   breedings Breeding[]
   outputs   Production[]
   weighings Weighing[]
+  photo     AnimalPhoto?
 
   @@unique([farmId, tagNumber])
   @@index([herdId])
   @@index([motherId])
   @@map("animals")
+}
+
+/// Apart from the animal, so that a herd is read without its pictures.
+model AnimalPhoto {
+  animalId  String   @id @map("animal_id") @db.Uuid
+  /// JPEG, already made small by the website. SQL: 1 MB at most.
+  content   Bytes
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  animal Animal @relation(fields: [animalId], references: [id], onDelete: Cascade)
+
+  @@map("animal_photos")
 }
 
 enum HerdMovementType {

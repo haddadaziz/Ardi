@@ -143,6 +143,31 @@ export async function saveAnimal(
   return open(`/elevage/troupeaux/${herdId}${id ? `/animaux/${id}` : ""}`);
 }
 
+const photoPath = (herdId: string, animalId: string) =>
+  herdPath(herdId, `/animals/${encodeURIComponent(animalId)}/photo`);
+
+/** These return the code of the error, if there is one. */
+export async function saveAnimalPhoto(
+  herdId: string,
+  animalId: string,
+  form: FormData,
+) {
+  const result = await callAsUser(photoPath(herdId, animalId), {
+    method: "PUT",
+    body: form.get("photo"),
+  });
+  if (!result.ok) return result.error.code;
+  revalidatePath("/", "layout");
+}
+
+export async function removeAnimalPhoto(herdId: string, animalId: string) {
+  const result = await callAsUser(photoPath(herdId, animalId), {
+    method: "DELETE",
+  });
+  if (!result.ok) return result.error.code;
+  revalidatePath("/", "layout");
+}
+
 /** Leads the herd to a parcel, or home when no parcel is chosen. */
 export async function saveGrazing(
   _: FormState,

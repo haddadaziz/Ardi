@@ -60,6 +60,9 @@ const BUILDING = {
   capacity: 50,
 };
 
+/** Only the first bytes are read. */
+const PHOTO = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+
 type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
 /**
@@ -118,6 +121,7 @@ describe('Isolation between farms', () => {
     request(app.getHttpServer())
       [method](`/api/${path}`)
       .set('Authorization', `Bearer ${accessToken}`)
+      .type(Buffer.isBuffer(body) ? 'image/jpeg' : 'json')
       .send(body);
 
   async function register(role: 'MANAGER' | 'TECHNICIAN'): Promise<SessionDto> {
@@ -202,6 +206,9 @@ describe('Isolation between farms', () => {
       entryDate: daysAgo(400),
     });
     const cow = animals[0].id as string;
+    await call('put', `${inCows}/animals/${cow}/photo`, manager, PHOTO).expect(
+      200,
+    );
     const { grazing } = await add(`${inCows}/grazings`, {
       parcelId: parcel.id,
       startDate: daysAgo(10),
@@ -348,6 +355,8 @@ describe('Isolation between farms', () => {
       ['cows', 'cow'],
       () => ({ tagNumber: 'MA 09', sex: 'FEMALE' }),
     ],
+    'put herds/{herdId}/animals/{id}/photo': [['cows', 'cow'], () => PHOTO],
+    'get herds/{herdId}/animals/{id}/photo': [['cows', 'cow']],
     'post herds/{herdId}/movements': [
       ['hens'],
       () => ({ type: 'DEATH', date: daysAgo(0), quantity: 1 }),
@@ -414,6 +423,7 @@ describe('Isolation between farms', () => {
     'delete herds/{herdId}/diseases/{id}': [['cows', 'disease']],
     'delete herds/{herdId}/grazings/{id}': [['cows', 'grazing']],
     'delete herds/{herdId}/movements/{id}': [['hens', 'herdMovement']],
+    'delete herds/{herdId}/animals/{id}/photo': [['cows', 'cow']],
     'delete herds/{herdId}/animals/{id}': [['cows', 'cow']],
     'delete herds/{id}': [['cows']],
     'delete buildings/{id}': [['building']],
@@ -477,7 +487,7 @@ describe('Isolation between farms', () => {
           buildings: true,
           herds: {
             include: {
-              animals: { orderBy: { id: 'asc' } },
+              animals: { include: { photo: true }, orderBy: { id: 'asc' } },
               movements: { orderBy: { id: 'asc' } },
               grazings: { orderBy: { id: 'asc' } },
               diseases: { orderBy: { id: 'asc' } },

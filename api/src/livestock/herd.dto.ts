@@ -347,6 +347,7 @@ const ANIMAL_STATUSES = ['ACTIVE', ...EXIT_TYPES] as const;
 export type AnimalWithMovements = Animal & {
   mother: Pick<Animal, 'tagNumber'> | null;
   movements: Pick<HerdMovement, 'type'>[];
+  photo: { updatedAt: Date } | null;
 };
 
 export class AnimalDto {
@@ -383,6 +384,13 @@ export class AnimalDto {
   })
   status: 'ACTIVE' | ExitType;
 
+  @ApiProperty({
+    type: Date,
+    nullable: true,
+    description: 'Jour et heure de sa photo, vide s’il n’en a pas',
+  })
+  photoAt: Date | null;
+
   static from(animal: AnimalWithMovements): AnimalDto {
     const { id, tagNumber, nationalId, name, breed, sex } = animal;
     const { birthDate, motherId, mother, movements } = animal;
@@ -397,6 +405,7 @@ export class AnimalDto {
       motherId,
       motherTag: mother?.tagNumber ?? null,
       status: movements.map(({ type }) => type).find(isExit) ?? 'ACTIVE',
+      photoAt: animal.photo?.updatedAt ?? null,
     };
   }
 }

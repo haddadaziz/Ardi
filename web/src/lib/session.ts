@@ -2,7 +2,14 @@ import "server-only";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { callApi, type Options, type Result, type Tokens, type User } from "./api";
+import {
+  callApi,
+  fetchApi,
+  type Options,
+  type Result,
+  type Tokens,
+  type User,
+} from "./api";
 import { accessCookie, refreshCookie, toSessionCookies } from "./session-cookies";
 
 /** The logged-in user, or null. Read once per request, even if several components ask. */
@@ -43,6 +50,12 @@ export async function callAsUser<T>(
 ): Promise<Result<T>> {
   const accessToken = (await cookies()).get(accessCookie)?.value;
   return callApi<T>(path, { ...options, accessToken });
+}
+
+/** A file of the API, such as a photo. */
+export async function fetchAsUser(path: string): Promise<Response> {
+  const accessToken = (await cookies()).get(accessCookie)?.value;
+  return fetchApi(path, { accessToken });
 }
 
 /** Reads what a page cannot be shown without: a failure opens the error page. */

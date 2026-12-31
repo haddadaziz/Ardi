@@ -361,6 +361,7 @@ describe('Livestock', () => {
           id: expect.any(String),
           tagNumber: 'MA 0412',
           nationalId: null,
+          photoAt: null,
           name: 'Yasmine',
           breed: null,
           sex: 'FEMALE',
@@ -517,6 +518,35 @@ describe('Livestock', () => {
       ).expect(200);
       expect(body).toMatchObject({ headcount: 0, movements: [] });
     });
+  });
+
+  it('have a photo, that the whole team can see and replace', async () => {
+    const manager = await managerWithFarm();
+    const technician = await technicianOf(manager);
+    const { id } = await createHerd(manager, COWS);
+    const animal = await addAnimal(manager, id);
+    expect(animal.photoAt).toBeNull();
+    const path = `herds/${id}/animals/${animal.id}/photo`;
+    await call('get', path, manager).expect(404);
+
+    const jpeg = (size: number) =>
+      Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(size, 7)]);
+    const send = (photo: Buffer, person = technician) =>
+      call('put', path, person).type('image/jpeg').send(photo);
+    const { body } = await send(jpeg(300_000)).expect(200);
+    expect(body.animals[0].photoAt).not.toBeNull();
+    await send(jpeg(10), manager).expect(200);
+    const answer = await call('get', path, technician).expect(200);
+    expect(answer.headers['content-type']).toBe('image/jpeg');
+    expect(answer.body).toEqual(jpeg(10));
+
+    await send(Buffer.from('<svg/>')).expect(400);
+    await call('put', path, manager, { photo: 'x' }).expect(400);
+    await send(jpeg(1024 * 1024)).expect(413);
+
+    await call('delete', path, technician).expect(403);
+    await call('delete', path, manager).expect(200);
+    await call('get', path, manager).expect(404);
   });
 
   it('graze on one parcel at a time', async () => {

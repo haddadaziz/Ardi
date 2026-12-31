@@ -144,6 +144,7 @@ export async function readHerd(
     include: {
       mother: { select: { tagNumber: true } },
       movements: { select: { type: true } },
+      photo: { select: { updatedAt: true } },
     },
     orderBy: { tagNumber: 'asc' },
   });
