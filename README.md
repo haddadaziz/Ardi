@@ -2,6 +2,24 @@
 
 Dépôt du projet fil rouge **Ardi** (NestJS, Next.js, PostgreSQL / Prisma).
 
+Ardi aide une exploitation ou une coopérative agricole marocaine à suivre ses parcelles, ses troupeaux, ses stocks et ses travaux, de la carte à la vente :
+
+- **Terrain** : carte satellite, rotation des cultures, analyses de sol, maladies, météo et alertes.
+- **Travail** : interventions du gérant et du technicien, main-d'œuvre, stock qui baisse tout seul quand un travail est terminé.
+- **Élevage** : bâtiments, troupeaux, santé, alimentation, reproduction, lait, œufs et pesées.
+- **Vente** : récolte refusée tant que le délai d'un traitement court (DAR), lots avec QR code et fiche publique, rentabilité par culture et par troupeau.
+
+Pour l'essayer : [lancer le projet](#lancer-le-projet), puis créer la [ferme de démonstration](#ferme-de-démonstration).
+
+## État du projet
+
+Version 1.0.0 : la première version complète, à lancer sur un ordinateur. Elle n'est pas encore en ligne, et voici ce qu'il faut savoir avant de s'en servir pour de vrai :
+
+- **Conseils à faire valider** : les repères agronomiques (sol, cultures, météo) par un agronome, et ceux de l'[élevage](docs/valeurs-elevage.md) par un vétérinaire. Ils viennent de sources publiques et ne remplacent pas leur avis.
+- **Mise en ligne** : il faut un nom de domaine, un service d'envoi d'e-mails, HTTPS, des sauvegardes et un premier compte administrateur. La liste complète est dans [docs/lancement.md](docs/lancement.md).
+- **Météo** : le service gratuit d'Open-Meteo est réservé à un usage non commercial. Faire payer Ardi demande un abonnement.
+- **Langue** : le site est en français. L'arabe est prêt côté technique, il reste à traduire.
+
 ## Architecture
 
 ```
@@ -141,6 +159,8 @@ Dans `api/package.json`, `overrides` impose des versions corrigées de deux paqu
 
 ## Conventions de l'API
 
+- Swagger (http://localhost:3001/api/docs) décrit chaque route, ses champs et ses erreurs. Pour essayer une route, suivez les étapes en haut de sa page.
+- Une nouvelle route a un résumé, une réponse décrite et un groupe connu de `api/src/common/docs/swagger.ts` : sinon `npm run test:e2e` échoue.
 - Les entrées passent par des DTO `class-validator`. Un champ inconnu ou invalide donne une erreur 400.
 - Toutes les erreurs ont la même forme : `statusCode`, `code`, `message`, `path`, `timestamp`, et `fields` pour les champs refusés. Le site web traduit les `code` et les `rules`.
 
@@ -234,7 +254,7 @@ Le mot de passe se choisit avec le lien reçu par e-mail : il n'est jamais tapé
 | Route | Effet |
 | --- | --- |
 | `GET /api/parcels` et `GET /api/parcels/:id` | Parcelles de l'exploitation, archivées comprises |
-| `POST` et `PATCH /api/parcels/:id` | Le gérant crée ou corrige une parcelle |
+| `POST /api/parcels`, `PATCH /api/parcels/:id` | Le gérant crée ou corrige une parcelle |
 | `POST /api/parcels/:id/archive` et `/restore` | Le gérant archive une parcelle, ou la remet sur la carte |
 | `PATCH /api/farms/mine` avec `outline` | Le gérant délimite son domaine, ou corrige son contour |
 | `GET /api/crops` | Cultures connues d'Ardi, remplies par une migration |
@@ -533,5 +553,6 @@ Les diagrammes sont au format **draw.io**, un fichier par diagramme, à ouvrir s
 ## Branches
 
 - `dev` : branche de travail, qui réunit les fonctionnalités validées.
-- `main` et `prod` : mises à jour à la fin du projet.
+- `main` et `prod` : les versions livrées. Elles avancent jusqu'à `dev` à chaque livraison, et un tag comme `v1.0.0` garde le commit livré.
 - Une branche par fonctionnalité (par exemple `feature/prisma-schema`), créée depuis `dev`, fusionnée dans `dev` après validation, puis supprimée.
+- Le numéro de version est écrit dans `api/package.json`, `web/package.json` et `api/src/common/docs/swagger.ts`. Le tag porte le même.
