@@ -2,14 +2,28 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import {
+  ExpectedDay,
+  useMotherName,
+} from "@/components/herd-production/breeding-panel";
 import { useFarmMap } from "@/components/map/map-context";
 import { PageHeading } from "@/components/page-heading";
 import { buttonStyle } from "@/components/ui/button";
-import type { Building } from "@/lib/api";
+import type { Breeding, Building } from "@/lib/api";
+import { daysBetween } from "@/lib/days";
 import { HerdRow, OccupancyBar } from "./parts";
 
+/** Early enough to prepare the place and the person. */
+const BIRTH_NOTICE_DAYS = 30;
+
+type LivestockPanelProps = {
+  /** The closest first. */
+  births: Breeding[];
+  today: string;
+};
+
 /** Every building with its herds, then the herds that live outside. */
-export function LivestockPanel() {
+export function LivestockPanel({ births, today }: LivestockPanelProps) {
   const t = useTranslations("Livestock");
   const { buildings, herds, user } = useFarmMap();
   const isManager = user.role === "MANAGER";
@@ -37,6 +51,13 @@ export function LivestockPanel() {
           }
         />
       </div>
+      <Births
+        today={today}
+        births={births.filter(
+          ({ expectedOn }) =>
+            daysBetween(today, expectedOn) <= BIRTH_NOTICE_DAYS,
+        )}
+      />
       {!isEmpty && (
         <div className="space-y-3 px-2">
           {buildings.map((building) => (
@@ -92,6 +113,35 @@ export function LivestockPanel() {
         </div>
       )}
     </div>
+  );
+}
+
+function Births({ births, today }: LivestockPanelProps) {
+  const t = useTranslations("Livestock");
+  const { herds } = useFarmMap();
+  const nameOf = useMotherName();
+  if (births.length === 0) return null;
+  return (
+    <section className="px-2">
+      <h2 className="px-3 pb-1 text-sm text-muted">{t("births")}</h2>
+      {births.map((birth) => (
+        <Link
+          key={birth.id}
+          href={`/elevage/troupeaux/${birth.herdId}/reproduction`}
+          className="flex items-center justify-between gap-3 rounded-2xl px-3 py-2 transition-colors duration-200 hover:bg-surface"
+        >
+          <span className="min-w-0">
+            <span className="block truncate font-semibold">
+              {nameOf(birth)}
+            </span>
+            <span className="block truncate text-sm text-muted">
+              {herds.find(({ id }) => id === birth.herdId)?.name}
+            </span>
+          </span>
+          <ExpectedDay breeding={birth} today={today} />
+        </Link>
+      ))}
+    </section>
   );
 }
 

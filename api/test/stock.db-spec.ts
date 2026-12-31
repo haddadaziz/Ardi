@@ -347,6 +347,39 @@ describe('Stock', () => {
       expect(undone.body).toMatchObject({ quantity: 100, unitCost: 4 });
       await call('delete', `${path}/${body.undoableId}`, manager).expect(404);
     });
+
+    it('follow the days, and the last one recorded is the one taken back', async () => {
+      const manager = await managerWithFarm();
+      const { id } = await createItem(manager);
+      const dates = async (days: string[]) => {
+        let last = {} as StockItemDetailDto;
+        for (const date of days) {
+          const { body } = await move(manager, id, {
+            reason: 'USE',
+            quantity: 1,
+            date,
+          }).expect(201);
+          last = body as StockItemDetailDto;
+        }
+        return last;
+      };
+      const item = await dates(['2026-12-20', '2026-12-10']);
+      expect(item.movements.map(({ date }) => date)).toEqual([
+        '2026-12-20',
+        '2026-12-10',
+        '2026-12-01',
+      ]);
+      const [newest, lastRecorded] = item.movements;
+      expect(item.undoableId).toBe(lastRecorded.id);
+      const path = `stock/items/${id}/movements`;
+      await call('delete', `${path}/${newest.id}`, manager).expect(409);
+      const { body } = await call(
+        'delete',
+        `${path}/${lastRecorded.id}`,
+        manager,
+      ).expect(200);
+      expect(body).toMatchObject({ quantity: 99, undoableId: newest.id });
+    });
   });
 
   describe('journal', () => {
@@ -375,6 +408,33 @@ describe('Stock', () => {
         (body as JournalDto).movements.map(({ itemName }) => itemName),
       ).toEqual(['Orge', UREA.name]);
       await call('get', 'stock/movements?before=x', manager).expect(400);
+    });
+
+    it('follows the days from one page to the next', async () => {
+      const manager = await managerWithFarm();
+      const { id } = await createItem(manager);
+      // Recorded in disorder, with several movements on each day.
+      for (let n = 0; n < 54; n++) {
+        const day = String(2 + ((n * 5) % 9)).padStart(2, '0');
+        await move(manager, id, {
+          reason: 'USE',
+          quantity: 1,
+          date: `2026-12-${day}`,
+          notes: `n${n}`,
+        }).expect(201);
+      }
+      const read = async (query = '') => {
+        const { body } = await call('get', `stock/movements${query}`, manager);
+        return body as JournalDto;
+      };
+      const first = await read();
+      const second = await read(`?before=${first.next}`);
+      expect(second.next).toBeNull();
+      const all = [...first.movements, ...second.movements];
+      expect(new Set(all.map((movement) => movement.id)).size).toBe(55);
+      const days = all.map(({ date }) => date);
+      expect(days).toEqual([...days].sort().reverse());
+      expect(all.slice(0, 2).map(({ notes }) => notes)).toEqual(['n52', 'n43']);
     });
   });
 

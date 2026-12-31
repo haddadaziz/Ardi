@@ -53,6 +53,7 @@ export default async function TeamPage() {
         </Caption>
       }
       corner={<AccountMenu user={user} />}
+      isLogoInMenu
     >
       <TeamPanel
         userId={user.id}

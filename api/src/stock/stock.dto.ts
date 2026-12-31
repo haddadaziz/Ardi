@@ -291,7 +291,7 @@ export class StockMovementDto {
 
 export type StockItemDetail = {
   item: InputItem;
-  /** The latest first. */
+  /** The latest day first. */
   movements: MovementWithAuthor[];
   isRemovable: boolean;
 };
@@ -299,7 +299,7 @@ export type StockItemDetail = {
 export class StockItemDetailDto extends StockItemDto {
   @ApiProperty({
     type: [StockMovementDto],
-    description: 'Du dernier enregistré au premier',
+    description: 'Du jour le plus récent au plus ancien',
   })
   movements: StockMovementDto[];
 
@@ -307,7 +307,8 @@ export class StockItemDetailDto extends StockItemDto {
     type: String,
     format: 'uuid',
     nullable: true,
-    description: 'Seul mouvement que le gérant peut annuler : le dernier',
+    description:
+      'Seul mouvement que le gérant peut annuler : le dernier enregistré, quelle que soit sa date',
   })
   undoableId: string | null;
 
@@ -321,14 +322,17 @@ export class StockItemDetailDto extends StockItemDto {
     withCosts: boolean,
   ): StockItemDetailDto {
     const { ...summary } = StockItemDto.from(item, withCosts);
-    const latest = movements.at(0);
+    const position = Math.max(...movements.map(({ position }) => position));
+    const lastRecorded = movements.find((one) => one.position === position);
     return {
       ...summary,
       movements: movements.map((movement) =>
         StockMovementDto.from(movement, withCosts),
       ),
       undoableId:
-        latest && !latest.taskId && !item.isArchived ? latest.id : null,
+        lastRecorded && !lastRecorded.taskId && !item.isArchived
+          ? lastRecorded.id
+          : null,
       isRemovable,
     };
   }

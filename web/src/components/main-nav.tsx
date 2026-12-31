@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Logo } from "@/components/logo";
+import { Logo, LogoMark } from "@/components/logo";
 import { Icon } from "@/components/map/map-controls";
 import { BARN } from "@/components/livestock/barn";
 import type { StockItem, Task, User } from "@/lib/api";
@@ -82,12 +82,14 @@ export function MainNav({
   return (
     <nav
       aria-label={t("label")}
-      className="main-nav z-3 border-line bg-ground max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:border-t lg:absolute lg:start-5 lg:top-5 lg:flex lg:items-center lg:gap-3 lg:rounded-2xl lg:border lg:p-1.5 xl:ps-4"
+      className="main-nav z-3 border-line bg-ground max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:border-t lg:absolute lg:start-5 lg:top-5 lg:flex lg:items-center lg:gap-1.5 lg:rounded-2xl lg:border lg:p-1.5 xl:gap-3 xl:ps-4"
     >
+      {/* The whole name does not fit beside seven pages on a small desktop. */}
+      <LogoMark className="ms-2 h-7 shrink-0 max-lg:hidden xl:hidden" />
       <div className="flex max-xl:hidden">
         <Logo className="h-8 [&>span]:text-[1.9rem]/8" />
       </div>
-      <ul className="flex gap-1 max-lg:mx-auto max-lg:max-w-md max-lg:gap-0 max-lg:px-2 max-lg:py-2">
+      <ul className="flex gap-0.5 xl:gap-1 max-lg:mx-auto max-lg:max-w-md max-lg:gap-0 max-lg:px-2 max-lg:py-2">
         {pages.map(({ key, href, isOpen, icon }) => {
           if (key === "profitability" && !isManager) return null;
           // Seven pages are too many for a phone: the menu of the account has this one.
@@ -101,7 +103,7 @@ export function MainNav({
               <Link
                 href={href}
                 aria-current={isOpen(path) ? "page" : undefined}
-                className="flex items-center gap-2 rounded-xl px-3 font-semibold transition-colors duration-200 hover:bg-surface aria-[current=page]:bg-lime aria-[current=page]:text-ground max-lg:h-13 max-lg:flex-col max-lg:justify-center max-lg:gap-0.5 max-lg:px-0 max-lg:text-[0.6875rem] max-lg:tracking-tight lg:h-11"
+                className="flex items-center gap-2 rounded-xl px-2.5 font-semibold transition-colors duration-200 hover:bg-surface aria-[current=page]:bg-lime aria-[current=page]:text-ground max-lg:h-13 max-lg:flex-col max-lg:justify-center max-lg:gap-0.5 max-lg:px-0 max-lg:text-[0.6875rem] max-lg:tracking-tight lg:h-11 xl:px-3"
               >
                 <span className="relative">
                   <Icon path={icon} />

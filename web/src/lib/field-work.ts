@@ -36,7 +36,7 @@ export const readLots = async (parcelId?: string) =>
     `/harvests${parcelId ? `?parcelId=${encodeURIComponent(parcelId)}` : ""}`,
   )) ?? [];
 
-async function readOrNull<T>(path: string): Promise<T | null> {
+export async function readOrNull<T>(path: string): Promise<T | null> {
   const result = await callAsUser<T>(path);
   if (result.ok) return result.data;
   if ([400, 404].includes(result.error.statusCode)) return null;

@@ -353,6 +353,10 @@ model Herd {
   grazings  Grazing[]
   tasks     Task[]
   diseases  AnimalDisease[]
+  ration    RationLine[]
+  breedings Breeding[]
+  outputs   Production[]
+  weighings Weighing[]
 
   // Target of the foreign keys that check the farm.
   @@unique([id, farmId])
@@ -391,6 +395,9 @@ model Animal {
   movements HerdMovement[]
   cares     TaskAnimal[]
   diseases  AnimalDisease[]
+  breedings Breeding[]
+  outputs   Production[]
+  weighings Weighing[]
 
   @@unique([farmId, tagNumber])
   @@index([herdId])
@@ -424,14 +431,18 @@ model HerdMovement {
   notes      String?
   /// Shared by the two sides of a transfer (SQL: present for a transfer only).
   transferId String?          @map("transfer_id") @db.Uuid
+  /// The breeding that gave this birth, when it is known (SQL: for a birth only).
+  breedingId String?          @map("breeding_id") @db.Uuid
   createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  herd   Herd    @relation(fields: [herdId], references: [id], onDelete: Cascade)
-  animal Animal? @relation(fields: [animalId], references: [id], onDelete: Cascade)
+  herd     Herd      @relation(fields: [herdId], references: [id], onDelete: Cascade)
+  animal   Animal?   @relation(fields: [animalId], references: [id], onDelete: Cascade)
+  breeding Breeding? @relation(fields: [breedingId], references: [id], onDelete: SetNull)
 
   @@index([herdId, date])
   @@index([animalId])
   @@index([transferId])
+  @@index([breedingId])
   @@map("herd_movements")
 }
 
@@ -476,6 +487,116 @@ model AnimalDisease {
   @@index([animalId])
   @@index([reportedById])
   @@map("animal_diseases")
+}
+
+/// What a herd eats each day. Giving it out is a Task, which takes it from the stock.
+model RationLine {
+  herdId         String  @map("herd_id") @db.Uuid
+  /// An item of the category FEED.
+  inputItemId    String  @map("input_item_id") @db.Uuid
+  /// For the whole herd, in the unit of the item. SQL: > 0.
+  quantityPerDay Decimal @map("quantity_per_day") @db.Decimal(12, 3)
+
+  herd      Herd      @relation(fields: [herdId], references: [id], onDelete: Cascade)
+  inputItem InputItem @relation(fields: [inputItemId], references: [id], onDelete: Restrict)
+
+  @@id([herdId, inputItemId])
+  @@index([inputItemId])
+  @@map("ration_lines")
+}
+
+enum BreedingType {
+  MATING
+  INSEMINATION
+
+  @@map("breeding_type")
+}
+
+enum BreedingOutcome {
+  BIRTH
+  /// It did not take, or the pregnancy was lost.
+  FAILED
+
+  @@map("breeding_outcome")
+}
+
+/// The day of the birth is worked out from the species: src/livestock/gestation.ts.
+model Breeding {
+  id       String           @id @default(uuid()) @db.Uuid
+  /// The herd on that day: the breeding follows the mother, if she is known.
+  herdId   String           @map("herd_id") @db.Uuid
+  /// Empty for a herd counted as a batch.
+  animalId String?          @map("animal_id") @db.Uuid
+  type     BreedingType
+  /// The first day, when the males stay with a batch.
+  date     DateTime         @db.Date
+  /// SQL: > 0, and 1 for a single mother.
+  females  Int              @default(1)
+  /// Name or tag of the male, or reference of the semen.
+  sire     String?
+  notes    String?
+  outcome  BreedingOutcome?
+  /// Empty while a birth is expected. SQL: comes with the outcome, not before date.
+  closedOn DateTime?        @map("closed_on") @db.Date
+
+  herd   Herd           @relation(fields: [herdId], references: [id], onDelete: Cascade)
+  animal Animal?        @relation(fields: [animalId], references: [id], onDelete: Cascade)
+  births HerdMovement[]
+
+  @@index([herdId, date])
+  @@index([animalId])
+  @@map("breedings")
+}
+
+enum ProductionType {
+  MILK
+  EGG
+
+  @@map("production_type")
+}
+
+/// What a herd gave on a day. SQL: a single line per day, for an animal or for the herd.
+model Production {
+  id          String         @id @default(uuid()) @db.Uuid
+  herdId      String         @map("herd_id") @db.Uuid
+  /// For milk measured animal by animal.
+  animalId    String?        @map("animal_id") @db.Uuid
+  type        ProductionType
+  date        DateTime       @db.Date
+  /// Liters, or eggs, the broken ones included. SQL: >= 0.
+  quantity    Decimal        @db.Decimal(10, 2)
+  /// Animals milked together. SQL: > 0, required for the milk of a whole herd only.
+  animalCount Int?           @map("animal_count")
+  /// SQL: at most the quantity, required for eggs only.
+  brokenEggs  Int?           @map("broken_eggs")
+
+  herd   Herd    @relation(fields: [herdId], references: [id], onDelete: Cascade)
+  animal Animal? @relation(fields: [animalId], references: [id], onDelete: Cascade)
+
+  @@index([herdId, date])
+  @@index([animalId])
+  @@map("productions")
+}
+
+/// SQL: a single one per day, for an animal or for a batch.
+model Weighing {
+  id          String   @id @default(uuid()) @db.Uuid
+  /// The herd on that day: the weight follows the animal, if there is one.
+  herdId      String   @map("herd_id") @db.Uuid
+  /// Empty for a batch: only some of its animals are weighed.
+  animalId    String?  @map("animal_id") @db.Uuid
+  date        DateTime @db.Date
+  /// Average weight of one animal. SQL: > 0.
+  weightKg    Decimal  @map("weight_kg") @db.Decimal(8, 3)
+  /// Animals weighed. SQL: > 0, and 1 for a single animal.
+  animalCount Int      @default(1) @map("animal_count")
+
+  herd   Herd    @relation(fields: [herdId], references: [id], onDelete: Cascade)
+  animal Animal? @relation(fields: [animalId], references: [id], onDelete: Cascade)
+
+  @@index([herdId, date])
+  @@index([animalId])
+  @@map("weighings")
 }
 
 // ------------------------------------------------------------------- Tasks
@@ -540,7 +661,8 @@ model Task {
   /// SQL: required for a COMPLETED treatment, so that the harvest block cannot be skipped.
   darEndDate     DateTime?  @map("dar_end_date") @db.Date
 
-  /// Days in a row the animals take the product. SQL: > 0, required for VET_TREATMENT.
+  /// Days in a row the animals take the product, or days that the feed lasts. SQL: > 0,
+  /// required for VET_TREATMENT, possible for FEEDING.
   durationDays Int?      @map("duration_days")
   /// As the veterinarian wrote it, such as "1 mL pour 10 kg".
   dosage       String?
@@ -669,6 +791,7 @@ model InputItem {
   farm           Farm            @relation(fields: [farmId], references: [id], onDelete: Restrict)
   taskInputs     TaskInput[]
   stockMovements StockMovement[]
+  rationLines    RationLine[]
 
   @@index([farmId])
   @@map("input_items")

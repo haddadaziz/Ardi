@@ -18,7 +18,10 @@ import type { Building, Herd } from "@/lib/api";
 export const linkStyle =
   "-my-2.5 inline-flex min-h-11 items-center text-lime underline-offset-4 hover:underline";
 
-export function Missing({ what }: { what: "building" | "herd" | "animal" }) {
+export function Missing(props: {
+  what: "building" | "herd" | "animal" | "breeding";
+}) {
+  const { what } = props;
   const t = useTranslations("Livestock");
   return (
     <div className="animate-rise space-y-4 px-5">

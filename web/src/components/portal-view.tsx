@@ -10,6 +10,8 @@ type PortalViewProps = {
   showCaptionOnPhone?: boolean;
   /** At the end of the line of the logo. */
   corner?: ReactNode;
+  /** On a desktop, the menu of the pages already carries the logo. */
+  isLogoInMenu?: boolean;
   children: ReactNode;
 };
 
@@ -20,6 +22,7 @@ export function PortalView({
   captionPlace = "bottom",
   showCaptionOnPhone = false,
   corner,
+  isLogoInMenu = false,
   children,
 }: PortalViewProps) {
   return (
@@ -44,8 +47,8 @@ export function PortalView({
       <section className="portal-panel relative z-2 -mt-6 flex grow flex-col rounded-t-3xl border border-line bg-ground px-6 py-6 max-lg:border-x-0 max-lg:border-b-0 sm:px-8 lg:mt-0 lg:w-107 lg:shrink-0 lg:grow-0 lg:rounded-3xl lg:py-[clamp(1.25rem,3.5dvh,2rem)]">
         <div className="mx-auto flex min-h-0 w-full max-w-md grow flex-col">
           <div className="mb-gap flex items-center justify-between max-lg:hidden">
-            <Logo className="h-11" />
-            {corner}
+            {!isLogoInMenu && <Logo className="h-11" />}
+            <div className="ms-auto">{corner}</div>
           </div>
           {children}
         </div>

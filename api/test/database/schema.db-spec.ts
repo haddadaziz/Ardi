@@ -104,7 +104,23 @@ describe('Database schema', () => {
       qualityGrade: 'A' as const,
       estimatedPricePerKg: 3,
     };
-    return { owner, farm, parcel, crop, season, item, task, lot };
+    const herd = await prisma.herd.create({
+      data: {
+        farmId: farm.id,
+        name: 'Cows',
+        species: 'CATTLE',
+        tracking: 'INDIVIDUAL',
+      },
+    });
+    const cow = await prisma.animal.create({
+      data: {
+        farmId: farm.id,
+        herdId: herd.id,
+        tagNumber: 'MA 01',
+        sex: 'FEMALE',
+      },
+    });
+    return { owner, farm, parcel, crop, season, item, task, lot, herd, cow };
   }
 
   type Fixture = Awaited<ReturnType<typeof createFarm>>;
@@ -330,6 +346,77 @@ describe('Database schema', () => {
       () =>
         prisma.harvestLot.create({
           data: { ...other.lot, lotCode: 'lot 1' },
+        }),
+    ],
+    [
+      'eggs that are given by a cow',
+      /productions_fields_of_type/,
+      () =>
+        prisma.production.create({
+          data: {
+            herdId: mine.herd.id,
+            animalId: mine.cow.id,
+            type: 'EGG',
+            date: DAY,
+            quantity: 1,
+            brokenEggs: 0,
+          },
+        }),
+    ],
+    [
+      'the milk of a cow written twice on a day',
+      /productions_one_per_animal_and_day/,
+      () =>
+        prisma.production.createMany({
+          data: [12, 14].map((quantity) => ({
+            herdId: mine.herd.id,
+            animalId: mine.cow.id,
+            type: 'MILK' as const,
+            date: DAY,
+            quantity,
+          })),
+        }),
+    ],
+    [
+      'a cow that waits for two births',
+      /breedings_one_open_per_mother/,
+      () =>
+        prisma.breeding.createMany({
+          data: [1, 2].map(() => ({
+            herdId: mine.herd.id,
+            animalId: mine.cow.id,
+            type: 'MATING' as const,
+            date: DAY,
+          })),
+        }),
+    ],
+    [
+      'a breeding that is over without its outcome',
+      /breedings_closed_with_outcome/,
+      () =>
+        prisma.breeding.create({
+          data: {
+            herdId: mine.herd.id,
+            animalId: mine.cow.id,
+            type: 'MATING',
+            date: DAY,
+            closedOn: DAY,
+          },
+        }),
+    ],
+    [
+      'a duration for a cleaning',
+      /tasks_duration_of_treatment/,
+      () =>
+        prisma.task.create({
+          data: {
+            ...mine.task,
+            type: 'CLEANING',
+            parcelId: null,
+            cropRotationId: null,
+            herdId: mine.herd.id,
+            durationDays: 2,
+          },
         }),
     ],
     [

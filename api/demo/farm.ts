@@ -3,10 +3,14 @@ import { DiseasesService } from '../src/animal-health/diseases.service.js';
 import type { LotWithCrop } from '../src/harvests/harvest.dto.js';
 import { HarvestsService } from '../src/harvests/harvests.service.js';
 import { AnimalsService } from '../src/livestock/animals.service.js';
+import { BreedingsService } from '../src/livestock/breedings.service.js';
 import { BuildingsService } from '../src/livestock/buildings.service.js';
 import type { AddAnimalDto } from '../src/livestock/herd.dto.js';
 import { HerdsService } from '../src/livestock/herds.service.js';
 import { MovementsService } from '../src/livestock/movements.service.js';
+import { ProductionsService } from '../src/livestock/productions.service.js';
+import { RationsService } from '../src/livestock/rations.service.js';
+import { WeighingsService } from '../src/livestock/weighings.service.js';
 import { IssuesService } from '../src/parcels/issues.service.js';
 import { ParcelsService } from '../src/parcels/parcels.service.js';
 import { SeasonsService } from '../src/parcels/seasons.service.js';
@@ -50,6 +54,8 @@ export async function createDemoFarm(
   const herds = await addLivestock(farm);
   const lotCode = await workOnParcels(farm, parcels, items);
   await careForHerds(farm, herds, items);
+  await feedHerds(farm, herds, items);
+  await recordProductions(farm, herds);
   await planWorks(farm, parcels, herds, items);
   return { name: NAME, lotCode };
 }
@@ -73,6 +79,10 @@ function open(app: INestApplicationContext, team: DemoTeam) {
     animals: get(AnimalsService),
     movements: get(MovementsService),
     diseases: get(DiseasesService),
+    rations: get(RationsService),
+    breedings: get(BreedingsService),
+    productions: get(ProductionsService),
+    weighings: get(WeighingsService),
   };
 }
 
@@ -223,7 +233,9 @@ async function addStock({ farmId, manager, stock }: DemoFarm) {
     urea: await add('Urée 46 %', 'FERTILIZER', 'KG', 300, 5.2, 100),
     fungicide: await add('Fongicide mildiou', 'PHYTO', 'LITER', 12, 185, 2),
     insecticide: await add('Insecticide', 'PHYTO', 'LITER', 5, 240, 1),
-    feed: await add('Aliment pondeuses', 'FEED', 'KG', 1500, 4.6, 500),
+    feed: await add('Aliment pondeuses', 'FEED', 'KG', 1100, 4.6, 500),
+    broilerFeed: await add('Aliment poulets', 'FEED', 'KG', 900, 5.2, 100),
+    hay: await add('Foin de luzerne', 'FEED', 'KG', 1600, 1.8, 300),
     barley: await add('Orge en grain', 'FEED', 'KG', 900, 3.9, 200),
     vaccine: await add('Vaccin Newcastle', 'VETERINARY', 'UNIT', 600, 0.9, 200),
     antibiotic: await add(
@@ -303,12 +315,15 @@ async function addLivestock(farm: DemoFarm) {
   };
   const yasmine = await addCow('MA 0412', 'Yasmine', 2300);
   const warda = await addCow('MA 0415', 'Warda', 2150);
-  await addCow('MA 0420', 'Nejma', 1900);
-  await addCow('MA 0502', 'Zina', 1500);
-  await addCow('MA 0507', 'Louiza', 1420);
-  await addCow('MA 0611', 'Rahma', 900);
+  const nejma = await addCow('MA 0420', 'Nejma', 1900);
+  const zina = await addCow('MA 0502', 'Zina', 1500);
+  const louiza = await addCow('MA 0507', 'Louiza', 1420);
+  const rahma = await addCow('MA 0611', 'Rahma', 900);
   const born = { entryType: 'BIRTH', entryDate: undefined } as const;
-  await addCow('MA 0703', 'Amira', 95, { ...born, motherId: warda });
+  const amira = await addCow('MA 0703', 'Amira', 95, {
+    ...born,
+    motherId: warda,
+  });
   const calf = await addCow('MA 0698', 'Atlas', 210, {
     ...born,
     sex: 'MALE',
@@ -341,7 +356,7 @@ async function addLivestock(farm: DemoFarm) {
   });
   const count = (
     herdId: string,
-    type: 'BIRTH' | 'SALE' | 'DEATH',
+    type: 'SALE' | 'DEATH',
     day: number,
     quantity: number,
     notes?: string,
@@ -352,19 +367,78 @@ async function addLivestock(farm: DemoFarm) {
       quantity,
       notes,
     });
-  await count(sheep.herd.id, 'BIRTH', 60, 17);
+  await breedAnimals(farm, cows.herd.id, sheep.herd.id, {
+    louiza,
+    rahma,
+    zina,
+  });
   await count(sheep.herd.id, 'SALE', 10, 5, 'Agneaux vendus au souk');
   await count(hens.herd.id, 'DEATH', 80, 4);
   // More than 3 % in a week: the abnormal mortality.
   await count(hens.herd.id, 'DEATH', 4, 9);
   await count(hens.herd.id, 'DEATH', 2, 14, 'Toux et baisse de la ponte');
 
+  // They live outside: their weight shows how well they use their feed.
+  const broilers = await herds.create(farmId, {
+    name: 'Poulets de chair',
+    species: 'POULTRY',
+    tracking: 'BATCH',
+    breed: 'Beldi croisé',
+    origin: 'Couvoir de Marrakech',
+    entry: { type: 'PURCHASE', date: daysAgo(35), quantity: 180 },
+  });
+
   return {
     cows: cows.herd.id,
     sheep: sheep.herd.id,
     hens: hens.herd.id,
+    broilers: broilers.herd.id,
     warda,
+    amira,
+    /** Those that give milk. The others are too young, or close to calving. */
+    milked: { yasmine, warda, nejma, zina },
   };
+}
+
+/** A birth in a week, one after a failure, and the lambs of the last season. */
+async function breedAnimals(
+  { farmId, breedings }: DemoFarm,
+  cows: string,
+  sheep: string,
+  { louiza, rahma, zina }: Record<'louiza' | 'rahma' | 'zina', string>,
+): Promise<void> {
+  const inseminate = (animalId: string, day: number, sire: string) =>
+    breedings.add(farmId, cows, {
+      animalId,
+      sire,
+      type: 'INSEMINATION',
+      date: daysAgo(day),
+    });
+  await inseminate(louiza, 276, 'Semence Holstein HO-2217');
+  await inseminate(zina, 60, 'Semence Holstein HO-2217');
+  // She came back on heat three weeks later: the one before did not take.
+  await inseminate(zina, 39, 'Semence Holstein HO-1840');
+  await breedings.add(farmId, cows, {
+    animalId: rahma,
+    type: 'MATING',
+    date: daysAgo(110),
+    sire: 'Taureau du voisin',
+  });
+
+  const mate = (day: number, females: number) =>
+    breedings.add(farmId, sheep, {
+      females,
+      type: 'MATING',
+      date: daysAgo(day),
+      sire: 'Bélier Sardi',
+    });
+  const [first] = await mate(212, 20);
+  await breedings.recordBirth(farmId, sheep, first.id, {
+    date: daysAgo(60),
+    quantity: 17,
+    isOver: true,
+  });
+  await mate(138, 12);
 }
 
 /** The past works, in their order, then the lots. Gives the code of one to show. */
@@ -576,7 +650,7 @@ async function careForHerds(
   { cows, sheep, hens, warda }: Ids<typeof addLivestock>,
   items: Ids<typeof addStock>,
 ): Promise<void> {
-  const { farmId, manager, technician, diseases, stock } = farm;
+  const { farmId, technician, diseases } = farm;
   const done = recorder(farm, 'herdId');
 
   await done(120, hens, 'VACCINATION', 'Vaccin : Newcastle', {
@@ -620,10 +694,43 @@ async function careForHerds(
     durationDays: 5,
     withdrawal: { meatDays: 10, eggDays: 7 },
   });
+}
 
-  await done(7, hens, 'FEEDING', 'Aliment de la semaine', {
-    inputs: [{ itemId: items.feed, quantity: 480 }],
-  });
+/** What each herd eats in a day, and what was given out. */
+async function feedHerds(
+  farm: DemoFarm,
+  { cows, sheep, hens, broilers }: Ids<typeof addLivestock>,
+  items: Ids<typeof addStock>,
+): Promise<void> {
+  const { farmId, manager, rations, stock } = farm;
+  const done = recorder(farm, 'herdId');
+  const feed = (herdId: string, itemId: string, quantityPerDay: number) =>
+    rations.save(farmId, herdId, { lines: [{ itemId, quantityPerDay }] });
+  const give = (
+    day: number,
+    herdId: string,
+    itemId: string,
+    quantity: number,
+    durationDays: number,
+  ) =>
+    done(day, herdId, 'FEEDING', `Ration de ${durationDays} jours`, {
+      inputs: [{ itemId, quantity }],
+      durationDays,
+    });
+
+  await feed(hens, items.feed, 65);
+  await feed(broilers, items.broilerFeed, 18);
+  await feed(sheep, items.barley, 23);
+  await feed(cows, items.hay, 45);
+
+  await give(35, broilers, items.broilerFeed, 80, 14);
+  await give(21, broilers, items.broilerFeed, 190, 14);
+  await give(7, broilers, items.broilerFeed, 240, 14);
+  await give(10, cows, items.hay, 315, 7);
+  await give(3, cows, items.hay, 315, 7);
+  // Finished yesterday: the ewes wait for theirs.
+  await give(7, sheep, items.barley, 161, 7);
+  await give(7, hens, items.feed, 480, 7);
   await stock.record(manager, farmId, items.feed, {
     reason: 'PURCHASE',
     date: daysAgo(3),
@@ -631,12 +738,63 @@ async function careForHerds(
     unitCost: 4.9,
   });
   // Leaves less than the threshold.
-  await done(0, hens, 'FEEDING', 'Aliment de la semaine', {
-    inputs: [{ itemId: items.feed, quantity: 850 }],
-  });
-  await done(5, sheep, 'FEEDING', 'Complément d’orge', {
-    inputs: [{ itemId: items.barley, quantity: 160 }],
-  });
+  await give(0, hens, items.feed, 455, 7);
+}
+
+const RECORDED_DAYS = 30;
+
+/** The milk and the eggs of a month, then a few weights. */
+async function recordProductions(
+  { farmId, productions, weighings }: DemoFarm,
+  { cows, hens, broilers, milked, amira }: Ids<typeof addLivestock>,
+): Promise<void> {
+  // The same small ups and downs each time, so that the farm is always the same.
+  const wave = (day: number, step: number) => Math.sin(day * step);
+  const liters = (value: number) => Math.round(value * 2) / 2;
+  for (let day = RECORDED_DAYS; day >= 1; day--) {
+    // Sick for four days: fewer eggs, and more of them broken.
+    const drop = day <= 4 ? (5 - day) * 22 : 0;
+    await productions.save(farmId, hens, daysAgo(day), {
+      quantity: Math.round(532 + 9 * wave(day, 1.7)) - drop,
+      brokenEggs: Math.round(6 + 3 * wave(day, 2.3)) + (drop > 0 ? 5 : 0),
+    });
+    const milk = (animalId: string, usual: number, step: number) => ({
+      animalId,
+      quantity: liters(usual + wave(day, step)),
+    });
+    await productions.save(farmId, cows, daysAgo(day), {
+      animals: [
+        milk(milked.yasmine, 21, 1.3),
+        // The mastitis takes half of her milk away.
+        milk(milked.warda, day <= 3 ? 9 : 18, 1.9),
+        milk(milked.nejma, 19.5, 2.1),
+        milk(milked.zina, 16, 1.1),
+      ],
+    });
+  }
+
+  for (const [day, weightKg] of [
+    [35, 0.045],
+    [21, 0.36],
+    [7, 0.98],
+    [0, 1.38],
+  ]) {
+    await weighings.record(farmId, broilers, {
+      date: daysAgo(day),
+      weightKg,
+      animalCount: 20,
+    });
+  }
+  for (const [day, weightKg] of [
+    [60, 71],
+    [30, 95.5],
+    [1, 121],
+  ]) {
+    await weighings.record(farmId, cows, {
+      date: daysAgo(day),
+      animals: [{ animalId: amira, weightKg }],
+    });
+  }
 }
 
 /** What remains to do: late, today, and in the days to come. */

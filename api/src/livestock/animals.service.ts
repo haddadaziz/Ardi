@@ -99,6 +99,19 @@ export class AnimalsService {
       if (care) {
         throw conflict('ANIMAL_HAS_CARE', 'Cares are attached to this animal');
       }
+      const some = { some: {} };
+      const recorded = await tx.animal.findFirst({
+        where: {
+          id,
+          OR: [{ breedings: some }, { outputs: some }, { weighings: some }],
+        },
+      });
+      if (recorded) {
+        throw conflict(
+          'ANIMAL_HAS_RECORDS',
+          'Breedings, milk or weighings are attached to this animal',
+        );
+      }
       await tx.animal.delete({ where: { id } });
     });
   }

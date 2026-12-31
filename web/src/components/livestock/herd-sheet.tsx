@@ -103,6 +103,28 @@ function Sheet({ herd }: { herd: HerdDetail }) {
         )}
         {origin && <Fact label={t("origin")}>{origin}</Fact>}
       </dl>
+      <nav aria-label={t("records")} className="grid grid-cols-6 gap-2">
+        {(
+          [
+            ["alimentation", t("feeding")],
+            ["production", t(species === "POULTRY" ? "eggs" : "milk")],
+            // The eggs of the hens are not followed one by one.
+            species !== "POULTRY" && ["reproduction", t("breeding")],
+            ["pesees", t("weights")],
+          ] as const
+        ).map(
+          (link) =>
+            link && (
+              <Link
+                key={link[0]}
+                href={`${page}/${link[0]}`}
+                className={`flex min-h-11 items-center justify-center rounded-2xl bg-surface px-2 text-center text-sm font-semibold transition-colors duration-200 hover:bg-line/60 ${species === "POULTRY" ? "col-span-2" : "col-span-3"}`}
+              >
+                {link[1]}
+              </Link>
+            ),
+        )}
+      </nav>
       <div
         role="group"
         aria-label={t("views")}

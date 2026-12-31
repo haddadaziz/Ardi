@@ -95,6 +95,19 @@ export class HerdsService {
       if (task) {
         throw conflict('HERD_HAS_TASKS', 'Tasks are attached to this herd');
       }
+      const some = { some: {} };
+      const recorded = await tx.herd.findFirst({
+        where: {
+          id,
+          OR: [{ breedings: some }, { outputs: some }, { weighings: some }],
+        },
+      });
+      if (recorded) {
+        throw conflict(
+          'HERD_HAS_RECORDS',
+          'Breedings, productions or weighings are attached to this herd',
+        );
+      }
       await tx.herd.delete({ where: { id } });
     });
   }

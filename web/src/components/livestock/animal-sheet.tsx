@@ -67,6 +67,21 @@ export function AnimalSheet({
             {t("seeHealth")}
           </Link>
         </Fact>
+        {sex === "FEMALE" && (
+          <Fact label={t("breeding")}>
+            <Link
+              href={`${page}/reproduction?animal=${id}`}
+              className={linkStyle}
+            >
+              {t("seeBreeding")}
+            </Link>
+          </Fact>
+        )}
+        <Fact label={t("weights")}>
+          <Link href={`${page}/pesees?animal=${id}`} className={linkStyle}>
+            {t("seeWeights")}
+          </Link>
+        </Fact>
       </dl>
       <Movements
         herdId={herd.id}
