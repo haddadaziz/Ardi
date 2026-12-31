@@ -373,6 +373,7 @@ Les sources sont affichées sur la carte (« Powered by Esri ⓘ »). Ne les ret
 | `GET /api/tasks` | Interventions à faire et en cours, ou toutes celles d'un mois (`?month=2026-12`), d'une parcelle (`?parcelId=`) ou d'un troupeau (`?herdId=`) |
 | `GET /api/tasks/:id` | Une intervention |
 | `POST /api/tasks`, `PUT /api/tasks/:id` | Planifie une intervention, ou corrige celle qui n'est pas terminée |
+| `PATCH /api/tasks/:id/labor-price` | Le gérant écrit ou corrige le prix de la main-d'œuvre |
 | `POST /api/tasks/:id/start`, `/complete` et `/cancel` | La commence, la termine ou l'annule |
 | `POST /api/tasks/:id/reopen` | Rouvre une intervention annulée. Seul le gérant rouvre une intervention terminée |
 | `DELETE /api/tasks/:id` | Le gérant supprime une erreur de saisie, tant que rien n'est sorti du stock |
@@ -380,8 +381,8 @@ Les sources sont affichées sur la carte (« Powered by Esri ⓘ »). Ne les ret
 - **Lieu** : une parcelle ou un troupeau. Les travaux proposés en dépendent (`api/src/tasks/task-rules.ts`). Un aliment est donné à un troupeau qui a des animaux ce jour-là.
 - **Validation** : les quantités réelles remplacent celles prévues. L'intervention, le stock et le journal changent dans une seule transaction : s'il manque un seul article, rien n'est enregistré (409 `NOT_ENOUGH_STOCK`). Les lignes sont verrouillées, donc une intervention ne se termine pas deux fois.
 - **Réouverture** : les intrants reviennent en stock au prix où ils étaient sortis, avec le motif `RETURN`.
-- **Main-d'œuvre** : un nombre d'heures ou de journées, et un prix par unité.
-- **Coûts** : le technicien voit la main-d'œuvre, qu'il saisit. Le prix des intrants et le coût total ne sont envoyés qu'au gérant.
+- **Main-d'œuvre** : un nombre d'heures ou de journées, et un prix par unité. Le technicien note la quantité, le gérant écrit le prix, même une fois l'intervention terminée. Ce que corrige un technicien garde le prix déjà écrit, sauf s'il change l'unité : le prix d'une journée n'est pas celui d'une heure. La rentabilité signale les interventions sans prix.
+- **Coûts** : aucun prix n'est envoyé à un technicien, ni pour les intrants, ni pour la main-d'œuvre.
 - **Traitement phytosanitaire** : il demande un produit de cette catégorie et son délai avant récolte (DAR), écrit sur l'étiquette. Une récolte ne peut pas être terminée avant la fin du délai (409 `DAR_ACTIVE`), voir [Récoltes](#récoltes).
 - **Soins vétérinaires** : ils demandent les délais d'attente et, pour un traitement, une dose et une durée. Voir [Santé animale](#santé-animale).
 

@@ -14,6 +14,9 @@ export type Planting = {
   crop: { code: string; isPerennial: boolean };
 };
 
+/** A work whose labor has no price yet: its cost is missing. */
+export type UnpricedWork = { taskId: string; title: string; date: string };
+
 /** What a finished work cost, or what a lot is worth. */
 export type Entry = {
   parcelId: string;
@@ -22,6 +25,7 @@ export type Entry = {
   date: Date;
   inputs?: Prisma.Decimal;
   labor?: Prisma.Decimal;
+  unpricedWork?: UnpricedWork;
   waterM3?: Prisma.Decimal | null;
   harvest?: {
     quantityKg: Prisma.Decimal;

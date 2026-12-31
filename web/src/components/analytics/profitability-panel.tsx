@@ -247,7 +247,7 @@ function FarmMargin({ result }: { result: Profitability }) {
 /** What the margin misses, with the way to complete it. */
 function Unpriced({ result }: { result: Profitability }) {
   const t = useTranslations("Profitability");
-  const { total, livestock, herds } = result;
+  const { total, livestock, herds, unpricedWorks } = result;
   const herd = herds.find(({ unpricedMovements }) => unpricedMovements > 0);
   const lines = [
     total.unpricedLots > 0 && {
@@ -264,6 +264,12 @@ function Unpriced({ result }: { result: Profitability }) {
       text: t("unpricedMovements", { count: livestock.unpricedMovements }),
       href: `/elevage/troupeaux/${herd.herdId}`,
       link: t("seeHerd"),
+    },
+    // One at a time: the next one takes its place once this one has its price.
+    unpricedWorks.length > 0 && {
+      text: t("unpricedWorks", { count: unpricedWorks.length }),
+      href: `/interventions/${unpricedWorks[0].taskId}/main-d-oeuvre`,
+      link: t("priceWork", { title: unpricedWorks[0].title }),
     },
   ].filter((line) => typeof line === "object");
   if (lines.length === 0) return null;

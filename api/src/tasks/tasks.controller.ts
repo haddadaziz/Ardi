@@ -7,6 +7,7 @@ import {
   HttpStatus,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Put,
   Query,
@@ -31,6 +32,7 @@ import { ErrorResponseDto } from '../common/errors/error-response.dto.js';
 import type { User } from '../generated/prisma/client.js';
 import {
   CompleteTaskDto,
+  LaborPriceDto,
   RecordTaskDto,
   SaveTaskDto,
   TaskDto,
@@ -92,7 +94,10 @@ export class TasksController {
     @FarmId() farmId: string,
     @Body() dto: SaveTaskDto,
   ): Promise<TaskDto> {
-    return TaskDto.from(await this.tasks.create(farmId, dto), seesCosts(user));
+    return TaskDto.from(
+      await this.tasks.create(user, farmId, dto),
+      seesCosts(user),
+    );
   }
 
   @Post('done')
@@ -134,8 +139,30 @@ export class TasksController {
     @Body() dto: SaveTaskDto,
   ): Promise<TaskDto> {
     return TaskDto.from(
-      await this.tasks.update(farmId, id, dto),
+      await this.tasks.update(user, farmId, id, dto),
       seesCosts(user),
+    );
+  }
+
+  @Roles('MANAGER')
+  @Patch(':id/labor-price')
+  @ApiOperation({
+    summary: 'Écrit ou corrige le prix de la main-d’œuvre',
+    description:
+      'Possible aussi une fois l’intervention terminée. Un technicien note les heures sans leur prix.',
+  })
+  @ApiOkResponse({ type: TaskDto })
+  @ApiBadRequestResponse({ type: ErrorResponseDto })
+  @ApiNotFoundResponse({ type: ErrorResponseDto })
+  @ApiConflictResponse({ type: ErrorResponseDto, description: 'NO_LABOR' })
+  async priceLabor(
+    @FarmId() farmId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() { unitCost }: LaborPriceDto,
+  ): Promise<TaskDto> {
+    return TaskDto.from(
+      await this.tasks.priceLabor(farmId, id, unitCost),
+      true,
     );
   }
 

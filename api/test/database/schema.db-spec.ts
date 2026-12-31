@@ -291,7 +291,7 @@ describe('Database schema', () => {
         }),
     ],
     [
-      'labor without its cost',
+      'labor without its unit',
       /tasks_labor_complete/,
       () => prisma.task.create({ data: { ...mine.task, laborQuantity: 3 } }),
     ],

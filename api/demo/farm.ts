@@ -880,7 +880,7 @@ async function planWorks(
     title: string,
     values: Partial<SaveTaskDto>,
   ) =>
-    tasks.create(farmId, {
+    tasks.create(manager, farmId, {
       type,
       title,
       scheduledDate: dayIn(inDays),
@@ -937,7 +937,7 @@ async function planWorks(
 /** Writes down a work done some days ago, on a parcel or on a herd. */
 const recorder =
   (
-    { farmId, technician, tasks }: DemoFarm,
+    { farmId, manager, technician, tasks }: DemoFarm,
     target: 'parcelId' | 'herdId' = 'parcelId',
   ) =>
   (
@@ -947,7 +947,8 @@ const recorder =
     title: string,
     values: Partial<RecordTaskDto> = {},
   ) =>
-    tasks.record(technician, farmId, {
+    // Only the manager gives the price of the labor.
+    tasks.record(values.labor ? manager : technician, farmId, {
       type,
       title,
       [target]: id,

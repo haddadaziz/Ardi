@@ -1373,6 +1373,8 @@
     "assignee": "Responsable",
     "labor": "Main-d'œuvre",
     "laborDetail": "{amount} à {price}",
+    "addPrice": "Écrire le prix",
+    "editPrice": "Corriger le prix",
     "laborUnits": {
       "HOUR": "{quantity, plural, one {# heure} other {# heures}}",
       "DAY": "{quantity, plural, one {# journée} other {# journées}}"
@@ -1453,6 +1455,11 @@
     "laborQuantity": "Quantité totale",
     "laborUnit": "Unité",
     "laborPrice": "Prix par unité",
+    "laborPriceTitle": "Prix de la main-d'œuvre",
+    "laborPrices": {
+      "DAY": "Prix d'une journée",
+      "HOUR": "Prix d'une heure"
+    },
     "units": {
       "DAY": "Journées",
       "HOUR": "Heures"
@@ -1788,6 +1795,8 @@
     "seeAnimalLots": "Voir ces lots",
     "unpricedMovements": "{count, plural, one {# achat ou vente d'animaux n'a pas de prix : la marge n'en tient pas compte.} other {# achats ou ventes d'animaux n'ont pas de prix : la marge n'en tient pas compte.}}",
     "seeHerd": "Voir le troupeau",
+    "unpricedWorks": "{count, plural, one {La main-d'œuvre d'une intervention n'a pas de prix : elle manque aux coûts.} other {La main-d'œuvre de # interventions n'a pas de prix : elle manque aux coûts.}}",
+    "priceWork": "Écrire le prix de « {title} »",
     "perUnit": {
       "MILK": "{amount} DH/L",
       "EGG": "{amount} DH/œuf",

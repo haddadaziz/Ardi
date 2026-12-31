@@ -45,6 +45,8 @@ import {
 const MAX_HISTORY = 100;
 
 type Work = Omit<CompleteTaskDto, 'completedOn' | 'nextOn'>;
+/** What was written of the labor before. */
+type PastLabor = Pick<TaskWithDetails, 'laborUnit' | 'laborUnitCost'>;
 
 @Injectable()
 export class TasksService {
@@ -77,9 +79,18 @@ export class TasksService {
     return findTask(this.prisma, farmId, id);
   }
 
-  create(farmId: string, dto: SaveTaskDto): Promise<TaskWithDetails> {
+  create(
+    user: User,
+    farmId: string,
+    dto: SaveTaskDto,
+  ): Promise<TaskWithDetails> {
     return this.prisma.$transaction(async (tx) => {
-      const { inputs, animals, ...values } = await toPlan(tx, farmId, dto);
+      const { inputs, animals, ...values } = await toPlan(
+        tx,
+        user,
+        farmId,
+        dto,
+      );
       const { id } = await tx.task.create({
         data: {
           ...values,
@@ -99,7 +110,7 @@ export class TasksService {
     { completedOn, nextOn, ...dto }: RecordTaskDto,
   ): Promise<TaskWithDetails> {
     return this.prisma.$transaction(async (tx) => {
-      const { inputs, animals, ...values } = await toPlan(tx, farmId, {
+      const { inputs, animals, ...values } = await toPlan(tx, user, farmId, {
         ...dto,
         scheduledDate: completedOn,
         // One that has left the farm since then can be chosen: finish() checks the day.
@@ -120,13 +131,20 @@ export class TasksService {
   }
 
   update(
+    user: User,
     farmId: string,
     id: string,
     dto: SaveTaskDto,
   ): Promise<TaskWithDetails> {
     return this.change(farmId, id, async (tx, task) => {
       refuseClosed(task);
-      const { inputs, animals, ...values } = await toPlan(tx, farmId, dto);
+      const { inputs, animals, ...values } = await toPlan(
+        tx,
+        user,
+        farmId,
+        dto,
+        task,
+      );
       await tx.task.update({
         where: { id },
         data: {
@@ -135,6 +153,18 @@ export class TasksService {
           animals: { deleteMany: {}, create: animals },
         },
       });
+    });
+  }
+
+  /** Also once the task is finished: a technician writes the hours without a price. */
+  priceLabor(
+    farmId: string,
+    id: string,
+    laborUnitCost: number,
+  ): Promise<TaskWithDetails> {
+    return this.change(farmId, id, async (tx, { laborQuantity }) => {
+      if (!laborQuantity) throw conflict('NO_LABOR', 'This task has no labor');
+      await tx.task.update({ where: { id }, data: { laborUnitCost } });
     });
   }
 
@@ -256,10 +286,11 @@ export class TasksService {
 /** Everything that follows from a work that is done. The task must be locked, or new. */
 async function finish(
   tx: Prisma.TransactionClient,
-  { id: recordedById }: User,
+  user: User,
   { id, farmId, type, parcelId, herdId, ...task }: TaskWithDetails,
   { completedOn, nextOn = null, ...work }: CompleteTaskDto,
 ): Promise<void> {
+  const { id: recordedById } = user;
   const date = new Date(completedOn);
   const parcel = parcelId ? await openParcel(tx, farmId, parcelId) : null;
   if (type === 'HARVEST' && parcel) await refuseDar(tx, parcel.id, date);
@@ -280,11 +311,13 @@ async function finish(
 
   const items = await lockItems(tx, farmId, work.inputs);
   const { inputs, animals, ...values } = toWork(
+    user,
     type,
     work,
     items,
     parcel,
     herd,
+    task,
   );
   for (const { inputItemId, quantity } of inputs) {
     const item = items.get(inputItemId)!;
@@ -440,8 +473,10 @@ async function openParcel(
 /** What the database keeps of a planned task, once everything in it is checked. */
 async function toPlan(
   client: Prisma.TransactionClient,
+  user: User,
   farmId: string,
   dto: SaveTaskDto,
+  past?: PastLabor,
 ) {
   const { title, type, scheduledDate, assignedToId, ...rest } = dto;
   const { parcelId = null, herdId = null, ...work } = rest;
@@ -478,16 +513,18 @@ async function toPlan(
     herdId,
     assignedToId,
     scheduledDate: new Date(scheduledDate),
-    ...toWork(type, work, items, parcel, herd),
+    ...toWork(user, type, work, items, parcel, herd, past),
   };
 }
 
 function toWork(
+  user: User,
   type: TaskType,
   { inputs, labor, waterVolumeM3 = null, darDays = null, ...work }: Work,
   items: Map<string, InputItem>,
   parcel: ParcelWithSeasons | null,
   herd: Herd | null,
+  past?: PastLabor,
 ) {
   const { durationDays = null, dosage = null, withdrawal = null } = work;
   const { animalIds, notes = null } = work;
@@ -522,9 +559,7 @@ function toWork(
     milkDays: withdrawal?.milkDays ?? null,
     eggDays: withdrawal?.eggDays ?? null,
     animals: (animalIds ?? []).map((animalId) => ({ animalId })),
-    laborQuantity: labor?.quantity ?? null,
-    laborUnit: labor?.unit ?? null,
-    laborUnitCost: labor?.unitCost ?? null,
+    ...toLabor(user, labor, past),
     inputs: inputs.map((input) => {
       const quantity = new Prisma.Decimal(input.quantity);
       return {
@@ -533,6 +568,41 @@ function toWork(
         dosePerHectare: parcel && dosePerHectare(quantity, parcel.areaHectares),
       };
     }),
+  };
+}
+
+/**
+ * The price of the labor is for the manager. A technician never loses the one already
+ * written, unless the unit changes: the price of a day is not that of an hour.
+ */
+function toLabor({ role }: User, labor: Work['labor'], past?: PastLabor) {
+  const unitCost = labor?.unitCost ?? null;
+  if (role === 'MANAGER') {
+    if (labor && unitCost === null) {
+      throw invalidField(
+        'labor.unitCost',
+        'isNumber',
+        'The manager gives the price of the labor',
+      );
+    }
+    return {
+      laborQuantity: labor?.quantity ?? null,
+      laborUnit: labor?.unit ?? null,
+      laborUnitCost: unitCost,
+    };
+  }
+  if (unitCost !== null) {
+    throw new ForbiddenException({
+      code: 'ROLE_NOT_ALLOWED',
+      message: 'Only the manager sets the price of the labor',
+    });
+  }
+  const laborUnit = labor?.unit ?? past?.laborUnit ?? null;
+  return {
+    laborQuantity: labor?.quantity ?? null,
+    laborUnit,
+    laborUnitCost:
+      laborUnit === past?.laborUnit ? (past?.laborUnitCost ?? null) : null,
   };
 }
 

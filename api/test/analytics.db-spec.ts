@@ -207,6 +207,7 @@ describe('Profitability', () => {
       crops: [{ ...totals, cropCode: 'TOMATO', parcelIds: [farm.parcelId] }],
       livestock: NO_LIVESTOCK,
       herds: [],
+      unpricedWorks: [],
       otherCosts: { losses: 0, unassigned: 0 },
     });
   });
@@ -264,6 +265,28 @@ describe('Profitability', () => {
       crops: [],
       livestock: { laborCost: 60, margin: -60, unpricedMovements: 1 },
       otherCosts: { losses: 240, unassigned: 80 },
+    });
+  });
+
+  it('tells which works have labor without a price', async () => {
+    const { body: work } = await call('post', 'tasks/done', farm.technician, {
+      type: 'WEEDING',
+      title: 'Désherbage',
+      parcelId: farm.parcelId,
+      assignedToId: farm.technician.user.id,
+      completedOn: dayIn(-1),
+      inputs: [],
+      labor: { quantity: 2, unit: 'DAY' },
+    }).expect(201);
+    expect((await read()).unpricedWorks).toEqual([
+      { taskId: work.id, title: 'Désherbage', date: dayIn(-1) },
+    ]);
+    await call('patch', `tasks/${work.id}/labor-price`, farm.manager, {
+      unitCost: 90,
+    }).expect(200);
+    expect(await read()).toMatchObject({
+      unpricedWorks: [],
+      total: { laborCost: 180 },
     });
   });
 

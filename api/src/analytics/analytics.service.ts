@@ -81,6 +81,9 @@ export class AnalyticsService {
       crops: byCrop(own),
       livestock: livestockTotalOf(ownHerds),
       herds: await this.compareHerds(farmId, season, ownHerds),
+      unpricedWorks: [...own, ...ownHerds]
+        .flatMap(({ unpricedWork }) => unpricedWork ?? [])
+        .toSorted((a, b) => b.date.localeCompare(a.date)),
       otherCosts: {
         losses: costOf('losses'),
         unassigned: costOf('unassigned'),
@@ -95,6 +98,8 @@ export class AnalyticsService {
     const tasks = await this.prisma.task.findMany({
       where: { farmId, status: 'COMPLETED' },
       select: {
+        id: true,
+        title: true,
         parcelId: true,
         herdId: true,
         completedAt: true,
@@ -122,6 +127,10 @@ export class AnalyticsService {
     } of tasks) {
       const date = completedAt!;
       const labor = laborCostOf(task.laborQuantity, task.laborUnitCost);
+      const unpricedWork =
+        task.laborQuantity && !task.laborUnitCost
+          ? { taskId: task.id, title: task.title, date: toDay(date) }
+          : undefined;
       if (parcelId) {
         onParcels.push({
           parcelId,
@@ -129,6 +138,7 @@ export class AnalyticsService {
           date,
           inputs: netCostOf(task.stockMovements),
           labor,
+          unpricedWork,
           waterM3: task.waterVolumeM3,
         });
       } else {
@@ -141,6 +151,7 @@ export class AnalyticsService {
           feed: netCostOf(task.stockMovements.filter(isFeed)),
           care: netCostOf(task.stockMovements.filter((own) => !isFeed(own))),
           labor,
+          unpricedWork,
         });
       }
     }

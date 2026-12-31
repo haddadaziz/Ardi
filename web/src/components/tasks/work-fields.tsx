@@ -328,6 +328,8 @@ function LaborFields(props: { labor: Labor | null; fieldErrors: FieldErrors }) {
   const { labor, fieldErrors } = props;
   const t = useTranslations("TaskForm");
   const { showMoney } = useAmounts();
+  const { user } = useFarmMap();
+  const isManager = user.role === "MANAGER";
   const [quantity, setQuantity] = useState(String(labor?.quantity ?? ""));
   const [price, setPrice] = useState(String(labor?.unitCost ?? ""));
   const isUsed = quantity !== "";
@@ -365,20 +367,22 @@ function LaborFields(props: { labor: Labor | null; fieldErrors: FieldErrors }) {
             <option value="DAY">{t("units.DAY")}</option>
             <option value="HOUR">{t("units.HOUR")}</option>
           </SelectField>
-          <Field
-            label={t("laborPrice")}
-            name="laborPrice"
-            type="number"
-            inputMode="decimal"
-            step={0.01}
-            required
-            min={0}
-            max={100_000}
-            value={price}
-            onChange={(event) => setPrice(event.target.value)}
-            error={fieldErrors.laborPrice && t("errors.price")}
-            adornment={<Suffix>DH</Suffix>}
-          />
+          {isManager && (
+            <Field
+              label={t("laborPrice")}
+              name="laborPrice"
+              type="number"
+              inputMode="decimal"
+              step={0.01}
+              required
+              min={0}
+              max={100_000}
+              value={price}
+              onChange={(event) => setPrice(event.target.value)}
+              error={fieldErrors.laborPrice && t("errors.price")}
+              adornment={<Suffix>DH</Suffix>}
+            />
+          )}
         </div>
       )}
     </fieldset>
