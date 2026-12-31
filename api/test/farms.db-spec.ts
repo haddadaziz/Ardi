@@ -9,6 +9,8 @@ import { setupApp } from '../src/app.setup.js';
 import type { SessionDto } from '../src/auth/dto/session.dto.js';
 import { PrismaService } from '../src/database/prisma.service.js';
 import type { UserRole } from '../src/generated/prisma/client.js';
+import { INVITATION_LIFETIME } from '../src/invitations/invitations.service.js';
+import { verifyEmail } from './database/verify-email.js';
 
 const FARM = {
   name: 'Domaine Idrissi',
@@ -59,6 +61,7 @@ describe('Farms and invitations', () => {
         role,
       })
       .expect(201);
+    await verifyEmail(app, body as SessionDto);
     return body as SessionDto;
   }
 
@@ -212,6 +215,7 @@ describe('Farms and invitations', () => {
           inviterName: 'Salma Idrissi',
           farm: { ...FARM, description: null },
           createdAt: expect.any(String),
+          expiresAt: expect.any(String),
         },
       ]);
 
@@ -308,6 +312,64 @@ describe('Farms and invitations', () => {
       await call('post', `invitations/${id}/accept`, technician).expect(404);
     });
 
+    it('expires after 14 days, and can then be sent again', async () => {
+      const manager = await managerWithFarm();
+      const technician = await register('TECHNICIAN');
+      const { email } = technician.user;
+      const id = await invite(manager, email);
+      const age = async (milliseconds: number) =>
+        prisma.invitation.update({
+          where: { id },
+          data: { expiresAt: new Date(Date.now() + milliseconds) },
+        });
+      const { body: sent } = await call('get', 'invitations', manager);
+      expect(
+        Date.parse(sent[0].expiresAt) - Date.parse(sent[0].createdAt),
+      ).toBeCloseTo(INVITATION_LIFETIME, -4);
+      expect(sent[0].isExpired).toBe(false);
+
+      await age(-1000);
+      const { body: old } = await call('get', 'invitations', manager);
+      expect(old).toMatchObject([{ id, status: 'PENDING', isExpired: true }]);
+      const { body } = await call('get', 'invitations/received', technician);
+      expect(body).toEqual([]);
+      for (const answer of ['accept', 'reject']) {
+        await call('post', `invitations/${id}/${answer}`, technician).expect(
+          404,
+        );
+      }
+
+      const renewed = await invite(manager, email);
+      const { body: list } = await call('get', 'invitations', manager);
+      expect(list).toMatchObject([{ id: renewed, isExpired: false }]);
+      await call('post', `invitations/${renewed}/accept`, technician).expect(
+        204,
+      );
+    });
+
+    it('waits until the technician has confirmed their address', async () => {
+      const manager = await managerWithFarm();
+      const technician = await register('TECHNICIAN');
+      const id = await invite(manager, technician.user.email);
+      await prisma.user.update({
+        where: { id: technician.user.id },
+        data: { emailVerifiedAt: null },
+      });
+      const { body } = await call(
+        'get',
+        'invitations/received',
+        technician,
+      ).expect(403);
+      expect(body.code).toBe('EMAIL_NOT_VERIFIED');
+      for (const answer of ['accept', 'reject']) {
+        await call('post', `invitations/${id}/${answer}`, technician).expect(
+          403,
+        );
+      }
+      await verifyEmail(app, technician);
+      await call('post', `invitations/${id}/accept`, technician).expect(204);
+    });
+
     it('requires a farm and a valid e-mail', async () => {
       await call('post', 'invitations', await register('MANAGER'), {
         email: 'someone@ardi.test',
@@ -315,6 +377,93 @@ describe('Farms and invitations', () => {
       await call('post', 'invitations', await managerWithFarm(), {
         email: 'someone',
       }).expect(400);
+    });
+  });
+
+  describe('team', () => {
+    async function farmWithTechnician() {
+      const manager = await managerWithFarm();
+      const technician = await register('TECHNICIAN');
+      const join = async () => {
+        const id = await invite(manager, technician.user.email);
+        await call('post', `invitations/${id}/accept`, technician).expect(204);
+      };
+      await join();
+      const farm = await prisma.farm.findUniqueOrThrow({
+        where: { ownerId: manager.user.id },
+      });
+      const herd = await prisma.herd.create({
+        data: {
+          farmId: farm.id,
+          name: 'Brebis',
+          species: 'SHEEP',
+          tracking: 'BATCH',
+        },
+      });
+      const createTask = (status: 'TODO' | 'IN_PROGRESS' | 'COMPLETED') =>
+        prisma.task.create({
+          data: {
+            farmId: farm.id,
+            herdId: herd.id,
+            assignedToId: technician.user.id,
+            title: 'Nettoyer',
+            type: 'OTHER',
+            scheduledDate: new Date('2026-12-01'),
+            status,
+            completedAt: status === 'COMPLETED' ? new Date() : null,
+          },
+        });
+      return { manager, technician, join, createTask };
+    }
+    const assigneeOf = async ({ id }: { id: string }) =>
+      (await prisma.task.findUniqueOrThrow({ where: { id } })).assignedToId;
+
+    it.each(['removed by the manager', 'who leaves'])(
+      'loses a technician %s, with their open tasks',
+      async (way) => {
+        const { manager, technician, join, createTask } =
+          await farmWithTechnician();
+        const [todo, started, done] = [
+          await createTask('TODO'),
+          await createTask('IN_PROGRESS'),
+          await createTask('COMPLETED'),
+        ];
+        await (
+          way === 'who leaves'
+            ? call('post', 'farms/mine/leave', technician)
+            : call(
+                'delete',
+                `farms/mine/members/${technician.user.id}`,
+                manager,
+              )
+        ).expect(204);
+
+        expect(await membersOf(manager)).toEqual([manager.user.id]);
+        const { body } = await call('get', 'tasks', technician).expect(403);
+        expect(body.code).toBe('NO_FARM');
+        expect(await assigneeOf(todo)).toBe(manager.user.id);
+        expect(await assigneeOf(started)).toBe(manager.user.id);
+        expect(await assigneeOf(done)).toBe(technician.user.id);
+
+        // Opened again, a finished task goes to someone who is still there.
+        await call('post', `tasks/${done.id}/reopen`, manager).expect(200);
+        expect(await assigneeOf(done)).toBe(manager.user.id);
+        await join();
+        expect(await membersOf(manager)).toContain(technician.user.id);
+      },
+    );
+
+    it('keeps its manager, and the technicians of the other farms', async () => {
+      const { manager, technician } = await farmWithTechnician();
+      const stranger = await managerWithFarm();
+      const remove = (user: SessionDto, { user: { id } }: SessionDto) =>
+        call('delete', `farms/mine/members/${id}`, user);
+      const { body } = await remove(stranger, technician).expect(404);
+      expect(body.code).toBe('MEMBER_NOT_FOUND');
+      await remove(manager, manager).expect(404);
+      await remove(technician, manager).expect(403);
+      await call('post', 'farms/mine/leave', manager).expect(403);
+      expect(await membersOf(manager)).toHaveLength(2);
     });
   });
 

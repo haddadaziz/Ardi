@@ -30,12 +30,21 @@ export class InvitationDto {
   @ApiProperty()
   createdAt: Date;
 
+  @ApiProperty()
+  expiresAt: Date;
+
+  @ApiProperty({
+    description: 'En attente, mais trop ancienne pour être acceptée',
+  })
+  isExpired: boolean;
+
   @ApiProperty({ type: Date, nullable: true })
   respondedAt: Date | null;
 
   static from(invitation: Invitation): InvitationDto {
-    const { id, email, status, createdAt, respondedAt } = invitation;
-    return { id, email, status, createdAt, respondedAt };
+    const { id, email, status, createdAt, expiresAt, respondedAt } = invitation;
+    const isExpired = status === 'PENDING' && expiresAt <= new Date();
+    return { id, email, status, createdAt, expiresAt, isExpired, respondedAt };
   }
 }
 
@@ -60,14 +69,18 @@ export class ReceivedInvitationDto {
   @ApiProperty()
   createdAt: Date;
 
+  @ApiProperty()
+  expiresAt: Date;
+
   static from(
     invitation: Invitation & { farm: Farm; inviter: User },
   ): ReceivedInvitationDto {
-    const { id, createdAt, inviter, farm } = invitation;
+    const { id, createdAt, expiresAt, inviter, farm } = invitation;
     const { name, region, type, description } = farm;
     return {
       id,
       createdAt,
+      expiresAt,
       inviterName: inviter.fullName,
       farm: { name, region, type, description },
     };

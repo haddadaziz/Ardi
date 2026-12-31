@@ -291,7 +291,7 @@ describe('Database schema', () => {
         }),
     ],
     [
-      'labor without its cost',
+      'labor without its unit',
       /tasks_labor_complete/,
       () => prisma.task.create({ data: { ...mine.task, laborQuantity: 3 } }),
     ],
@@ -477,6 +477,7 @@ describe('Database schema', () => {
       farmId: mine.farm.id,
       inviterId: mine.owner.id,
       email: 'tech@ardi.test',
+      expiresAt: new Date(),
     };
     const first = await prisma.invitation.create({ data });
     await expect(prisma.invitation.create({ data })).rejects.toThrow(/email/);

@@ -11,10 +11,13 @@ import { PrismaService } from '../src/database/prisma.service.js';
 import type { ParcelDto } from '../src/parcels/parcel.dto.js';
 import type { StockItemDetailDto } from '../src/stock/stock.dto.js';
 import type { TaskDto } from '../src/tasks/task.dto.js';
+import { verifyEmail } from './database/verify-email.js';
 
 const NOBODY = '00000000-0000-4000-8000-000000000000';
 const DAY = '2026-12-20';
 const LABOR = { quantity: 2.5, unit: 'DAY', unitCost: 120 };
+/** What a technician writes. */
+const HOURS = { quantity: LABOR.quantity, unit: LABOR.unit };
 const POLYGON = {
   type: 'Polygon',
   coordinates: [
@@ -93,6 +96,7 @@ describe('Tasks', () => {
       type: 'INDIVIDUAL',
     }).expect(201);
     const technician = await register('TECHNICIAN');
+    await verifyEmail(app, technician);
     const invitation = await call('post', 'invitations', manager, {
       email: technician.user.email,
     }).expect(201);
@@ -182,7 +186,7 @@ describe('Tasks', () => {
 
   describe('planning', () => {
     it('keeps who does what, where and when, without touching the stock', async () => {
-      const task = await create({ labor: LABOR }, farm.technician);
+      const task = await create({ labor: HOURS }, farm.technician);
       expect(task).toMatchObject({
         title: 'Urée au tallage',
         status: 'TODO',
@@ -191,8 +195,8 @@ describe('Tasks', () => {
         assignedTo: { fullName: 'Youssef Amrani' },
         scheduledDate: '2026-12-28',
         completedOn: null,
-        labor: LABOR,
-        laborCost: 300,
+        labor: { ...HOURS, unitCost: null },
+        laborCost: null,
         totalCost: null,
         inputs: [{ name: 'Urée', unit: 'KG', quantity: 40, cost: null }],
       });
@@ -378,18 +382,64 @@ describe('Tasks', () => {
       expect(refused.body.code).toBe('CROP_IN_USE');
     });
 
-    it('hides the price of the inputs from a technician', async () => {
-      const { id } = await create();
+    it('hides the prices from a technician, and keeps the one of the labor', async () => {
+      const { id } = await create({ labor: LABOR });
       const { body } = await complete(
         id,
-        { labor: LABOR },
+        { labor: { ...HOURS, quantity: 4 } },
         farm.technician,
       ).expect(200);
       expect(body).toMatchObject({
-        laborCost: 300,
+        labor: { quantity: 4, unit: 'DAY', unitCost: null },
+        laborCost: null,
         totalCost: null,
         inputs: [{ cost: null }],
       });
+      const seen = await call('get', `tasks/${id}`, farm.manager);
+      expect(seen.body).toMatchObject({
+        labor: { quantity: 4, unitCost: LABOR.unitCost },
+        laborCost: 4 * LABOR.unitCost,
+      });
+    });
+
+    it('keeps the price through the corrections of a technician', async () => {
+      const { id } = await create({ labor: LABOR });
+      const correct = (labor: object | null, person = farm.technician) =>
+        call('put', `tasks/${id}`, person, { ...farm.plan, labor });
+      await correct(LABOR).expect(403);
+      await correct(null).expect(200);
+      await correct({ ...HOURS, quantity: 2 }).expect(200);
+      const { body } = await call('get', `tasks/${id}`, farm.manager);
+      expect(body.laborCost).toBe(2 * LABOR.unitCost);
+      // The price of a day is not that of an hour.
+      await correct({ quantity: 6, unit: 'HOUR' }).expect(200);
+      const changed = await call('get', `tasks/${id}`, farm.manager);
+      expect(changed.body.labor).toEqual({
+        quantity: 6,
+        unit: 'HOUR',
+        unitCost: null,
+      });
+      expect(changed.body.laborCost).toBeNull();
+    });
+
+    it('lets the manager alone price the labor of a finished task', async () => {
+      const { id } = await create({}, farm.technician);
+      await complete(id, { labor: HOURS }, farm.technician).expect(200);
+      const price = (person: SessionDto, unitCost: unknown = 120) =>
+        call('patch', `tasks/${id}/labor-price`, person, { unitCost });
+      await price(farm.technician).expect(403);
+      await price((await createFarm()).manager).expect(404);
+      await price(farm.manager, -1).expect(400);
+      const { body } = await price(farm.manager).expect(200);
+      expect(body.laborCost).toBe(HOURS.quantity * 120);
+      const bare = await create();
+      const refused = await call(
+        'patch',
+        `tasks/${bare.id}/labor-price`,
+        farm.manager,
+        { unitCost: 120 },
+      ).expect(409);
+      expect(refused.body.code).toBe('NO_LABOR');
     });
 
     it('writes nothing at all when one item is missing', async () => {

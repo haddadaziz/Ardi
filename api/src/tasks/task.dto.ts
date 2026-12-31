@@ -83,6 +83,21 @@ export class LaborDto {
   @IsEnum(LaborUnit)
   unit: LaborUnit;
 
+  @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    example: 100,
+    description:
+      'Dirhams par heure ou journée. Réservé au gérant, qui doit le donner',
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(100_000)
+  unitCost?: number | null;
+}
+
+export class LaborPriceDto {
   @ApiProperty({ example: 100, description: 'Dirhams par heure ou journée' })
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
@@ -471,8 +486,13 @@ export class TaskDto {
   @ApiProperty({ type: ReminderDto, nullable: true })
   reminder: ReminderDto | null;
 
-  @ApiProperty({ description: 'Main-d’œuvre, en dirhams' })
-  laborCost: number;
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description:
+      'Main-d’œuvre, en dirhams. Vide sans prix, et réservé au gérant',
+  })
+  laborCost: number | null;
 
   @ApiProperty({
     type: Number,
@@ -517,11 +537,11 @@ export class TaskDto {
         }),
       ),
       labor:
-        laborQuantity && laborUnit && laborUnitCost
+        laborQuantity && laborUnit
           ? {
               quantity: laborQuantity.toNumber(),
               unit: laborUnit,
-              unitCost: laborUnitCost.toNumber(),
+              unitCost: withCosts ? (laborUnitCost?.toNumber() ?? null) : null,
             }
           : null,
       waterVolumeM3: task.waterVolumeM3?.toNumber() ?? null,
@@ -546,7 +566,10 @@ export class TaskDto {
       reminder: reminder
         ? { id: reminder.id, scheduledDate: toDay(reminder.scheduledDate) }
         : null,
-      laborCost: laborCost.toNumber(),
+      laborCost:
+        withCosts && (laborUnitCost || !laborQuantity)
+          ? laborCost.toNumber()
+          : null,
       totalCost: isPriced
         ? uses
             .reduce((sum, { totalCost }) => sum.plus(totalCost), laborCost)

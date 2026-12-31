@@ -68,7 +68,7 @@ const RAIN = { LOW: 5, MEDIUM: 20, HIGH: 40 };
 /** %. */
 const LIKELY_RAIN = 50;
 const HEAT = { MEDIUM: 38, HIGH: 42 };
-/** Poultry cannot sweat. */
+/** Poultry cannot sweat: fewer eggs from 32 to 35 °C, deaths near 38 °C. */
 const POULTRY_HEAT = { MEDIUM: 35, HIGH: 38 };
 const GUSTS = { MEDIUM: 60, HIGH: 80 };
 /** On a clear night, the plant is colder than the air of the forecast. */

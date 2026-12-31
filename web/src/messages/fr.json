@@ -52,7 +52,36 @@
       "email": "Adresse e-mail invalide",
       "password": "{count} caractères minimum",
       "passwordEmpty": "Mot de passe requis"
-    }
+    },
+    "forgot": "Mot de passe oublié ?"
+  },
+  "Forgot": {
+    "title": "Mot de passe oublié",
+    "subtitle": "Donnez l'adresse de votre compte. Nous y enverrons un lien pour choisir un nouveau mot de passe.",
+    "submit": "Recevoir le lien",
+    "sent": "Si un compte utilise cette adresse, un lien vient de partir. Il est valable une heure. Pensez à regarder dans les indésirables.",
+    "back": "Retour à la connexion"
+  },
+  "Reset": {
+    "title": "Nouveau mot de passe",
+    "subtitle": "Vos appareils devront ensuite se reconnecter.",
+    "submit": "Enregistrer",
+    "askAgain": "Recevoir un autre lien",
+    "done": "Votre mot de passe a changé. Connectez-vous avec le nouveau."
+  },
+  "Verify": {
+    "title": "Confirmez votre adresse",
+    "subtitle": "Un dernier geste pour montrer que cette adresse est bien la vôtre.",
+    "submit": "Confirmer mon adresse",
+    "expiredHint": "Connectez-vous pour en recevoir un autre, depuis votre compte.",
+    "doneTitle": "Adresse confirmée",
+    "doneSubtitle": "Merci. Vous pouvez continuer sur Ardi.",
+    "continue": "Continuer",
+    "waitTitle": "Confirmez votre adresse",
+    "waitSubtitle": "Ouvrez le lien que nous vous avons envoyé. Vos invitations s'afficheront ensuite ici.",
+    "waitHint": "Rien reçu ? Regardez dans les indésirables. Si l'adresse est fausse, déconnectez-vous et créez un autre compte.",
+    "resend": "Renvoyer le lien",
+    "resent": "Le lien est parti. Il est valable 24 heures."
   },
   "Account": {
     "open": "Mon compte",
@@ -62,11 +91,12 @@
       "TECHNICIAN": "Technicien"
     },
     "team": "Équipe",
-    "logout": "Se déconnecter"
+    "logout": "Se déconnecter",
+    "openUnverified": "Mon compte, adresse e-mail à confirmer",
+    "unverified": "Confirmez votre adresse e-mail : c'est elle qui vous rendra votre compte si vous perdez votre mot de passe."
   },
   "Welcome": {
-    "title": "Bienvenue",
-    "admin": "La gestion de la plateforme arrivera ici."
+    "title": "Bienvenue"
   },
   "Farm": {
     "mapTitle": "Où se trouve votre exploitation ?",
@@ -119,9 +149,8 @@
     "invite": "Inviter un technicien",
     "emailPlaceholder": "nom@exemple.com",
     "send": "Inviter",
-    "howItWorks": "Le technicien verra l'invitation en se connectant avec cette adresse.",
+    "howItWorks": "Le technicien verra l'invitation en se connectant avec cette adresse, pendant 14 jours.",
     "sent": "Invitation créée. Ardi n'envoie pas d'e-mail : copiez le lien et partagez-le.",
-    "pending": "En attente",
     "rejected": "Refusée",
     "copyLink": "Copier le lien",
     "cancel": "Annuler",
@@ -129,7 +158,20 @@
       "invalid": "E-mail invalide",
       "alreadyInvited": "Déjà invité",
       "alreadyMember": "Déjà membre"
-    }
+    },
+    "pendingUntil": "En attente jusqu'au {date}",
+    "expired": "Expirée depuis le {date}",
+    "renew": "Inviter de nouveau",
+    "removeInvitation": "Retirer",
+    "remove": "Retirer de l'équipe",
+    "removeQuestion": "Retirer {name} de l'équipe ?",
+    "removeHint": "Cette personne perd l'accès tout de suite. Ses travaux à faire passent à votre nom, et tout ce qu'elle a déjà noté est conservé.",
+    "leave": "Quitter l'exploitation",
+    "leaveQuestion": "Quitter cette exploitation ?",
+    "leaveHint": "Vous perdez l'accès tout de suite. Vos travaux à faire passent au gérant. Pour revenir, il vous faudra une nouvelle invitation.",
+    "removeConfirm": "Retirer",
+    "leaveConfirm": "Quitter",
+    "stay": "Rester"
   },
   "Received": {
     "mapTitle": "Bientôt sur le terrain",
@@ -138,9 +180,10 @@
     "summary": "{count, plural, =0 {Aucune invitation pour l'instant.} one {Une exploitation vous invite.} other {# exploitations vous invitent.}}",
     "empty": "Donnez cette adresse à votre gérant. Son invitation s'affichera ici, sans recharger la page.",
     "copyEmail": "Copier l'adresse",
-    "invitedBy": "Invité par {name}",
+    "invitedBy": "Invité par {name}.",
     "accept": "Accepter",
-    "reject": "Refuser"
+    "reject": "Refuser",
+    "until": "Répondez avant le {date}."
   },
   "Regions": {
     "TANGER_TETOUAN_AL_HOCEIMA": "Tanger-Tétouan-Al Hoceïma",
@@ -216,7 +259,11 @@
     "ANIMAL_HAS_RECORDS": "Des saillies, du lait ou des pesées sont notés pour cet animal. Déclarez plutôt son départ.",
     "HERD_HAS_RECORDS": "Des saillies, une production, des lots ou des pesées sont notés pour ce troupeau. Il ne peut pas être supprimé.",
     "ANIMAL_LOT_NOT_FOUND": "Ce lot n'existe plus.",
-    "MILK_WITHHELD": "Un animal est sous délai d'attente ces jours-là : le lot dépasse le lait noté pour les autres. Notez d'abord le lait, ou réduisez la quantité."
+    "MILK_WITHHELD": "Un animal est sous délai d'attente ces jours-là : le lot dépasse le lait noté pour les autres. Notez d'abord le lait, ou réduisez la quantité.",
+    "EMAIL_NOT_VERIFIED": "Confirmez d'abord votre adresse e-mail.",
+    "MAIL_UNAVAILABLE": "L'e-mail n'a pas pu partir. Réessayez dans un instant.",
+    "LINK_EXPIRED": "Ce lien a expiré ou a déjà servi.",
+    "MEMBER_NOT_FOUND": "Cette personne ne fait plus partie de l'équipe."
   },
   "Error": {
     "title": "Le service ne répond pas",
@@ -234,6 +281,54 @@
     "lateTasks": "{count, plural, one {# intervention en retard} other {# interventions en retard}}",
     "harvests": "Récoltes",
     "profitability": "Rentabilité"
+  },
+  "Admin": {
+    "title": "Supervision",
+    "subtitle": "Les exploitations et les comptes d'Ardi, en consultation seulement.",
+    "farms": "Exploitations",
+    "accounts": "Comptes",
+    "accountsSubtitle": "Qui utilise Ardi, et depuis quand.",
+    "newFarms": "{count, plural, =0 {Aucune créée en 30 jours} one {# créée en 30 jours} other {# créées en 30 jours}}",
+    "activeFarms": "Actives",
+    "activeHint": "Une visite en 30 jours",
+    "cultivated": "Parcelles",
+    "hectares": "{area, number} ha",
+    "people": "Utilisateurs",
+    "peopleHint": "{managers, plural, one {# gérant} other {# gérants}}, {technicians, plural, one {# technicien} other {# techniciens}}",
+    "unverified": "Adresses non confirmées",
+    "withoutFarm": "Comptes sans exploitation",
+    "searchFarms": "Nom de l'exploitation ou du gérant",
+    "searchAccounts": "Nom ou e-mail",
+    "allRegions": "Toutes les régions",
+    "allRoles": "Tous les rôles",
+    "search": "Chercher",
+    "farm": "Exploitation",
+    "region": "Région",
+    "members": "Équipe",
+    "parcels": "Parcelles",
+    "createdOn": "Création",
+    "lastVisit": "Dernière visite",
+    "never": "Jamais",
+    "person": "Personne",
+    "role": "Rôle",
+    "notVerified": "Adresse non confirmée",
+    "noFarm": "Aucune exploitation ne correspond.",
+    "noAccount": "Aucun compte ne correspond.",
+    "results": "{count, plural, =0 {Aucun résultat} one {# résultat} other {# résultats}}",
+    "position": "page {page} sur {pageCount}",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "back": "Toutes les exploitations",
+    "since": "Créée le {date}.",
+    "buildings": "Bâtiments",
+    "herds": "Troupeaux",
+    "tasks": "Interventions",
+    "pendingInvitations": "Invitations en attente",
+    "team": "Équipe",
+    "privacy": "Les prix, les marges, les quantités récoltées et la position des parcelles restent privés : seule l'équipe de l'exploitation les voit.",
+    "visitedOn": "Dernière visite de l'équipe le {date}.",
+    "neverVisited": "Personne de l'équipe n'est encore venu.",
+    "lots": "Lots"
   },
   "Map": {
     "title": "Carte",
@@ -1042,7 +1137,7 @@
     },
     "date": "Date",
     "firstDay": "Premier jour",
-    "dateHint": "La mise bas en découle",
+    "dateHint": "Mise bas à 1 ou 2 semaines près",
     "sire": "Mâle ou semence",
     "sirePlaceholder": "Boucle, nom ou référence",
     "errors": {
@@ -1373,6 +1468,8 @@
     "assignee": "Responsable",
     "labor": "Main-d'œuvre",
     "laborDetail": "{amount} à {price}",
+    "addPrice": "Écrire le prix",
+    "editPrice": "Corriger le prix",
     "laborUnits": {
       "HOUR": "{quantity, plural, one {# heure} other {# heures}}",
       "DAY": "{quantity, plural, one {# journée} other {# journées}}"
@@ -1453,6 +1550,11 @@
     "laborQuantity": "Quantité totale",
     "laborUnit": "Unité",
     "laborPrice": "Prix par unité",
+    "laborPriceTitle": "Prix de la main-d'œuvre",
+    "laborPrices": {
+      "DAY": "Prix d'une journée",
+      "HOUR": "Prix d'une heure"
+    },
     "units": {
       "DAY": "Journées",
       "HOUR": "Heures"
@@ -1508,10 +1610,10 @@
     "vaccineTitle": "Vaccin : {disease}",
     "vaccines": {
       "CATTLE": "Fièvre aphteuse, Dermatose nodulaire, Entérotoxémie, Rage",
-      "CAMEL": "Variole cameline, Entérotoxémie, Rage",
+      "CAMEL": "Variole cameline, Ecthyma contagieux",
       "SHEEP": "Peste des petits ruminants, Clavelée, Entérotoxémie, Fièvre catarrhale ovine",
-      "GOAT": "Peste des petits ruminants, Entérotoxémie",
-      "POULTRY": "Newcastle, Gumboro, Bronchite infectieuse, Marek, Variole aviaire, Influenza aviaire"
+      "GOAT": "Peste des petits ruminants, Clavelée, Entérotoxémie, Fièvre catarrhale ovine",
+      "POULTRY": "Newcastle, Gumboro, Bronchite infectieuse, Marek, Variole aviaire, Influenza aviaire H9N2"
     },
     "feedDays": "Durée de l'aliment"
   },
@@ -1788,6 +1890,8 @@
     "seeAnimalLots": "Voir ces lots",
     "unpricedMovements": "{count, plural, one {# achat ou vente d'animaux n'a pas de prix : la marge n'en tient pas compte.} other {# achats ou ventes d'animaux n'ont pas de prix : la marge n'en tient pas compte.}}",
     "seeHerd": "Voir le troupeau",
+    "unpricedWorks": "{count, plural, one {La main-d'œuvre d'une intervention n'a pas de prix : elle manque aux coûts.} other {La main-d'œuvre de # interventions n'a pas de prix : elle manque aux coûts.}}",
+    "priceWork": "Écrire le prix de « {title} »",
     "perUnit": {
       "MILK": "{amount} DH/L",
       "EGG": "{amount} DH/œuf",

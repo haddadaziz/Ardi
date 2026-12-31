@@ -96,6 +96,9 @@ export function HerdRow({ herd }: { herd: Herd }) {
 
 type RemoveProps = {
   label: string;
+  /** The two answers, when "remove" and "keep" do not suit the question. */
+  confirm?: string;
+  keep?: string;
   question: string;
   hint?: string;
   /** Returns the code of the error, if there is one. */
@@ -108,6 +111,7 @@ type RemoveProps = {
 export function Remove(props: RemoveProps) {
   const t = useTranslations("Livestock");
   const { label, question, hint, action, isSmall } = props;
+  const { confirm = label, keep = t("keep") } = props;
   const [isAsking, setIsAsking] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [errorCode, setErrorCode] = useState<string>();
@@ -140,7 +144,7 @@ export function Remove(props: RemoveProps) {
       <FormAlert code={errorCode} />
       <div className="grid grid-cols-2 gap-3">
         <Button variant="outline" autoFocus onClick={() => setIsAsking(false)}>
-          {t("keep")}
+          {keep}
         </Button>
         <Button
           pending={isPending}
@@ -148,7 +152,7 @@ export function Remove(props: RemoveProps) {
             startTransition(async () => setErrorCode(await action()))
           }
         >
-          {label}
+          {confirm}
         </Button>
       </div>
     </div>

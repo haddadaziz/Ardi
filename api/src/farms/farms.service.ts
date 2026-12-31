@@ -1,4 +1,8 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { hectaresOf, type Polygon } from '../common/geo/polygon.js';
 import { isUniqueConstraintError } from '../database/errors.js';
 import { PrismaService } from '../database/prisma.service.js';
@@ -51,6 +55,33 @@ export class FarmsService {
     return this.prisma.user.findMany({
       where: { farmId },
       orderBy: [{ role: 'asc' }, { fullName: 'asc' }],
+    });
+  }
+
+  /** The account stays, without a farm. What the technician wrote keeps their name. */
+  async removeTechnician(farmId: string, id: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.user.updateMany({
+        where: { id, farmId, role: 'TECHNICIAN' },
+        data: { farmId: null },
+      });
+      if (count === 0) {
+        throw new NotFoundException({
+          code: 'MEMBER_NOT_FOUND',
+          message: 'No technician of this farm has this id',
+        });
+      }
+      const { ownerId } = await tx.farm.findUniqueOrThrow({
+        where: { id: farmId },
+      });
+      await tx.task.updateMany({
+        where: {
+          farmId,
+          assignedToId: id,
+          status: { in: ['TODO', 'IN_PROGRESS'] },
+        },
+        data: { assignedToId: ownerId },
+      });
     });
   }
 }

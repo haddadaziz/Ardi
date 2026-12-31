@@ -10,6 +10,7 @@ import type { SessionDto } from '../src/auth/dto/session.dto.js';
 import { PrismaService } from '../src/database/prisma.service.js';
 import type { UserRole } from '../src/generated/prisma/client.js';
 import type { JournalDto, StockItemDetailDto } from '../src/stock/stock.dto.js';
+import { verifyEmail } from './database/verify-email.js';
 
 const UREA = {
   name: 'Urée 46 %',
@@ -79,6 +80,7 @@ describe('Stock', () => {
 
   async function technicianOf(manager: SessionDto): Promise<SessionDto> {
     const technician = await register('TECHNICIAN');
+    await verifyEmail(app, technician);
     const { body } = await call('post', 'invitations', manager, {
       email: technician.user.email,
     }).expect(201);

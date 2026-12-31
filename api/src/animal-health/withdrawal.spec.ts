@@ -73,25 +73,45 @@ describe('Mortality', () => {
     quantity,
   });
 
-  it('is abnormal above 3 % in a week', () => {
-    expect(findMortality(388, [deaths('30', 12)], day('30'))).toBeNull();
-    expect(findMortality(387, [deaths('30', 13)], day('30'))).toEqual({
+  it('is abnormal above 3 % in a week for poultry', () => {
+    expect(
+      findMortality('POULTRY', 388, [deaths('30', 12)], day('30')),
+    ).toBeNull();
+    expect(
+      findMortality('POULTRY', 387, [deaths('30', 13)], day('30')),
+    ).toEqual({
       deaths: 13,
       rate: 13 / 400,
     });
   });
 
+  it('is abnormal sooner for the other animals', () => {
+    const [two, three] = [2, 3].map((dead) => [deaths('30', dead)]);
+    expect(findMortality('SHEEP', 198, two, day('30'))).toBeNull();
+    expect(findMortality('SHEEP', 197, three, day('30'))).toEqual({
+      deaths: 3,
+      rate: 3 / 200,
+    });
+    expect(findMortality('POULTRY', 197, three, day('30'))).toBeNull();
+  });
+
   it('forgets the deaths of the week before', () => {
-    expect(findMortality(300, [deaths('24', 50)], day('30'))).not.toBeNull();
-    expect(findMortality(300, [deaths('23', 50)], day('30'))).toBeNull();
+    expect(
+      findMortality('POULTRY', 300, [deaths('24', 50)], day('30')),
+    ).not.toBeNull();
+    expect(
+      findMortality('POULTRY', 300, [deaths('23', 50)], day('30')),
+    ).toBeNull();
   });
 
   it('does not worry about a single death in a small herd', () => {
-    expect(findMortality(9, [deaths('30', 1)], day('30'))).toBeNull();
+    expect(findMortality('CATTLE', 9, [deaths('30', 1)], day('30'))).toBeNull();
   });
 
   it('counts the animals sold during the week among those present', () => {
     const sale = { type: 'SALE' as const, date: day('29'), quantity: 300 };
-    expect(findMortality(97, [deaths('28', 3), sale], day('30'))).toBeNull();
+    expect(
+      findMortality('POULTRY', 97, [deaths('28', 3), sale], day('30')),
+    ).toBeNull();
   });
 });

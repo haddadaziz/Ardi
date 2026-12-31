@@ -23,11 +23,17 @@ export class UserDto {
   })
   farmId: string | null;
 
+  @ApiProperty({
+    description: 'Faux tant que le lien envoyé à cette adresse n’a pas servi',
+  })
+  isEmailVerified: boolean;
+
   @ApiProperty()
   createdAt: Date;
 
   static from(user: User): UserDto {
     const { id, fullName, email, role, farmId, createdAt } = user;
-    return { id, fullName, email, role, farmId, createdAt };
+    const isEmailVerified = user.emailVerifiedAt !== null;
+    return { id, fullName, email, role, farmId, isEmailVerified, createdAt };
   }
 }

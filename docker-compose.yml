@@ -46,6 +46,14 @@ services:
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Ajoutez JWT_ACCESS_SECRET dans .env, voir le README}
       DEMO_PASSWORD: ${DEMO_PASSWORD:-}
 
+  # Reçoit tous les e-mails d'Ardi et les montre dans le navigateur. Rien ne part sur Internet
+  mail:
+    image: axllent/mailpit:v1.32.0
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:${MAILPIT_PORT:-8025}:8025'
+      - '127.0.0.1:${SMTP_PORT:-1025}:1025'
+
   # Pour voir les tables dans le navigateur
   adminer:
     image: adminer:5
@@ -69,6 +77,10 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Ajoutez JWT_ACCESS_SECRET dans .env, voir le README}
       WEB_ORIGIN: http://localhost:${WEB_PORT:-3000}
+      # E-mails des comptes, voir le README
+      SITE_URL: ${SITE_URL:-http://localhost:${WEB_PORT:-3000}}
+      SMTP_URL: ${SMTP_URL:-smtp://mail:1025}
+      MAIL_FROM: ${MAIL_FROM:-Ardi <ne-pas-repondre@ardi.test>}
       # Prévisions météo, voir le README
       OPEN_METEO_URL: ${OPEN_METEO_URL:-https://api.open-meteo.com}
       OPEN_METEO_API_KEY: ${OPEN_METEO_API_KEY:-}

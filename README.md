@@ -40,6 +40,7 @@ docker compose up --build
 | Site web | http://localhost:3000 |
 | Documentation Swagger | http://localhost:3001/api/docs |
 | État de l'API | http://localhost:3001/api/health |
+| E-mails envoyés par Ardi (Mailpit) | http://localhost:8025 |
 | Tables de la base (Adminer) | http://localhost:8080/?pgsql=db&username=ardi&db=ardi |
 | PostgreSQL | `localhost:5433` |
 
@@ -151,7 +152,8 @@ L'API et le site vérifient leurs réglages au démarrage. L'API s'arrête si l'
 | `LOG_FORMAT` | `text` (par défaut) ou `json`, plus facile à filtrer chez un hébergeur |
 | `OPEN_METEO_URL`, `OPEN_METEO_API_KEY` | Serveur des prévisions, et sa clé avec un abonnement. Le serveur gratuit par défaut |
 | `API_URL` | Adresse de l'API pour le site, obligatoire en production |
-| `SITE_URL` | Adresse du site écrite dans les QR codes, obligatoire en production, voir [QR code et fiche publique](#qr-code-et-fiche-publique) |
+| `SITE_URL` | Adresse du site écrite dans les QR codes et dans les liens des e-mails. L'API et le site la demandent en production, voir [QR code et fiche publique](#qr-code-et-fiche-publique) |
+| `SMTP_URL`, `MAIL_FROM` | Serveur d'envoi des e-mails, obligatoire en production, et leur expéditeur, voir [E-mails](#e-mails) |
 
 L'API écrit une ligne par requête : méthode, chemin, statut et durée. Le contenu, les jetons et les paramètres de l'adresse n'y sont jamais.
 
@@ -166,12 +168,43 @@ Les en-têtes de sécurité du site sont dans `web/next.config.ts`.
 | `POST /api/auth/refresh` | Échange le refresh token contre de nouveaux jetons |
 | `POST /api/auth/logout` | Ferme la session |
 | `GET /api/auth/me` | Profil de la personne connectée |
+| `POST /api/auth/forgot-password` | Envoie un lien pour choisir un nouveau mot de passe |
+| `POST /api/auth/reset-password` | Change le mot de passe avec ce lien, et ferme les sessions |
+| `POST /api/auth/verify-email` | Confirme l'adresse e-mail avec le lien reçu à l'inscription |
+| `POST /api/auth/verify-email/send` | Envoie un nouveau lien de confirmation |
 
 - **Toute route demande une connexion**, sauf avec `@Public()`. `@Roles('MANAGER')` la limite à des rôles, et `@CurrentUser()` donne l'utilisateur, relu dans la base à chaque requête : un nouveau rôle ou une nouvelle exploitation compte tout de suite.
 - Les mots de passe sont hachés avec Argon2id. Après 10 essais en une minute sur un même e-mail, la connexion répond 429.
 - Le jeton d'accès (JWT) dure 15 minutes. Le refresh token dure 30 jours, ne sert qu'une fois, et seule son empreinte est stockée. S'il revient plus d'une minute après avoir servi, il a pu être volé : toutes les sessions du compte sont fermées.
-- Personne ne peut s'inscrire comme administrateur.
+- **Liens par e-mail** (`api/src/auth/account-links.service.ts`) : chacun sert une seule fois. Il dure une heure pour un mot de passe, 24 heures pour une adresse. Un nouveau lien remplace l'ancien, un par minute au plus, et seule son empreinte est stockée. Un lien mort répond 410 (`LINK_EXPIRED`).
+- **Mot de passe oublié** : la réponse est la même si l'adresse n'a pas de compte. Le changement ferme toutes les sessions : un jeton d'accès déjà donné marche encore 15 minutes au plus. Un e-mail prévient le titulaire du compte. La personne se reconnecte elle-même, comme le conseille l'[OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html).
+- **Adresse à confirmer** : un technicien ne voit ses invitations qu'ensuite (403 `EMAIL_NOT_VERIFIED`), sinon n'importe qui pourrait s'inscrire avec l'adresse invitée. `@VerifiedUser()` pose cette règle. Un gérant n'est pas bloqué : son menu le lui rappelle. Les comptes créés avant cette règle sont considérés comme confirmés.
+- Personne ne peut s'inscrire comme administrateur, voir [Supervision](#supervision).
 - Le navigateur ne voit jamais les jetons : le serveur Next.js les garde dans des cookies `HttpOnly` et appelle l'API. `web/src/proxy.ts` renouvelle la session. Une page protégée commence par `await requireUser()`.
+
+### E-mails
+
+Sur un poste de développement, aucun e-mail ne part : Mailpit les reçoit tous et les montre sur http://localhost:8025. En production, mettez dans `SMTP_URL` l'adresse donnée par un service d'envoi, et dans `MAIL_FROM` une adresse de votre domaine. Si l'envoi échoue, l'inscription marche quand même et le lien peut être redemandé.
+
+## Supervision
+
+| Route | Effet |
+| --- | --- |
+| `GET /api/admin/overview` | Nombre d'exploitations, de comptes et d'hectares |
+| `GET /api/admin/farms` et `GET /api/admin/farms/:id` | Exploitations (`?search=`, `?region=`, `?page=`), puis l'une d'elles avec son équipe |
+| `GET /api/admin/accounts` | Comptes (`?search=`, `?role=`, `?page=`) |
+
+- **Réservée au rôle `ADMIN`**, sur `/administration`. Elle ne fait que lire : aucune route ne modifie quoi que ce soit.
+- **Ce qu'elle ne montre pas** : prix, marges, quantités récoltées et position des parcelles. Un administrateur n'a pas d'exploitation, donc les autres routes lui répondent 403.
+- **Dernière visite** : `users.last_seen_at`, écrit quand une session s'ouvre ou se renouvelle, donc à 15 minutes près.
+
+Pour créer un administrateur, ou lui renvoyer un lien :
+
+```
+docker compose exec api node dist/create-admin.js nom@exemple.com "Nom complet"
+```
+
+Le mot de passe se choisit avec le lien reçu par e-mail : il n'est jamais tapé dans une commande. Une adresse qui a déjà un compte gérant ou technicien est refusée.
 
 ## Exploitations et invitations
 
@@ -180,6 +213,8 @@ Les en-têtes de sécurité du site sont dans `web/next.config.ts`.
 | `POST /api/farms` | Le gérant crée son exploitation, une seule par gérant |
 | `GET` et `PATCH /api/farms/mine` | Lit ou modifie sa propre exploitation |
 | `GET /api/farms/mine/members` | Équipe de l'exploitation |
+| `DELETE /api/farms/mine/members/:id` | Le gérant retire un technicien |
+| `POST /api/farms/mine/leave` | Le technicien quitte l'exploitation |
 | `POST` et `GET /api/invitations` | Le gérant invite un technicien, et suit ses invitations |
 | `DELETE /api/invitations/:id` | Le gérant annule une invitation en attente |
 | `GET /api/invitations/received` | Le technicien voit les invitations à son adresse |
@@ -187,6 +222,8 @@ Les en-têtes de sécurité du site sont dans `web/next.config.ts`.
 
 - **Isolation entre exploitations** : `@FarmId()` donne l'exploitation de l'utilisateur connecté, ou répond 403 (`NO_FARM`). Toute requête métier doit filtrer avec cette valeur. Aucune route ne reçoit l'identifiant d'une exploitation, et une ressource d'une autre exploitation répond 404.
 - Une invitation reste interne : aucun e-mail n'est envoyé. Le technicien la voit en se connectant avec l'adresse invitée, même si son compte est créé après. Le gérant peut copier un lien d'inscription déjà rempli.
+- **Durée** : une invitation peut être acceptée pendant 14 jours. Expirée, elle reste visible du gérant, qui peut inviter de nouveau la même adresse.
+- **Retrait ou départ d'un technicien** : l'accès s'arrête tout de suite. Ses interventions ouvertes passent au gérant. Ce qu'il a déjà noté garde son nom, et son compte reste utilisable ailleurs.
 - Un technicien appartient à une seule exploitation : en accepter une refuse les autres invitations.
 - Sur le site, une page de l'exploitation commence par `await requireMember()`, qui envoie vers `/bienvenue` un compte sans exploitation.
 
@@ -320,7 +357,7 @@ Les sources sont affichées sur la carte (« Powered by Esri ⓘ »). Ne les ret
 - **Distribution** : c'est une [intervention](#interventions) terminée. Elle sort l'aliment du stock au prix d'achat moyen et son coût revient au troupeau. La rouvrir rend l'aliment au stock. La ration remplit seulement le formulaire : les quantités données restent libres.
 - **Jours restants** : le stock divisé par ce que mangent chaque jour tous les troupeaux qui partagent cet aliment. Un troupeau vide ne compte pas (`api/src/livestock/feeding.ts`).
 - **Coûts** : l'API ne les envoie pas à un technicien.
-- **Durée de gestation** (`api/src/livestock/gestation.ts`) : vache 283 jours, chamelle 385, brebis et chèvre 150. Le [manuel vétérinaire Merck](https://www.merckvetmanual.com/multimedia/table/approximate-gestation-periods) donne 9 mois, 365 à 400 jours, et 150 jours. **Les valeurs de la vache et de la chamelle sont choisies par Ardi, à faire valider par un vétérinaire.**
+- **Durée de gestation** (`api/src/livestock/gestation.ts`) : vache 283 jours, chamelle 377, brebis et chèvre 150. C'est une moyenne : la mise bas peut varier d'une à deux semaines. [Sources et limites](docs/valeurs-elevage.md).
 - **Naissance** : les petits entrent dans le troupeau de leur mère, avec leur mouvement `BIRTH`. Pour un lot, plusieurs naissances peuvent suivre la même saillie. Annuler retire les petits, sauf si quelque chose a été noté sur eux depuis (409 `YOUNG_HAVE_RECORDS`).
 - **Nouvelle saillie** : pour une femelle suivie seule, elle termine celle d'avant sans suite.
 - **Lait** : par animal ou pour tout le troupeau. **Œufs** : cassés compris. Le taux de ponte est le nombre d'œufs divisé par les poules présentes ce jour-là (`api/src/livestock/yield.ts`).
@@ -343,7 +380,7 @@ Les sources sont affichées sur la carte (« Powered by Esri ⓘ »). Ne les ret
 - **Blocage** : la vente et l'abattage sont refusés pendant un délai viande (409 `WITHDRAWAL_ACTIVE`). Les délais lait et œufs bloquent les [lots d'œufs et de lait](#lots-dœufs-et-de-lait).
 - **Soin noté en retard** : les ventes déjà faites pendant son délai sont signalées dans le carnet.
 - **Rappel** : en terminant un soin, une date de rappel ajoute le suivant au calendrier.
-- **Mortalité anormale** (`api/src/animal-health/mortality.ts`) : plus de 3 % du troupeau et au moins 2 morts en 7 jours. Les 3 % viennent d'un seuil européen pour les volailles (décision 2005/734/CE, annexe II). Ardi l'applique à toutes les espèces. **C'est un repère, à faire valider par un vétérinaire**, comme les noms de vaccins et de maladies proposés dans les formulaires.
+- **Mortalité anormale** (`api/src/animal-health/mortality.ts`) : en 7 jours, au moins 2 morts et plus de 3 % des volailles, ou plus de 1 % des autres animaux. **C'est un repère, à faire valider par un vétérinaire**, comme les noms de vaccins et de maladies proposés. [Sources et limites](docs/valeurs-elevage.md).
 
 ## Stocks
 
@@ -373,6 +410,7 @@ Les sources sont affichées sur la carte (« Powered by Esri ⓘ »). Ne les ret
 | `GET /api/tasks` | Interventions à faire et en cours, ou toutes celles d'un mois (`?month=2026-12`), d'une parcelle (`?parcelId=`) ou d'un troupeau (`?herdId=`) |
 | `GET /api/tasks/:id` | Une intervention |
 | `POST /api/tasks`, `PUT /api/tasks/:id` | Planifie une intervention, ou corrige celle qui n'est pas terminée |
+| `PATCH /api/tasks/:id/labor-price` | Le gérant écrit ou corrige le prix de la main-d'œuvre |
 | `POST /api/tasks/:id/start`, `/complete` et `/cancel` | La commence, la termine ou l'annule |
 | `POST /api/tasks/:id/reopen` | Rouvre une intervention annulée. Seul le gérant rouvre une intervention terminée |
 | `DELETE /api/tasks/:id` | Le gérant supprime une erreur de saisie, tant que rien n'est sorti du stock |
@@ -380,8 +418,8 @@ Les sources sont affichées sur la carte (« Powered by Esri ⓘ »). Ne les ret
 - **Lieu** : une parcelle ou un troupeau. Les travaux proposés en dépendent (`api/src/tasks/task-rules.ts`). Un aliment est donné à un troupeau qui a des animaux ce jour-là.
 - **Validation** : les quantités réelles remplacent celles prévues. L'intervention, le stock et le journal changent dans une seule transaction : s'il manque un seul article, rien n'est enregistré (409 `NOT_ENOUGH_STOCK`). Les lignes sont verrouillées, donc une intervention ne se termine pas deux fois.
 - **Réouverture** : les intrants reviennent en stock au prix où ils étaient sortis, avec le motif `RETURN`.
-- **Main-d'œuvre** : un nombre d'heures ou de journées, et un prix par unité.
-- **Coûts** : le technicien voit la main-d'œuvre, qu'il saisit. Le prix des intrants et le coût total ne sont envoyés qu'au gérant.
+- **Main-d'œuvre** : un nombre d'heures ou de journées, et un prix par unité. Le technicien note la quantité, le gérant écrit le prix, même une fois l'intervention terminée. Ce que corrige un technicien garde le prix déjà écrit, sauf s'il change l'unité : le prix d'une journée n'est pas celui d'une heure. La rentabilité signale les interventions sans prix.
+- **Coûts** : aucun prix n'est envoyé à un technicien, ni pour les intrants, ni pour la main-d'œuvre.
 - **Traitement phytosanitaire** : il demande un produit de cette catégorie et son délai avant récolte (DAR), écrit sur l'étiquette. Une récolte ne peut pas être terminée avant la fin du délai (409 `DAR_ACTIVE`), voir [Récoltes](#récoltes).
 - **Soins vétérinaires** : ils demandent les délais d'attente et, pour un traitement, une dose et une durée. Voir [Santé animale](#santé-animale).
 
@@ -485,7 +523,7 @@ Les diagrammes sont au format **draw.io**, un fichier par diagramme, à ouvrir s
 
 | Diagramme | Contenu |
 | --- | --- |
-| [Classes](docs/diagrams/ardi-diagramme-de-classe.drawio) | `User`, `RefreshToken`, `Farm`, `Invitation`, `Parcel`, `Crop`, `CropRotation`, `SoilAnalysis`, `CropIssue`, `Task`, `TaskInput`, `WeatherAlert` (calculée, sans table), `InputItem`, `StockMovement`, `HarvestLot`, `AnimalLot`, `Building`, `Herd`, `Animal`, `HerdMovement`, `Grazing`, `TaskAnimal`, `AnimalDisease`, `RationLine`, `Breeding`, `Production`, `Weighing` et les énumérations |
+| [Classes](docs/diagrams/ardi-diagramme-de-classe.drawio) | `User`, `RefreshToken`, `AccountToken`, `Farm`, `Invitation`, `Parcel`, `Crop`, `CropRotation`, `SoilAnalysis`, `CropIssue`, `Task`, `TaskInput`, `WeatherAlert` (calculée, sans table), `InputItem`, `StockMovement`, `HarvestLot`, `AnimalLot`, `Building`, `Herd`, `Animal`, `HerdMovement`, `Grazing`, `TaskAnimal`, `AnimalDisease`, `RationLine`, `Breeding`, `Production`, `Weighing` et les énumérations |
 | [Cas d'utilisation](docs/diagrams/ardi-diagramme-de-cas-d-utilisation.drawio) | `Gérant`, `Technicien`, `Membre de l'exploitation`, `Administrateur Plateforme`, `Visiteur / Acheteur`, `API Open-Meteo` |
 | [Séquence](docs/diagrams/ardi-diagramme-de-sequence.drawio) | 2 pages : validation d'une tâche avec décrémentation atomique du stock (`prisma.$transaction`), puis déclaration d'une récolte avec contrôle DAR |
 | [Gantt](docs/diagrams/ardi-diagramme-de-gantt.drawio) | Planning du MVP sur 12 semaines (6 sprints) |

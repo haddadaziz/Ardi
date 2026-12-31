@@ -9,7 +9,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-export default async function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: PageProps<"/connexion">) {
   if (await getCurrentUser()) redirect("/");
-  return <AuthPage mode="login" />;
+  const t = await getTranslations("Reset");
+  const isChanged = (await searchParams)["mot-de-passe"] === "change";
+  return <AuthPage mode="login" notice={isChanged ? t("done") : undefined} />;
 }

@@ -9,7 +9,11 @@ import { AuthForm } from "./auth-form";
 const otherPages = { login: "/inscription", register: "/connexion" };
 
 /** Login and sign-up share this layout: only the fields change from one to the other. */
-export function AuthPage({ mode, invitedEmail }: ComponentProps<typeof AuthForm>) {
+export function AuthPage({
+  mode,
+  invitedEmail,
+  notice,
+}: ComponentProps<typeof AuthForm> & { notice?: string }) {
   const t = useTranslations(`Auth.${mode}`);
 
   return (
@@ -17,6 +21,14 @@ export function AuthPage({ mode, invitedEmail }: ComponentProps<typeof AuthForm>
       <div className="flex grow animate-rise flex-col gap-gap">
         <div className="lg:my-auto">
           <PageHeading title={t("title")} subtitle={t("subtitle")} />
+          {notice && (
+            <p
+              role="status"
+              className="mt-gap rounded-2xl border border-lime/40 bg-lime/10 px-4 py-3 text-pretty"
+            >
+              {notice}
+            </p>
+          )}
           <AuthForm mode={mode} invitedEmail={invitedEmail} />
         </div>
         <p className="text-muted">

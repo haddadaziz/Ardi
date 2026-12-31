@@ -5,7 +5,12 @@ import type {
   HerdTotals,
   LivestockTotals,
 } from './herd-profitability.js';
-import type { CropTotals, ParcelTotals, Totals } from './profitability.js';
+import type {
+  CropTotals,
+  ParcelTotals,
+  Totals,
+  UnpricedWork,
+} from './profitability.js';
 
 const SEASON = {
   example: '2026-2027',
@@ -178,6 +183,17 @@ export class OtherCostsDto {
   unassigned: number;
 }
 
+export class UnpricedWorkDto implements UnpricedWork {
+  @ApiProperty({ format: 'uuid' })
+  taskId: string;
+
+  @ApiProperty({ example: 'Désherbage' })
+  title: string;
+
+  @ApiProperty({ format: 'date' })
+  date: string;
+}
+
 export class ProfitabilityDto {
   @ApiProperty(SEASON)
   season: string;
@@ -220,6 +236,12 @@ export class ProfitabilityDto {
     description: 'La meilleure marge d’abord',
   })
   herds: HerdTotalsDto[];
+
+  @ApiProperty({
+    type: [UnpricedWorkDto],
+    description: 'Interventions dont la main-d’œuvre n’a pas de prix',
+  })
+  unpricedWorks: UnpricedWorkDto[];
 
   @ApiProperty({
     type: OtherCostsDto,

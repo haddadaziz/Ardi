@@ -23,8 +23,18 @@ export async function requireUser(): Promise<User> {
 /** For every page about the farm: the others first create one, or join one. */
 export async function requireMember(): Promise<User> {
   const user = await requireUser();
-  return user.farmId ? user : redirect("/bienvenue");
+  return user.farmId ? user : redirect(homeOf(user));
 }
+
+/** For the pages of the supervision. The API refuses the others too. */
+export async function requireAdmin(): Promise<User> {
+  const user = await requireUser();
+  return user.role === "ADMIN" ? user : redirect("/");
+}
+
+/** Where someone without a farm belongs. */
+export const homeOf = ({ role }: User) =>
+  role === "ADMIN" ? "/administration" : "/bienvenue";
 
 /** Calls the API in the name of the logged-in user. */
 export async function callAsUser<T>(

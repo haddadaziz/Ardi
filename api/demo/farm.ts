@@ -391,7 +391,7 @@ async function addLivestock(farm: DemoFarm) {
   });
   await count(sheep.herd.id, 'SALE', 10, 5, 'Agneaux vendus au souk', 7250);
   await count(hens.herd.id, 'DEATH', 80, 4);
-  // More than 3 % in a week: the abnormal mortality.
+  // More than 3 % of the hens in a week: the abnormal mortality.
   await count(hens.herd.id, 'DEATH', 4, 9);
   await count(hens.herd.id, 'DEATH', 2, 14, 'Toux et baisse de la ponte');
 
@@ -880,7 +880,7 @@ async function planWorks(
     title: string,
     values: Partial<SaveTaskDto>,
   ) =>
-    tasks.create(farmId, {
+    tasks.create(manager, farmId, {
       type,
       title,
       scheduledDate: dayIn(inDays),
@@ -937,7 +937,7 @@ async function planWorks(
 /** Writes down a work done some days ago, on a parcel or on a herd. */
 const recorder =
   (
-    { farmId, technician, tasks }: DemoFarm,
+    { farmId, manager, technician, tasks }: DemoFarm,
     target: 'parcelId' | 'herdId' = 'parcelId',
   ) =>
   (
@@ -947,7 +947,8 @@ const recorder =
     title: string,
     values: Partial<RecordTaskDto> = {},
   ) =>
-    tasks.record(technician, farmId, {
+    // Only the manager gives the price of the labor.
+    tasks.record(values.labor ? manager : technician, farmId, {
       type,
       title,
       [target]: id,

@@ -6,6 +6,8 @@ import { minutes, ThrottlerModule } from '@nestjs/throttler';
 import type { Environment } from '../config/environment.js';
 import { DatabaseModule } from '../database/database.module.js';
 import { UsersModule } from '../users/users.module.js';
+import { MailModule } from '../mail/mail.module.js';
+import { AccountLinksService } from './account-links.service.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { AccessTokenGuard } from './guards/access-token.guard.js';
@@ -17,6 +19,7 @@ import { TokensService } from './tokens.service.js';
   imports: [
     DatabaseModule,
     UsersModule,
+    MailModule,
     ThrottlerModule.forRoot([{ ttl: minutes(1), limit: 10 }]),
     JwtModule.registerAsync({
       inject: [ConfigService],
@@ -29,6 +32,7 @@ import { TokensService } from './tokens.service.js';
   ],
   controllers: [AuthController],
   providers: [
+    AccountLinksService,
     AuthService,
     PasswordsService,
     TokensService,

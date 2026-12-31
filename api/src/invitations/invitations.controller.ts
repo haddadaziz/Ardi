@@ -14,6 +14,7 @@ import {
   ApiBearerAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -24,6 +25,7 @@ import {
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { FarmId } from '../auth/decorators/farm-id.decorator.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
+import { VerifiedUser } from '../auth/decorators/verified-user.decorator.js';
 import { ErrorResponseDto } from '../common/errors/error-response.dto.js';
 import type { User } from '../generated/prisma/client.js';
 import {
@@ -45,7 +47,7 @@ export class InvitationsController {
   @ApiOperation({
     summary: 'Invite un technicien par son adresse e-mail',
     description:
-      'Aucun e-mail n’est envoyé : la personne voit l’invitation en se connectant avec cette adresse.',
+      'Aucun e-mail n’est envoyé : la personne voit l’invitation en se connectant avec cette adresse. Elle peut y répondre pendant 14 jours.',
   })
   @ApiCreatedResponse({ type: InvitationDto })
   @ApiBadRequestResponse({ type: ErrorResponseDto })
@@ -94,7 +96,7 @@ export class InvitationsController {
   })
   @ApiOkResponse({ type: [ReceivedInvitationDto] })
   async findReceived(
-    @CurrentUser() { email }: User,
+    @VerifiedUser() { email }: User,
   ): Promise<ReceivedInvitationDto[]> {
     const invitations = await this.invitations.findReceived(email);
     return invitations.map((invitation) =>
@@ -103,6 +105,10 @@ export class InvitationsController {
   }
 
   @Roles('TECHNICIAN')
+  @ApiForbiddenResponse({
+    type: ErrorResponseDto,
+    description: 'Adresse e-mail à confirmer d’abord (EMAIL_NOT_VERIFIED)',
+  })
   @Post(':id/accept')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
@@ -115,20 +121,24 @@ export class InvitationsController {
     description: 'Le technicien a déjà une exploitation (ALREADY_IN_A_FARM)',
   })
   accept(
-    @CurrentUser() user: User,
+    @VerifiedUser() user: User,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<void> {
     return this.invitations.accept(user, id);
   }
 
   @Roles('TECHNICIAN')
+  @ApiForbiddenResponse({
+    type: ErrorResponseDto,
+    description: 'Adresse e-mail à confirmer d’abord (EMAIL_NOT_VERIFIED)',
+  })
   @Post(':id/reject')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Refuse une invitation' })
   @ApiNoContentResponse()
   @ApiNotFoundResponse({ type: ErrorResponseDto })
   reject(
-    @CurrentUser() user: User,
+    @VerifiedUser() user: User,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<void> {
     return this.invitations.reject(user, id);

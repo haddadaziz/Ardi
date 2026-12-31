@@ -12,9 +12,11 @@ import {
   ApiBearerAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
+  ApiGoneResponse,
   ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiServiceUnavailableResponse,
   ApiTags,
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
@@ -22,13 +24,17 @@ import {
 import { ErrorResponseDto } from '../common/errors/error-response.dto.js';
 import type { User } from '../generated/prisma/client.js';
 import { UserDto } from '../users/user.dto.js';
+import { AccountLinksService } from './account-links.service.js';
 import { AuthService } from './auth.service.js';
 import { CurrentUser } from './decorators/current-user.decorator.js';
 import { Public } from './decorators/public.decorator.js';
 import {
+  ForgotPasswordDto,
+  LinkTokenDto,
   LoginDto,
   RefreshTokenDto,
   RegisterDto,
+  ResetPasswordDto,
 } from './dto/credentials.dto.js';
 import { SessionDto, TokensDto } from './dto/session.dto.js';
 import { LoginThrottlerGuard } from './guards/login-throttler.guard.js';
@@ -40,6 +46,7 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly tokens: TokensService,
+    private readonly links: AccountLinksService,
   ) {}
 
   @Public()
@@ -102,6 +109,67 @@ export class AuthController {
   @ApiNoContentResponse()
   logout(@Body() { refreshToken }: RefreshTokenDto): Promise<void> {
     return this.tokens.close(refreshToken);
+  }
+
+  @Public()
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Envoie un lien pour choisir un nouveau mot de passe',
+    description:
+      'La réponse est la même si aucun compte n’a cette adresse. Un lien par minute au plus.',
+  })
+  @ApiNoContentResponse()
+  @ApiBadRequestResponse({ type: ErrorResponseDto })
+  forgotPassword(@Body() { email }: ForgotPasswordDto): void {
+    // Not awaited: the response time would reveal which e-mails have an account.
+    void this.links.requestPasswordReset(email);
+  }
+
+  @Public()
+  @Post('reset-password')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Change le mot de passe avec le lien reçu, et ferme les sessions',
+  })
+  @ApiNoContentResponse()
+  @ApiBadRequestResponse({ type: ErrorResponseDto })
+  @ApiGoneResponse({
+    type: ErrorResponseDto,
+    description: 'Lien déjà utilisé, remplacé ou expiré (LINK_EXPIRED)',
+  })
+  resetPassword(@Body() dto: ResetPasswordDto): Promise<void> {
+    return this.links.resetPassword(dto.token, dto.password);
+  }
+
+  @Public()
+  @Post('verify-email')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Confirme l’adresse e-mail avec le lien reçu' })
+  @ApiNoContentResponse()
+  @ApiBadRequestResponse({ type: ErrorResponseDto })
+  @ApiGoneResponse({
+    type: ErrorResponseDto,
+    description: 'Lien déjà utilisé, remplacé ou expiré (LINK_EXPIRED)',
+  })
+  verifyEmail(@Body() { token }: LinkTokenDto): Promise<void> {
+    return this.links.verifyEmail(token);
+  }
+
+  @Post('verify-email/send')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Envoie un nouveau lien de confirmation, un par minute au plus',
+  })
+  @ApiNoContentResponse()
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto })
+  @ApiServiceUnavailableResponse({
+    type: ErrorResponseDto,
+    description: 'L’e-mail n’a pas pu partir (MAIL_UNAVAILABLE)',
+  })
+  sendVerification(@CurrentUser() user: User): Promise<void> {
+    return this.links.sendVerification(user);
   }
 
   @Get('me')

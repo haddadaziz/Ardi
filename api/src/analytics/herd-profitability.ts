@@ -4,6 +4,7 @@ import {
   type Species,
 } from '../generated/prisma/client.js';
 import { presentOn } from '../livestock/headcount.js';
+import type { UnpricedWork } from './profitability.js';
 
 const NOTHING = new Prisma.Decimal(0);
 const UNIT_COST_DECIMALS = 3;
@@ -16,6 +17,7 @@ export type HerdEntry = {
   feed?: Prisma.Decimal;
   care?: Prisma.Decimal;
   labor?: Prisma.Decimal;
+  unpricedWork?: UnpricedWork;
   revenue?: Prisma.Decimal;
   /** The price of the lot is not the real one yet. */
   isEstimated?: boolean;

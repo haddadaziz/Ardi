@@ -37,7 +37,7 @@ const COLOURS = {
 const ROW_HEIGHT = 40;
 /** The amounts are written past the end of the bars. */
 const AMOUNT_WIDTH = 64;
-const NAME_LENGTH = 15;
+const NAME_LENGTH = 17;
 
 const shorten = (name: string) =>
   name.length > NAME_LENGTH ? `${name.slice(0, NAME_LENGTH - 1)}…` : name;
@@ -103,7 +103,7 @@ export default function ResultChart(props: {
             <YAxis
               type="category"
               dataKey="key"
-              width={118}
+              width={132}
               axisLine={false}
               tickLine={false}
               tick={{ fill: "var(--color-ink)", fontSize: 14 }}

@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { FormAlert } from "@/components/ui/form-alert";
 import type { ReceivedInvitation, User } from "@/lib/api";
+import { useShowInvitationDay } from "./use-show-invitation-day";
 
 type ReceivedInvitationsProps = {
   user: User;
@@ -71,7 +72,7 @@ export function ReceivedInvitations(props: ReceivedInvitationsProps) {
 }
 
 function InvitationCard({
-  invitation: { id, inviterName, farm },
+  invitation: { id, inviterName, farm, expiresAt },
   onError,
 }: {
   invitation: ReceivedInvitation;
@@ -80,6 +81,7 @@ function InvitationCard({
   const t = useTranslations("Received");
   const tFarm = useTranslations("Farm");
   const tRegions = useTranslations("Regions");
+  const showDay = useShowInvitationDay();
   const [answer, setAnswer] = useState<"accept" | "reject">();
   const [isPending, startAnswering] = useTransition();
 
@@ -99,7 +101,8 @@ function InvitationCard({
         <p className="mt-3 text-pretty wrap-anywhere">{farm.description}</p>
       )}
       <p className="mt-3 text-sm text-muted">
-        {t("invitedBy", { name: inviterName })}
+        {t("invitedBy", { name: inviterName })}{" "}
+        {t("until", { date: showDay(expiresAt) })}
       </p>
       <div className="mt-4 grid grid-cols-2 gap-3">
         <Button

@@ -13,7 +13,7 @@ import { useAmounts } from "@/components/stock/use-amounts";
 import { Button, buttonStyle } from "@/components/ui/button";
 import { FormAlert } from "@/components/ui/form-alert";
 import { TaskWeather } from "@/components/weather/task-weather";
-import type { Task } from "@/lib/api";
+import type { Labor, Task } from "@/lib/api";
 import { isLate, isOpen, roundDose } from "@/lib/tasks";
 import { MissingTask, StatusName, usePlaceName } from "./parts";
 import { isCare } from "./task-types";
@@ -43,7 +43,7 @@ function Sheet({ task }: { task: Task }) {
   const { id, title, type, status, parcelId, herdId, assignedTo } = task;
   const { completedOn, scheduledDate, labor, notes, inputs } = task;
   const { animals, dosage, durationDays, withdrawal, reminder } = task;
-  const { waterVolumeM3, darDays, darEndDate, laborCost, totalCost } = task;
+  const { waterVolumeM3, darDays, darEndDate, totalCost } = task;
   useShowPlace(task);
   const parcel = parcels.find(({ id }) => id === parcelId);
   const isArchived = parcel?.isArchived ?? false;
@@ -135,15 +135,7 @@ function Sheet({ task }: { task: Task }) {
         )}
         {labor && (
           <Fact label={t("labor")}>
-            {showMoney(laborCost)}
-            <span className="block text-sm font-normal text-muted">
-              {t("laborDetail", {
-                amount: t(`laborUnits.${labor.unit}`, {
-                  quantity: labor.quantity,
-                }),
-                price: showMoney(labor.unitCost),
-              })}
-            </span>
+            <LaborCost task={task} labor={labor} />
           </Fact>
         )}
         {notes && <Fact label={t("notes")}>{notes}</Fact>}
@@ -209,6 +201,33 @@ function Sheet({ task }: { task: Task }) {
       )}
       <Actions task={task} isArchived={isArchived} />
     </article>
+  );
+}
+
+/** Only the manager sees what it costs, and writes the price that is missing. */
+function LaborCost({ task, labor }: { task: Task; labor: Labor }) {
+  const t = useTranslations("Tasks");
+  const { user } = useFarmMap();
+  const { showMoney } = useAmounts();
+  const { unit, quantity, unitCost } = labor;
+  const amount = t(`laborUnits.${unit}`, { quantity });
+  if (user.role !== "MANAGER") return amount;
+  const isPriced = task.laborCost !== null && unitCost !== null;
+  return (
+    <>
+      {isPriced ? showMoney(task.laborCost!) : amount}
+      {isPriced && (
+        <span className="block text-sm font-normal text-muted">
+          {t("laborDetail", { amount, price: showMoney(unitCost) })}
+        </span>
+      )}
+      <Link
+        href={`/interventions/${task.id}/main-d-oeuvre`}
+        className={`${linkStyle} block text-sm`}
+      >
+        {t(isPriced ? "editPrice" : "addPrice")}
+      </Link>
+    </>
   );
 }
 

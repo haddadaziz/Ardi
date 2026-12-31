@@ -17,6 +17,7 @@ import type { HerdDetailDto } from '../src/livestock/herd.dto.js';
 
 import type { StockItemDetailDto } from '../src/stock/stock.dto.js';
 import type { TaskDto } from '../src/tasks/task.dto.js';
+import { verifyEmail } from './database/verify-email.js';
 
 const DAY = 86_400_000;
 /** The rules depend on today: a fixed date would grow old. */
@@ -83,6 +84,7 @@ describe('Animal health', () => {
 
   async function technicianOf(manager: SessionDto): Promise<SessionDto> {
     const technician = await register('TECHNICIAN');
+    await verifyEmail(app, technician);
     const { body } = await call('post', 'invitations', manager, {
       email: technician.user.email,
     }).expect(201);

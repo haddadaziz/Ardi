@@ -8,10 +8,10 @@
           <mxGeometry x="40" y="10" width="700" height="35" as="geometry" />
         </mxCell>
         <mxCell id="cls-user" value="User" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=28;collapsible=0;fillColor=#dbeafe;strokeColor=#2563eb;fontColor=#1e3a8a;fontSize=13;" vertex="1" parent="1">
-          <mxGeometry x="40" y="130" width="260" height="134" as="geometry" />
+          <mxGeometry x="40" y="130" width="260" height="162" as="geometry" />
         </mxCell>
-        <mxCell id="cls-user-attrs" value="+ id: UUID&#xa;+ fullName: string&#xa;+ email: string {unique}&#xa;- passwordHash: string&#xa;+ role: UserRole&#xa;+ farmId?: UUID&#xa;+ createdAt: DateTime" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-user">
-          <mxGeometry x="1" y="28" width="258" height="105" as="geometry" />
+        <mxCell id="cls-user-attrs" value="+ id: UUID&#xa;+ fullName: string&#xa;+ email: string {unique}&#xa;- passwordHash: string&#xa;+ role: UserRole&#xa;+ farmId?: UUID&#xa;+ createdAt: DateTime&#xa;+ emailVerifiedAt?: DateTime&#xa;+ lastSeenAt?: DateTime" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-user">
+          <mxGeometry x="1" y="28" width="258" height="133" as="geometry" />
         </mxCell>
         <mxCell id="cls-refresh" value="RefreshToken" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=28;collapsible=0;fillColor=#dbeafe;strokeColor=#2563eb;fontColor=#1e3a8a;fontSize=13;" vertex="1" parent="1">
           <mxGeometry x="40" y="374" width="260" height="106" as="geometry" />
@@ -19,17 +19,23 @@
         <mxCell id="cls-refresh-attrs" value="+ id: UUID&#xa;+ userId: UUID&#xa;- tokenHash: string&#xa;+ expiresAt: DateTime&#xa;+ revokedAt?: DateTime" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-refresh">
           <mxGeometry x="1" y="28" width="258" height="77" as="geometry" />
         </mxCell>
-        <mxCell id="cls-invitation" value="Invitation" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=28;collapsible=0;fillColor=#dbeafe;strokeColor=#2563eb;fontColor=#1e3a8a;fontSize=13;" vertex="1" parent="1">
-          <mxGeometry x="420" y="130" width="260" height="178" as="geometry" />
+        <mxCell id="cls-accounttoken" value="AccountToken (Lien par e-mail)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=28;collapsible=0;fillColor=#dbeafe;strokeColor=#2563eb;fontColor=#1e3a8a;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="40" y="560" width="260" height="120" as="geometry" />
         </mxCell>
-        <mxCell id="cls-invitation-attrs" value="+ id: UUID&#xa;+ farmId: UUID&#xa;+ inviterId: UUID&#xa;+ email: string&#xa;+ status: InvitationStatus&#xa;+ createdAt: DateTime&#xa;+ respondedAt?: DateTime" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-invitation">
-          <mxGeometry x="1" y="28" width="258" height="105" as="geometry" />
+        <mxCell id="cls-accounttoken-attrs" value="+ id: UUID&#xa;+ userId: UUID&#xa;+ purpose: AccountTokenPurpose&#xa;- tokenHash: string&#xa;+ createdAt: DateTime&#xa;+ expiresAt: DateTime" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-accounttoken">
+          <mxGeometry x="1" y="28" width="258" height="91" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-invitation" value="Invitation" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=28;collapsible=0;fillColor=#dbeafe;strokeColor=#2563eb;fontColor=#1e3a8a;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="420" y="130" width="260" height="192" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-invitation-attrs" value="+ id: UUID&#xa;+ farmId: UUID&#xa;+ inviterId: UUID&#xa;+ email: string&#xa;+ status: InvitationStatus&#xa;+ createdAt: DateTime&#xa;+ expiresAt: DateTime&#xa;+ respondedAt?: DateTime" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-invitation">
+          <mxGeometry x="1" y="28" width="258" height="119" as="geometry" />
         </mxCell>
         <mxCell id="cls-invitation-sep" value="" style="line;strokeWidth=1;fillColor=none;strokeColor=#2563eb;" vertex="1" parent="cls-invitation">
-          <mxGeometry x="0" y="134" width="260" height="8" as="geometry" />
+          <mxGeometry x="0" y="148" width="260" height="8" as="geometry" />
         </mxCell>
         <mxCell id="cls-invitation-methods" value="+ accept(): void&#xa;+ reject(): void" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="cls-invitation">
-          <mxGeometry x="1" y="142" width="258" height="35" as="geometry" />
+          <mxGeometry x="1" y="156" width="258" height="35" as="geometry" />
         </mxCell>
         <mxCell id="cls-farm" value="Farm (Exploitation / Coopérative)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=28;collapsible=0;fillColor=#dcfce7;strokeColor=#16a34a;fontColor=#14532d;fontSize=13;" vertex="1" parent="1">
           <mxGeometry x="800" y="130" width="260" height="134" as="geometry" />
@@ -138,6 +144,14 @@
         </mxCell>
         <mxCell id="rel-user-refresh-1" value="" style="html=1;rounded=0;fontSize=10;endArrow=none;strokeColor=#334155;startArrow=diamondThin;startFill=1;startSize=14;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-user" target="cls-refresh">
           <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel-user-accounttoken-1" value="" style="html=1;rounded=0;fontSize=10;endArrow=none;strokeColor=#334155;startArrow=diamondThin;startFill=1;startSize=14;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-user" target="cls-accounttoken">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="20" y="211" />
+              <mxPoint x="20" y="620" />
+            </Array>
+          </mxGeometry>
         </mxCell>
         <mxCell id="rel-user-refresh-1-a" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=none;" vertex="1" connectable="0" parent="rel-user-refresh-1">
           <mxGeometry x="-0.564" relative="1" as="geometry"><mxPoint x="13" y="0" as="offset" /></mxGeometry>
@@ -791,6 +805,12 @@
           <mxGeometry x="2353" y="1752" width="236" height="76" as="geometry" />
         </mxCell>
         <mxCell id="enum-ProductionType-attrs" value="MILK&#xa;EGG" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="enum-ProductionType">
+          <mxGeometry x="1" y="40" width="234" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="enum-AccountTokenPurpose" value="«enumeration»&#xa;AccountTokenPurpose" style="swimlane;fontStyle=1;align=center;verticalAlign=top;startSize=40;collapsible=0;fillColor=#f1f5f9;strokeColor=#64748b;fontColor=#334155;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="2610" y="1752" width="236" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="enum-AccountTokenPurpose-attrs" value="EMAIL_VERIFICATION&#xa;PASSWORD_RESET" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;fontSize=11;" vertex="1" parent="enum-AccountTokenPurpose">
           <mxGeometry x="1" y="40" width="234" height="35" as="geometry" />
         </mxCell>
         <mxCell id="rel-herd-rationline" value="" style="html=1;rounded=0;fontSize=10;endArrow=none;strokeColor=#334155;startArrow=none;exitX=0.9;exitY=0;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls-herd" target="cls-rationline">

@@ -13,6 +13,15 @@ import type {
 } from '../generated/prisma/client.js';
 import { UsersService } from '../users/users.service.js';
 
+/** Long enough for someone who seldom opens Ardi, short enough to be forgotten. */
+export const INVITATION_LIFETIME = 14 * 24 * 60 * 60_000;
+
+/** The ones that can still be answered. */
+const isOpen = () => ({
+  status: 'PENDING' as const,
+  expiresAt: { gt: new Date() },
+});
+
 /**
  * Invitations stay inside Ardi: no e-mail is sent. The invited person finds them
  * by logging in with the invited address, even if the account is created later.
@@ -45,8 +54,16 @@ export class InvitationsService {
     }
 
     try {
-      return await this.prisma.invitation.create({
-        data: { farmId, inviterId, email },
+      return await this.prisma.$transaction(async (tx) => {
+        const now = new Date();
+        // An expired one gives its place to the new one.
+        await tx.invitation.deleteMany({
+          where: { farmId, email, status: 'PENDING', expiresAt: { lte: now } },
+        });
+        const expiresAt = new Date(now.getTime() + INVITATION_LIFETIME);
+        return tx.invitation.create({
+          data: { farmId, inviterId, email, expiresAt },
+        });
       });
     } catch (error) {
       if (isUniqueConstraintError(error)) {
@@ -78,7 +95,7 @@ export class InvitationsService {
     email: string,
   ): Promise<(Invitation & { farm: Farm; inviter: User })[]> {
     return this.prisma.invitation.findMany({
-      where: { email, status: 'PENDING' },
+      where: { email, ...isOpen() },
       include: { farm: true, inviter: true },
       orderBy: { createdAt: 'desc' },
     });
@@ -88,7 +105,7 @@ export class InvitationsService {
   async accept({ id: userId, email }: User, id: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       const invitation = await tx.invitation.findFirst({
-        where: { id, email, status: 'PENDING' },
+        where: { id, email, ...isOpen() },
       });
       if (!invitation) throw invitationNotFound();
 
@@ -124,7 +141,7 @@ export class InvitationsService {
     status: 'ACCEPTED' | 'REJECTED',
   ): Promise<void> {
     const { count } = await client.invitation.updateMany({
-      where: { id, email, status: 'PENDING' },
+      where: { id, email, ...isOpen() },
       data: { status, respondedAt: new Date() },
     });
     if (count === 0) throw invitationNotFound();

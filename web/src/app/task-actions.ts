@@ -103,6 +103,19 @@ export async function completeTask(
   return open(`/interventions/${id}`);
 }
 
+export async function priceLabor(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const id = String(form.get("id"));
+  const result = await callAsUser(taskPath(id, "/labor-price"), {
+    method: "PATCH",
+    body: { unitCost: readNumber(form, "unitCost") },
+  });
+  if (!result.ok) return toFormState(result.error);
+  return open(`/interventions/${id}`);
+}
+
 /** These return the code of the error, if there is one. */
 export async function moveTask(
   id: string,

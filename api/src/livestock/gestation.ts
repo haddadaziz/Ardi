@@ -3,13 +3,13 @@ import type { Species } from '../generated/prisma/enums.js';
 const DAY = 86_400_000;
 
 /**
- * Average days from the breeding to the birth. Merck Veterinary Manual: 9 months for a
- * cow, 150 days for a ewe or a goat, 365 to 400 for a camel. The exact values for the cow
- * and the camel are choices of Ardi, that a veterinarian must confirm.
+ * Average days from the breeding to the birth. The sources are in docs/valeurs-elevage.md.
+ * Cow: between the Holstein (279) and the Brown Swiss (287). Camel: the mean measured in
+ * Algeria. It depends on the breed and the season: an estimate, not a deadline.
  */
 const GESTATION_DAYS: Record<Exclude<Species, 'POULTRY'>, number> = {
   CATTLE: 283,
-  CAMEL: 385,
+  CAMEL: 377,
   SHEEP: 150,
   GOAT: 150,
 };

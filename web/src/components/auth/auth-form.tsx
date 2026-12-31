@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import Link from "next/link";
 import { login, register } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { ChoiceField } from "@/components/ui/choice-field";
@@ -9,7 +10,7 @@ import { FormAlert } from "@/components/ui/form-alert";
 import { useForm } from "@/components/ui/use-form";
 import { PasswordField } from "./password-field";
 
-const MIN_PASSWORD_LENGTH = 8;
+export const MIN_PASSWORD_LENGTH = 8;
 const roles = ["MANAGER", "TECHNICIAN"] as const;
 const actions = { login, register };
 
@@ -71,6 +72,14 @@ export function AuthForm({ mode, invitedEmail }: AuthFormProps) {
         minLength={isRegister ? MIN_PASSWORD_LENGTH : undefined}
         error={errorOf("password")}
       />
+      {!isRegister && (
+        <Link
+          href="/mot-de-passe-oublie"
+          className="inline-flex min-h-9 items-center font-semibold text-lime underline-offset-4 hover:underline"
+        >
+          {t("forgot")}
+        </Link>
+      )}
 
       <FormAlert code={isPending ? undefined : state.errorCode} />
 

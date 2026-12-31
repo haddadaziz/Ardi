@@ -2,7 +2,14 @@
 
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
-import { cancelInvitation, inviteTechnician } from "@/app/farm-actions";
+import {
+  cancelInvitation,
+  inviteTechnician,
+  leaveFarm,
+  removeMember,
+  renewInvitation,
+} from "@/app/farm-actions";
+import { Remove } from "@/components/livestock/parts";
 import { PageHeading } from "@/components/page-heading";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -12,28 +19,32 @@ import { FormAlert } from "@/components/ui/form-alert";
 import { useForm } from "@/components/ui/use-form";
 import type { Invitation, Member } from "@/lib/api";
 import { TeamPins } from "./team-pins";
+import { useShowInvitationDay } from "./use-show-invitation-day";
 
 type TeamPanelProps = {
   userId: string;
   members: Member[];
   /** Invitations without a positive answer. */
   invitations: Invitation[];
-  canInvite: boolean;
+  /** The manager invites and removes the technicians. */
+  isManager: boolean;
 };
 
 /** The team as a list, and as pins on the fields: pointing at one lights up the other. */
 export function TeamPanel(props: TeamPanelProps) {
-  const { userId, members, invitations, canInvite } = props;
+  const { userId, members, invitations, isManager } = props;
   const t = useTranslations("Team");
   const [activeId, setActiveId] = useState<string | null>(null);
-  const pending = invitations.filter(({ status }) => status === "PENDING");
+  const pending = invitations.filter(
+    ({ status, isExpired }) => status === "PENDING" && !isExpired,
+  );
 
   const rowProps = (id: string) => ({
     onPointerEnter: () => setActiveId(id),
     onPointerLeave: () => setActiveId(null),
     "data-active": id === activeId,
     className:
-      "flex animate-reveal items-center gap-3 px-4 py-3 transition-colors duration-200 data-[active=true]:bg-lime/8",
+      "flex animate-reveal flex-wrap items-center gap-x-3 px-4 py-3 transition-colors duration-200 data-[active=true]:bg-lime/8",
   });
 
   return (
@@ -45,13 +56,13 @@ export function TeamPanel(props: TeamPanelProps) {
           pending: pending.length,
         })}
       />
-      {canInvite && <InviteForm />}
+      {isManager && <InviteForm />}
 
       <ul className="team-list min-h-0 divide-y divide-line rounded-2xl border border-line bg-surface">
         {members.map(({ id, fullName, email, role }) => (
           <li key={id} {...rowProps(id)}>
             <Avatar name={fullName} className="size-10" />
-            <div className="min-w-0 grow">
+            <div className="min-w-0 flex-1">
               <p className="truncate font-semibold">
                 {fullName}
                 {id === userId && (
@@ -61,6 +72,18 @@ export function TeamPanel(props: TeamPanelProps) {
               <p className="truncate text-sm text-muted">{email}</p>
             </div>
             <span className="text-sm text-muted">{t(`roles.${role}`)}</span>
+            {isManager && role === "TECHNICIAN" && (
+              <div className="w-full ps-13 pt-1">
+                <Remove
+                  isSmall
+                  label={t("remove")}
+                  confirm={t("removeConfirm")}
+                  question={t("removeQuestion", { name: fullName })}
+                  hint={t("removeHint")}
+                  action={() => removeMember(id)}
+                />
+              </div>
+            )}
           </li>
         ))}
         {invitations.map((invitation) => (
@@ -69,6 +92,17 @@ export function TeamPanel(props: TeamPanelProps) {
           </li>
         ))}
       </ul>
+      {!isManager && (
+        <Remove
+          isSmall
+          label={t("leave")}
+          confirm={t("leaveConfirm")}
+          keep={t("stay")}
+          question={t("leaveQuestion")}
+          hint={t("leaveHint")}
+          action={leaveFarm}
+        />
+      )}
 
       <TeamPins
         people={[
@@ -120,14 +154,16 @@ function InviteForm() {
 
 function InvitationRow({ invitation }: { invitation: Invitation }) {
   const t = useTranslations("Team");
-  const { id, email, status } = invitation;
-  const [isCancelling, startCancelling] = useTransition();
+  const showDay = useShowInvitationDay();
+  const { id, email, status, isExpired, expiresAt } = invitation;
+  const [isPending, startTransition] = useTransition();
+  const [errorCode, setErrorCode] = useState<string>();
 
   if (status !== "PENDING") {
     return (
       <>
         <Avatar name={email} isPending className="size-10 opacity-50" />
-        <p className="min-w-0 grow truncate font-semibold text-muted">
+        <p className="min-w-0 flex-1 truncate font-semibold text-muted">
           {email}
         </p>
         <span className="text-sm text-alert">{t("rejected")}</span>
@@ -135,35 +171,52 @@ function InvitationRow({ invitation }: { invitation: Invitation }) {
     );
   }
 
+  const run = (action: () => Promise<string | undefined>) => () => {
+    if (isPending) return;
+    startTransition(async () => setErrorCode(await action()));
+  };
   return (
     <>
-      <Avatar name={email} isPending className="size-10" />
-      <div className="min-w-0 grow">
-        <div className="flex items-baseline justify-between gap-3">
-          <p className="truncate font-semibold">{email}</p>
-          <span className="shrink-0 text-sm text-muted">{t("pending")}</span>
-        </div>
+      <Avatar
+        name={email}
+        isPending
+        className={`size-10 ${isExpired ? "opacity-50" : ""}`}
+      />
+      <div className="min-w-0 flex-1">
+        <p className="truncate font-semibold">{email}</p>
+        <p className={`text-sm ${isExpired ? "text-alert" : "text-muted"}`}>
+          {t(isExpired ? "expired" : "pendingUntil", {
+            date: showDay(expiresAt),
+          })}
+        </p>
         <div className="flex gap-5 text-sm">
-          <CopyButton
-            label={t("copyLink")}
-            getText={() =>
-              `${window.location.origin}/inscription?email=${encodeURIComponent(email)}`
-            }
-          />
+          {isExpired ? (
+            <button
+              type="button"
+              aria-disabled={isPending}
+              onClick={run(() => renewInvitation(email))}
+              className="min-h-9 cursor-pointer rounded-xl font-semibold text-lime underline-offset-4 hover:underline aria-disabled:cursor-progress aria-disabled:opacity-50"
+            >
+              {t("renew")}
+            </button>
+          ) : (
+            <CopyButton
+              label={t("copyLink")}
+              getText={() =>
+                `${window.location.origin}/inscription?email=${encodeURIComponent(email)}`
+              }
+            />
+          )}
           <button
             type="button"
-            aria-disabled={isCancelling}
-            onClick={() =>
-              !isCancelling &&
-              startCancelling(async () => {
-                await cancelInvitation(id);
-              })
-            }
+            aria-disabled={isPending}
+            onClick={run(() => cancelInvitation(id))}
             className="min-h-9 cursor-pointer rounded-xl font-semibold text-muted underline-offset-4 hover:text-ink hover:underline aria-disabled:cursor-progress aria-disabled:opacity-50"
           >
-            {t("cancel")}
+            {t(isExpired ? "removeInvitation" : "cancel")}
           </button>
         </div>
+        <FormAlert code={isPending ? undefined : errorCode} />
       </div>
     </>
   );

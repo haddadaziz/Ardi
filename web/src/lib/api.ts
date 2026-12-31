@@ -6,6 +6,8 @@ export type User = {
   email: string;
   role: UserRole;
   farmId: string | null;
+  /** False until the link sent to this address is opened. */
+  isEmailVerified: boolean;
   createdAt: string;
 };
 
@@ -42,11 +44,15 @@ export type Invitation = {
   id: string;
   email: string;
   status: "PENDING" | "ACCEPTED" | "REJECTED";
+  expiresAt: string;
+  /** Still pending, but too old to be accepted. */
+  isExpired: boolean;
 };
 
 export type ReceivedInvitation = {
   id: string;
   inviterName: string;
+  expiresAt: string;
   farm: Pick<Farm, "name" | "region" | "type" | "description">;
 };
 
@@ -502,7 +508,8 @@ export type Withdrawal = {
 export type Labor = {
   quantity: number;
   unit: "HOUR" | "DAY";
-  unitCost: number;
+  /** Empty for a technician, and until the manager writes it. */
+  unitCost: number | null;
 };
 
 export type Task = {
@@ -543,7 +550,8 @@ export type Task = {
   animals: Pick<Animal, "id" | "tagNumber">[];
   /** The next care, planned when this one was done. */
   reminder: { id: string; scheduledDate: string } | null;
-  laborCost: number;
+  /** Empty for a technician, and without a price. */
+  laborCost: number | null;
   /** Once finished, and empty for a technician. */
   totalCost: number | null;
 };
@@ -641,6 +649,8 @@ export type Profitability = {
   livestock: LivestockTotals;
   /** The best margin first. */
   herds: HerdTotals[];
+  /** The labor of these has no price yet. The latest first. */
+  unpricedWorks: { taskId: string; title: string; date: string }[];
   otherCosts: { losses: number; unassigned: number };
 };
 

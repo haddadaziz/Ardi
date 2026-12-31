@@ -2,6 +2,7 @@ import { plainToInstance } from 'class-transformer';
 import {
   IsIn,
   IsInt,
+  IsNotEmpty,
   IsString,
   IsUrl,
   Matches,
@@ -30,6 +31,19 @@ export class Environment {
   @IsUrl({ require_tld: false, require_protocol: true })
   WEB_ORIGIN: string = 'http://localhost:3000';
 
+  /** Address of the website, written in the links sent by e-mail. */
+  @IsUrl({ require_tld: false, require_protocol: true })
+  SITE_URL: string = isProduction() ? '' : 'http://localhost:3000';
+
+  /** Without it in production, nobody could confirm an address or reset a password. */
+  @Matches(/^smtps?:\/\/.+/, {
+    message: 'SMTP_URL must look like smtps://user:password@host:465',
+  })
+  SMTP_URL: string = isProduction() ? '' : 'smtp://localhost:1025';
+
+  @IsNotEmpty()
+  MAIL_FROM: string = 'Ardi <ne-pas-repondre@ardi.test>';
+
   /** The free server is for non-commercial use: the paid one has its own address. */
   @IsUrl({ require_tld: false, require_protocol: true })
   OPEN_METEO_URL: string = 'https://api.open-meteo.com';
@@ -44,12 +58,18 @@ export class Environment {
 
   /** Swagger. Off in production, unless it is asked for. */
   @IsIn(['on', 'off'])
-  API_DOCS: 'on' | 'off' = process.env.NODE_ENV === 'production' ? 'off' : 'on';
+  API_DOCS: 'on' | 'off' = isProduction() ? 'off' : 'on';
+}
+
+function isProduction(): boolean {
+  return process.env.NODE_ENV === 'production';
 }
 
 /** Stops the API at startup, with a clear message, when a variable is missing or invalid. */
 export function validateEnvironment(raw: Record<string, unknown>): Environment {
-  const environment = plainToInstance(Environment, raw, {
+  // "SITE_URL=" in the .env file means the default value.
+  const filled = Object.entries(raw).filter(([, value]) => value !== '');
+  const environment = plainToInstance(Environment, Object.fromEntries(filled), {
     enableImplicitConversion: true,
     exposeDefaultValues: true,
   });

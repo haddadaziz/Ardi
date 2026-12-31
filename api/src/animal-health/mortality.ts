@@ -1,15 +1,17 @@
 import { isExit } from '../livestock/headcount.js';
-import type { HerdMovement } from '../generated/prisma/client.js';
+import type { HerdMovement, Species } from '../generated/prisma/client.js';
 
 const DAY = 86_400_000;
 
 /** The deaths are counted over a week, today included. */
 export const MORTALITY_DAYS = 7;
 /**
- * More than 3 % in a week: the threshold that Decision 2005/734/EC set for commercial
- * poultry. Ardi uses it for every species, as a mark that a veterinarian must confirm.
+ * The sources are in docs/valeurs-elevage.md. Poultry: the 3 % a week that Decision
+ * 2005/734/EC set until 2017. The other animals: a choice of Ardi, because less than 2 %
+ * of the adult cows and ewes die in five ordinary months.
  */
-export const MAX_MORTALITY = 0.03;
+const maxMortalityOf = (species: Species): number =>
+  species === 'POULTRY' ? 0.03 : 0.01;
 /** A single death says nothing in a small herd. */
 const MIN_DEATHS = 2;
 
@@ -17,6 +19,7 @@ export type Mortality = { deaths: number; rate: number };
 
 /** Null when the deaths of the week are not abnormal. */
 export function findMortality(
+  species: Species,
   headcount: number,
   movements: Pick<HerdMovement, 'type' | 'date' | 'quantity'>[],
   today: Date,
@@ -31,5 +34,7 @@ export function findMortality(
   const present =
     headcount + count((type) => isExit(type) || type === 'TRANSFER_OUT');
   const rate = present > 0 ? deaths / present : 0;
-  return deaths >= MIN_DEATHS && rate > MAX_MORTALITY ? { deaths, rate } : null;
+  return deaths >= MIN_DEATHS && rate > maxMortalityOf(species)
+    ? { deaths, rate }
+    : null;
 }

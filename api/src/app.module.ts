@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { AdminModule } from './admin/admin.module.js';
 import { AnalyticsModule } from './analytics/analytics.module.js';
 import { AnimalHealthModule } from './animal-health/animal-health.module.js';
 import { AuthModule } from './auth/auth.module.js';
@@ -33,6 +34,7 @@ import { WeatherModule } from './weather/weather.module.js';
     HarvestsModule,
     AnalyticsModule,
     WeatherModule,
+    AdminModule,
     HealthModule,
   ],
 })

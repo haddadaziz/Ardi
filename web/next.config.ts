@@ -24,7 +24,14 @@ const nextConfig: NextConfig = {
   output: "standalone",
   agentRules: false,
   poweredByHeader: false,
-  headers: async () => [{ source: "/:path*", headers: securityHeaders }],
+  headers: async () => [
+    { source: "/:path*", headers: securityHeaders },
+    // Their address holds the secret of a link sent by e-mail.
+    ...["/nouveau-mot-de-passe", "/confirmer-adresse"].map((source) => ({
+      source,
+      headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+    })),
+  ],
   experimental: { agentUpgrade: false },
   turbopack: {
     rules: {

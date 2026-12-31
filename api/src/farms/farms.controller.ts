@@ -1,10 +1,23 @@
-import { Body, Controller, Get, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiNoContentResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -80,5 +93,36 @@ export class FarmsController {
   async findMembers(@FarmId() farmId: string): Promise<MemberDto[]> {
     const members = await this.farms.findMembers(farmId);
     return members.map((member) => MemberDto.from(member));
+  }
+
+  @Roles('MANAGER')
+  @Delete('mine/members/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Retire un technicien de l’équipe',
+    description:
+      'Il perd l’accès tout de suite. Ses interventions à faire passent au gérant, et ce qu’il a déjà noté garde son nom.',
+  })
+  @ApiNoContentResponse()
+  @ApiNotFoundResponse({
+    type: ErrorResponseDto,
+    description: 'Aucun technicien de l’équipe (MEMBER_NOT_FOUND)',
+  })
+  removeMember(
+    @FarmId() farmId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    return this.farms.removeTechnician(farmId, id);
+  }
+
+  @Roles('TECHNICIAN')
+  @Post('mine/leave')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Quitte l’exploitation, avec les mêmes effets qu’un retrait',
+  })
+  @ApiNoContentResponse()
+  leave(@FarmId() farmId: string, @CurrentUser() { id }: User): Promise<void> {
+    return this.farms.removeTechnician(farmId, id);
   }
 }

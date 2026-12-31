@@ -65,6 +65,34 @@ export async function inviteTechnician(
   return { fieldErrors: {}, successId: result.data.id };
 }
 
+/** Sends an expired invitation again: the new one replaces it. */
+export async function renewInvitation(email: string) {
+  const result = await callAsUser("/invitations", {
+    method: "POST",
+    body: { email },
+  });
+  refresh();
+  return result.ok ? undefined : result.error.code;
+}
+
+export async function removeMember(id: string) {
+  const result = await callAsUser(
+    `/farms/mine/members/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+  );
+  if (!result.ok) return result.error.code;
+  // Their open tasks now belong to the manager, on the other pages too.
+  revalidatePath("/", "layout");
+}
+
+export async function leaveFarm() {
+  const result = await callAsUser("/farms/mine/leave", { method: "POST" });
+  // Already removed by the manager: there is nothing left to leave.
+  if (!result.ok && result.error.code !== "NO_FARM") return result.error.code;
+  revalidatePath("/", "layout");
+  redirect("/bienvenue");
+}
+
 /** These return the code of the error, if there is one. */
 export async function cancelInvitation(id: string) {
   const result = await callAsUser(`/invitations/${encodeURIComponent(id)}`, {

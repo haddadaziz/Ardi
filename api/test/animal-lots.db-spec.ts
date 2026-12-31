@@ -11,6 +11,7 @@ import { PrismaService } from '../src/database/prisma.service.js';
 import type { UserRole } from '../src/generated/prisma/client.js';
 import type { AnimalLotDto } from '../src/harvests/animal-lot.dto.js';
 import type { HerdDetailDto } from '../src/livestock/herd.dto.js';
+import { verifyEmail } from './database/verify-email.js';
 
 const DAY = 86_400_000;
 /** The rules depend on today: a fixed date would grow old. */
@@ -74,6 +75,7 @@ describe('Lots of eggs and milk', () => {
       type,
     }).expect(201);
     const technician = await register('TECHNICIAN');
+    await verifyEmail(app, technician);
     const { body: invitation } = await call('post', 'invitations', manager, {
       email: technician.user.email,
     }).expect(201);

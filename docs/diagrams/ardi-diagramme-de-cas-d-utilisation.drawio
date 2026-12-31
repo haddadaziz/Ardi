@@ -196,7 +196,7 @@
         <mxCell id="g-manager-member" value="" style="endArrow=block;endFill=0;endSize=14;html=1;rounded=0;strokeColor=#334155;exitX=0;exitY=0.3333;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.3333;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="actor-manager" target="actor-member">
           <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="70" y="308.3" /><mxPoint x="70" y="848.3" /></Array></mxGeometry>
         </mxCell>
-        <mxCell id="note-2" value="Tous les cas d&#39;utilisation exigent une connexion, sauf l&#39;inscription et la fiche publique de traçabilité. Le Gérant et le Technicien héritent des cas du « Membre de l&#39;exploitation » et n&#39;accèdent qu&#39;aux données de leur exploitation." style="shape=note;size=14;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=8;fillColor=#fefce8;strokeColor=#ca8a04;fontSize=11;" vertex="1" parent="1">
+        <mxCell id="note-2" value="Tous les cas d&#39;utilisation exigent une connexion, sauf lsauf l&#39;inscription et la fiche publique#39;inscription, le mot de passe oublié, la confirmation dsauf l&#39;inscription et la fiche publique#39;adresse et la fiche publique de traçabilité. Le Gérant et le Technicien héritent des cas du « Membre de l&#39;exploitation » et n&#39;accèdent qu&#39;aux données de leur exploitation." style="shape=note;size=14;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=8;fillColor=#fefce8;strokeColor=#ca8a04;fontSize=11;" vertex="1" parent="1">
           <mxGeometry x="1230" y="90" width="230" height="105" as="geometry" />
         </mxCell>
       </root>

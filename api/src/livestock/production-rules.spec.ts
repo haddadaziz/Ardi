@@ -28,7 +28,7 @@ describe('Feeding', () => {
 describe('Gestation', () => {
   it.each([
     ['CATTLE', '2027-10-10'],
-    ['CAMEL', '2028-01-20'],
+    ['CAMEL', '2028-01-12'],
     ['SHEEP', '2027-05-30'],
     ['GOAT', '2027-05-30'],
   ] as const)('%s', (species, expected) => {

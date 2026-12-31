@@ -1,5 +1,6 @@
 import type { INestApplicationContext } from '@nestjs/common';
 import { PasswordsService } from '../src/auth/passwords.service.js';
+import { INVITATION_LIFETIME } from '../src/invitations/invitations.service.js';
 import { hectaresOf, type Polygon } from '../src/common/geo/polygon.js';
 import { PrismaService } from '../src/database/prisma.service.js';
 import type { Prisma, User } from '../src/generated/prisma/client.js';
@@ -21,6 +22,7 @@ export async function prepareTeam(
   farm: { name: string; description: string; outline: Polygon },
 ): Promise<DemoTeam> {
   const prisma = app.get(PrismaService, { strict: false });
+  const emailVerifiedAt = new Date();
   const passwordHash = await app
     .get(PasswordsService, { strict: false })
     .hash(password);
@@ -34,8 +36,9 @@ export async function prepareTeam(
           fullName: 'Salma Idrissi',
           role: 'MANAGER',
           passwordHash,
+          emailVerifiedAt,
         },
-        update: { passwordHash },
+        update: { passwordHash, emailVerifiedAt },
       });
       const technician = await tx.user.upsert({
         where: { email: TECHNICIAN_EMAIL },
@@ -44,8 +47,9 @@ export async function prepareTeam(
           fullName: 'Youssef Amrani',
           role: 'TECHNICIAN',
           passwordHash,
+          emailVerifiedAt,
         },
-        update: { passwordHash },
+        update: { passwordHash, emailVerifiedAt },
       });
       const owned = await tx.farm.findUnique({
         where: { ownerId: manager.id },
@@ -73,6 +77,7 @@ export async function prepareTeam(
         technician: await join(technician.id),
         farmId,
       };
+      const expiresAt = new Date(Date.now() + INVITATION_LIFETIME);
       await tx.invitation.createMany({
         data: [
           {
@@ -80,9 +85,10 @@ export async function prepareTeam(
             inviterId: manager.id,
             email: TECHNICIAN_EMAIL,
             status: 'ACCEPTED',
+            expiresAt,
             respondedAt: new Date(),
           },
-          { farmId, inviterId: manager.id, email: INVITED_EMAIL },
+          { farmId, inviterId: manager.id, email: INVITED_EMAIL, expiresAt },
         ],
       });
       return team;

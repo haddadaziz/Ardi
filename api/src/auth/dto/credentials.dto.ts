@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, IntersectionType, PickType } from '@nestjs/swagger';
 import {
   IsEmail,
   IsIn,
@@ -50,6 +50,21 @@ export class RegisterDto {
   @IsIn(SIGN_UP_ROLES)
   role: UserRole;
 }
+
+export class ForgotPasswordDto extends PickType(LoginDto, ['email']) {}
+
+export class LinkTokenDto {
+  @ApiProperty({ description: 'Jeton contenu dans le lien reçu par e-mail' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(256)
+  token: string;
+}
+
+export class ResetPasswordDto extends IntersectionType(
+  LinkTokenDto,
+  PickType(RegisterDto, ['password']),
+) {}
 
 export class RefreshTokenDto {
   @ApiProperty()

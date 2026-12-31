@@ -11,6 +11,7 @@ import { PrismaService } from '../src/database/prisma.service.js';
 import type { HarvestLotDto } from '../src/harvests/harvest.dto.js';
 import type { ParcelDto } from '../src/parcels/parcel.dto.js';
 import { seasonOf, today, toDay } from '../src/parcels/season.js';
+import { verifyEmail } from './database/verify-email.js';
 
 const POLYGON = {
   type: 'Polygon',
@@ -84,6 +85,7 @@ describe('Harvests', () => {
       type,
     }).expect(201);
     const technician = await register('TECHNICIAN');
+    await verifyEmail(app, technician);
     const invitation = await call('post', 'invitations', manager, {
       email: technician.user.email,
     }).expect(201);

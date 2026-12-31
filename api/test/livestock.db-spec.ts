@@ -11,6 +11,7 @@ import { PrismaService } from '../src/database/prisma.service.js';
 import type { UserRole } from '../src/generated/prisma/client.js';
 import type { BuildingDto } from '../src/livestock/building.dto.js';
 import type { HerdDetailDto } from '../src/livestock/herd.dto.js';
+import { verifyEmail } from './database/verify-email.js';
 
 const BUILDING = {
   name: 'Poulailler du puits',
@@ -92,6 +93,7 @@ describe('Livestock', () => {
 
   async function technicianOf(manager: SessionDto): Promise<SessionDto> {
     const technician = await register('TECHNICIAN');
+    await verifyEmail(app, technician);
     const { body } = await call('post', 'invitations', manager, {
       email: technician.user.email,
     }).expect(201);

@@ -17,6 +17,7 @@ import type { HerdProductionDto } from '../src/livestock/production.dto.js';
 import type { HerdGrowthDto } from '../src/livestock/weighing.dto.js';
 import type { StockItemDetailDto } from '../src/stock/stock.dto.js';
 import type { TaskDto } from '../src/tasks/task.dto.js';
+import { verifyEmail } from './database/verify-email.js';
 
 const DAY = 86_400_000;
 /** The rules depend on today: a fixed date would grow old. */
@@ -82,6 +83,7 @@ describe('Feeding, breeding and production of the herds', () => {
       type: 'INDIVIDUAL',
     }).expect(201);
     const technician = await register('TECHNICIAN');
+    await verifyEmail(app, technician);
     const { body: invitation } = await call('post', 'invitations', manager, {
       email: technician.user.email,
     }).expect(201);

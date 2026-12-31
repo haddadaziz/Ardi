@@ -1,8 +1,9 @@
-import { createHash, randomBytes } from 'node:crypto';
 import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../database/prisma.service.js';
+import type { Prisma } from '../generated/prisma/client.js';
 import type { Tokens } from './dto/session.dto.js';
+import { hashToken, newSecret } from './secrets.js';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -35,17 +36,22 @@ export class TokensService {
     const now = Date.now();
     const accessTokenExpiresAt = new Date(now + ACCESS_TOKEN_LIFETIME);
     const refreshTokenExpiresAt = new Date(now + REFRESH_TOKEN_LIFETIME);
-    const refreshToken = randomBytes(32).toString('base64url');
+    const refreshToken = newSecret();
 
     const accessToken = await this.jwt.signAsync(
       {},
       { subject: userId, expiresIn: ACCESS_TOKEN_LIFETIME / 1000 },
     );
-    await this.prisma.refreshToken.create({
+    await this.prisma.user.update({
+      where: { id: userId },
       data: {
-        userId,
-        tokenHash: hashToken(refreshToken),
-        expiresAt: refreshTokenExpiresAt,
+        lastSeenAt: new Date(now),
+        refreshTokens: {
+          create: {
+            tokenHash: hashToken(refreshToken),
+            expiresAt: refreshTokenExpiresAt,
+          },
+        },
       },
     });
     return {
@@ -115,17 +121,17 @@ export class TokensService {
     });
   }
 
-  private async closeAll(userId: string): Promise<void> {
+  /** An access token already given still works until it expires. */
+  async closeAll(
+    userId: string,
+    client: Prisma.TransactionClient = this.prisma,
+  ): Promise<void> {
     const now = new Date();
-    await this.prisma.refreshToken.updateMany({
+    await client.refreshToken.updateMany({
       where: { userId, expiresAt: { gt: now } },
       data: { revokedAt: now, expiresAt: now },
     });
   }
-}
-
-function hashToken(token: string): string {
-  return createHash('sha256').update(token).digest('hex');
 }
 
 function invalidRefreshToken(): UnauthorizedException {

@@ -125,7 +125,7 @@ async function readHealth(
     return {
       herdId: herd.id,
       withdrawals,
-      mortality: findMortality(headcount, herd.movements, day),
+      mortality: findMortality(herd.species, headcount, herd.movements, day),
       sick: lasting.filter(
         (disease) => (disease.animal?.herdId ?? disease.herdId) === herd.id,
       ),

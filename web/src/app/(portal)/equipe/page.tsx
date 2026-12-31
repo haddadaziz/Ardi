@@ -59,7 +59,7 @@ export default async function TeamPage() {
         userId={user.id}
         members={members}
         invitations={withoutAnswered(invitations)}
-        canInvite={isManager}
+        isManager={isManager}
       />
       <AutoRefresh />
     </PortalView>
