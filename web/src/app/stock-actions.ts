@@ -73,6 +73,26 @@ export async function recordStockMovement(
   return open(`/stocks/${itemId}`);
 }
 
+/** Manure, collected from a herd. */
+export async function collectManure(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const herdId = encodeURIComponent(String(form.get("herdId")));
+  const result = await callAsUser<StockItemDetail>(`/herds/${herdId}/manure`, {
+    method: "POST",
+    body: {
+      itemId: read(form, "itemId"),
+      newItemName: read(form, "name"),
+      date: form.get("date"),
+      quantity: readNumber(form, "quantity"),
+      unitCost: readNumber(form, "unitCost"),
+    },
+  });
+  if (!result.ok) return toFormState(result.error);
+  return open(`/stocks/${result.data.id}`);
+}
+
 /** These return the code of the error, if there is one. */
 export async function undoStockMovement(itemId: string, id: string) {
   return send(

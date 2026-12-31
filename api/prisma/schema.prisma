@@ -391,6 +391,7 @@ model Herd {
   outputs   Production[]
   weighings Weighing[]
   lots      AnimalLot[]
+  manure    StockMovement[]
 
   // Target of the foreign keys that check the farm.
   @@unique([id, farmId])
@@ -805,6 +806,10 @@ enum StockReason {
   COUNT
   /// Put back when a task validated by mistake is reopened.
   RETURN
+  /// Harvested on the farm, to feed its own herds.
+  HARVEST
+  /// Collected from a herd, to spread on the parcels.
+  MANURE
 
   @@map("stock_reason")
 }
@@ -841,6 +846,12 @@ model StockMovement {
   inputItemId  String       @map("input_item_id") @db.Uuid
   taskId       String?      @map("task_id") @db.Uuid
   recordedById String?      @map("recorded_by_id") @db.Uuid
+  /// SQL: with the reason HARVEST, and only with it.
+  harvestLotId String?      @map("harvest_lot_id") @db.Uuid
+  /// Kilos taken from the lot: the item may be counted in bags. SQL: > 0, always with the lot.
+  harvestKg    Decimal?     @map("harvest_kg") @db.Decimal(12, 3)
+  /// SQL: with the reason MANURE, and only with it.
+  herdId       String?      @map("herd_id") @db.Uuid
   type         MovementType
   reason       StockReason
   date         DateTime     @db.Date
@@ -852,11 +863,15 @@ model StockMovement {
   notes        String?
   createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  inputItem  InputItem @relation(fields: [inputItemId], references: [id], onDelete: Restrict)
-  task       Task?     @relation(fields: [taskId], references: [id], onDelete: Restrict)
-  recordedBy User?     @relation(fields: [recordedById], references: [id], onDelete: SetNull)
+  inputItem  InputItem   @relation(fields: [inputItemId], references: [id], onDelete: Restrict)
+  task       Task?       @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  recordedBy User?       @relation(fields: [recordedById], references: [id], onDelete: SetNull)
+  harvestLot HarvestLot? @relation(fields: [harvestLotId], references: [id], onDelete: Restrict)
+  herd       Herd?       @relation(fields: [herdId], references: [id], onDelete: Restrict)
 
   @@index([inputItemId, position])
+  @@index([harvestLotId])
+  @@index([herdId])
   @@index([taskId])
   @@index([recordedById])
   @@map("stock_movements")
@@ -888,9 +903,11 @@ model HarvestLot {
   estimatedPricePerKg Decimal?     @map("estimated_price_per_kg") @db.Decimal(12, 2)
   actualPricePerKg    Decimal?     @map("actual_price_per_kg") @db.Decimal(12, 2)
 
-  farm         Farm         @relation(fields: [farmId], references: [id], onDelete: Restrict)
-  parcel       Parcel       @relation(fields: [parcelId, farmId], references: [id, farmId], onDelete: Restrict)
-  cropRotation CropRotation @relation(fields: [cropRotationId, parcelId], references: [id, parcelId], onDelete: Restrict)
+  farm         Farm            @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  parcel       Parcel          @relation(fields: [parcelId, farmId], references: [id, farmId], onDelete: Restrict)
+  cropRotation CropRotation    @relation(fields: [cropRotationId, parcelId], references: [id, parcelId], onDelete: Restrict)
+  /// What was kept to feed the herds.
+  stockEntries StockMovement[]
 
   @@index([farmId, harvestDate])
   @@index([parcelId])

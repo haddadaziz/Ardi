@@ -21,6 +21,7 @@ const fieldCodes: Record<string, [field: string, FieldErrors[string]]> = {
   ALREADY_MEMBER: ["email", "alreadyMember"],
   TAG_TAKEN: ["tagNumber", "taken"],
   ITEM_NAME_TAKEN: ["name", "taken"],
+  NOT_ENOUGH_HARVEST: ["quantityKg", "invalid"],
 };
 
 export function toFormState({ code, fields }: ApiError): FormState {

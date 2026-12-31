@@ -107,13 +107,14 @@ export class HerdsService {
             { outputs: some },
             { weighings: some },
             { lots: some },
+            { manure: some },
           ],
         },
       });
       if (recorded) {
         throw conflict(
           'HERD_HAS_RECORDS',
-          'Breedings, productions, weighings or lots are attached to this herd',
+          'Breedings, productions, weighings, lots or manure are attached to this herd',
         );
       }
       await tx.herd.delete({ where: { id } });

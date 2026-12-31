@@ -308,6 +308,11 @@ describe('Demonstration farm', () => {
           read<ProfitabilityDto>(`${path}?season=${season}`, manager),
         ),
       );
+      // The hay kept for the cows, and their manure kept for the parcels.
+      expect(years.some(({ total }) => total.stockedRevenue > 0)).toBe(true);
+      expect(
+        years.some(({ livestock }) => livestock.stockedRevenue === 800),
+      ).toBe(true);
       const barley = years
         .flatMap(({ crops }) => crops)
         .find(({ cropCode }) => cropCode === 'BARLEY')!;

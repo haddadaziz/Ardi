@@ -28,10 +28,13 @@ export type Entry = {
   unpricedWork?: UnpricedWork;
   waterM3?: Prisma.Decimal | null;
   harvest?: {
+    lotId: string;
     quantityKg: Prisma.Decimal;
-    /** Empty while the manager has not written a price. */
-    value: Prisma.Decimal | null;
+    /** What is sold or to sell. Empty while the manager has not written a price. */
+    sale: Prisma.Decimal | null;
     isEstimated: boolean;
+    /** What was kept to feed the herds, at the cost written in the stock. */
+    stocked: Prisma.Decimal;
   };
 };
 
@@ -39,6 +42,8 @@ export type Totals = {
   revenue: number;
   /** The part of the revenue that comes from estimated prices. */
   estimatedRevenue: number;
+  /** The part that went in stock to feed the herds: they pay it when they eat it. */
+  stockedRevenue: number;
   inputCost: number;
   laborCost: number;
   margin: number;
@@ -89,15 +94,17 @@ const isLasting = ({ crop }: Planting) =>
 export function totalOf(entries: Entry[]): Totals {
   const sum = (read: (entry: Entry) => Prisma.Decimal | null | undefined) =>
     entries.reduce((total, entry) => total.plus(read(entry) ?? 0), NOTHING);
-  const revenue = sum(({ harvest }) => harvest?.value);
+  const stocked = sum(({ harvest }) => harvest?.stocked);
+  const revenue = sum(({ harvest }) => harvest?.sale).plus(stocked);
   const inputs = sum((entry) => entry.inputs);
   const labor = sum((entry) => entry.labor);
   const harvested = sum(({ harvest }) => harvest?.quantityKg);
   return {
     revenue: revenue.toNumber(),
     estimatedRevenue: sum(({ harvest }) =>
-      harvest?.isEstimated ? harvest.value : null,
+      harvest?.isEstimated ? harvest.sale : null,
     ).toNumber(),
+    stockedRevenue: stocked.toNumber(),
     inputCost: inputs.toNumber(),
     laborCost: labor.toNumber(),
     margin: revenue.minus(inputs).minus(labor).toNumber(),
@@ -105,7 +112,7 @@ export function totalOf(entries: Entry[]): Totals {
     costPerKg: perKg(inputs.plus(labor), harvested),
     waterM3: sum((entry) => entry.waterM3).toNumber(),
     unpricedLots: entries.filter(
-      ({ harvest }) => harvest && harvest.value === null,
+      ({ harvest }) => harvest && harvest.sale === null,
     ).length,
   };
 }

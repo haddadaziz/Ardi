@@ -13,6 +13,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  IsUUID,
   Length,
   Max,
   Min,
@@ -147,6 +148,49 @@ export class RecordStockMovementDto {
   notes?: string | null;
 }
 
+/** What the farm produced goes in an item it already has, or in a new one. */
+export class ProductEntryDto {
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Article qui le reçoit, sauf avec newItemName',
+  })
+  @IsOptional()
+  @IsUUID()
+  itemId?: string;
+
+  @ApiPropertyOptional({
+    example: 'Orge de la ferme',
+    description: 'Crée l’article, compté en kilos. Réservé au gérant',
+  })
+  @IsOptional()
+  @NormalizeSpaces()
+  @IsString()
+  @Length(2, 80)
+  newItemName?: string;
+
+  @ApiProperty({ format: 'date', example: '2026-12-20' })
+  @IsPastDay()
+  date: string;
+
+  @OptionalText(300)
+  notes?: string | null;
+}
+
+export class RecordManureDto extends ProductEntryDto {
+  @ApiProperty({ example: 1500, description: 'Dans l’unité de l’article' })
+  @IsQuantity(SMALLEST_QUANTITY)
+  quantity: number;
+
+  @ApiPropertyOptional({
+    example: 0.3,
+    description:
+      'Valeur par unité, comptée dans les recettes du troupeau. Rien si elle est absente. Réservée au gérant',
+  })
+  @IsOptional()
+  @IsPrice()
+  unitCost?: number;
+}
+
 export class StockItemDto {
   @ApiProperty({ format: 'uuid' })
   id: string;
@@ -212,6 +256,8 @@ export class StockItemDto {
 export type MovementWithAuthor = StockMovement & {
   recordedBy: { fullName: string } | null;
   task: { id: string; title: string } | null;
+  harvestLot: { id: string; lotCode: string } | null;
+  herd: { id: string; name: string } | null;
 };
 
 export class MovementTaskDto {
@@ -220,6 +266,22 @@ export class MovementTaskDto {
 
   @ApiProperty({ example: 'Urée au tallage' })
   title: string;
+}
+
+export class MovementLotDto {
+  @ApiProperty({ format: 'uuid' })
+  id: string;
+
+  @ApiProperty({ example: 'ARDI-7K4M-9QXT' })
+  lotCode: string;
+}
+
+export class MovementHerdDto {
+  @ApiProperty({ format: 'uuid' })
+  id: string;
+
+  @ApiProperty({ example: 'Vaches laitières' })
+  name: string;
 }
 
 export class StockMovementDto {
@@ -269,6 +331,20 @@ export class StockMovementDto {
   })
   task: MovementTaskDto | null;
 
+  @ApiProperty({
+    type: MovementLotDto,
+    nullable: true,
+    description: 'Lot de récolte gardé comme aliment',
+  })
+  harvestLot: MovementLotDto | null;
+
+  @ApiProperty({
+    type: MovementHerdDto,
+    nullable: true,
+    description: 'Troupeau qui a donné le fumier',
+  })
+  herd: MovementHerdDto | null;
+
   static from(
     movement: MovementWithAuthor,
     withCosts: boolean,
@@ -285,6 +361,8 @@ export class StockMovementDto {
       notes,
       recordedBy: movement.recordedBy?.fullName ?? null,
       task: movement.task,
+      harvestLot: movement.harvestLot,
+      herd: movement.herd,
     };
   }
 }

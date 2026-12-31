@@ -44,15 +44,18 @@ const lot = (
   quantityKg: number,
   value: number | null,
   isEstimated = false,
+  stocked = 0,
   parcelId = 'north',
 ): Entry => ({
   parcelId,
   planting,
   date: new Date(day),
   harvest: {
+    lotId: `${planting.id} ${day}`,
     quantityKg: amount(quantityKg),
-    value: value === null ? null : amount(value),
+    sale: value === null ? null : amount(value),
     isEstimated,
+    stocked: amount(stocked),
   },
 });
 
@@ -117,12 +120,27 @@ describe('totals', () => {
     expect(totalOf(entries.slice(0, 4))).toEqual({
       revenue: 1250.5,
       estimatedRevenue: 350.5,
+      stockedRevenue: 0,
       inputCost: 150.35,
       laborCost: 50,
       margin: 1050.15,
       harvestedKg: 500,
       costPerKg: 0.4,
       waterM3: 0,
+      unpricedLots: 1,
+    });
+  });
+
+  it('adds what is kept for the herds to what is sold', () => {
+    expect(
+      totalOf([
+        lot(bean, '2026-12-20', 100, 300, true, 120.5),
+        lot(bean, '2026-12-21', 100, null, true, 80),
+      ]),
+    ).toMatchObject({
+      revenue: 500.5,
+      estimatedRevenue: 300,
+      stockedRevenue: 200.5,
       unpricedLots: 1,
     });
   });

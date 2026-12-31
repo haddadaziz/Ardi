@@ -11,14 +11,14 @@ import { RotationHeader } from "@/components/rotation/rotation-header";
 import { useAmounts } from "@/components/stock/use-amounts";
 import { useShowPlace } from "@/components/tasks/task-sheet";
 import { buttonStyle } from "@/components/ui/button";
-import type { HarvestLot } from "@/lib/api";
+import type { HarvestLotDetail } from "@/lib/api";
 import { BrokenDarNotice, MissingLot } from "./parts";
 
-export function LotSheet({ lot }: { lot: HarvestLot | null }) {
+export function LotSheet({ lot }: { lot: HarvestLotDetail | null }) {
   return lot ? <Sheet key={lot.id} lot={lot} /> : <MissingLot />;
 }
 
-function Sheet({ lot }: { lot: HarvestLot }) {
+function Sheet({ lot }: { lot: HarvestLotDetail }) {
   const t = useTranslations("Harvests");
   const tStock = useTranslations("Stock");
   const cropName = useCropName();
@@ -26,7 +26,8 @@ function Sheet({ lot }: { lot: HarvestLot }) {
   const { showQuantity, showMoney } = useAmounts();
   const { parcels, user } = useFarmMap();
   const { id, lotCode, parcelId, cropCode, brokenDar, value } = lot;
-  const { estimatedPricePerKg, actualPricePerKg } = lot;
+  const { estimatedPricePerKg, actualPricePerKg, stockEntries } = lot;
+  const hasMore = lot.stockedKg < lot.quantityKg;
   const parcel = parcels.find(({ id }) => id === parcelId);
   const isArchived = parcel?.isArchived ?? false;
   useShowPlace({ parcelId, herdId: null });
@@ -76,11 +77,21 @@ function Sheet({ lot }: { lot: HarvestLot }) {
         {actualPricePerKg !== null && (
           <Fact label={t("actualPrice")}>{showPrice(actualPricePerKg)}</Fact>
         )}
+        {stockEntries.map((entry) => (
+          <Fact key={entry.id} label={t("stocked")}>
+            <Link href={`/stocks/${entry.itemId}`} className={linkStyle}>
+              {t("stockedIn", {
+                quantity: showQuantity(entry.quantityKg, "KG"),
+                item: entry.itemName,
+              })}
+            </Link>
+          </Fact>
+        ))}
       </dl>
       {value !== null && (
         <p className="flex items-baseline justify-between gap-3">
           <span className="text-muted">
-            {t(actualPricePerKg === null ? "estimatedValue" : "value")}
+            {t(actualPricePerKg === null && hasMore ? "estimatedValue" : "value")}
           </span>
           <span className="text-2xl font-bold text-lime tabular-nums">
             {showMoney(value)}
@@ -90,6 +101,11 @@ function Sheet({ lot }: { lot: HarvestLot }) {
       <Link href={`/recoltes/${id}/qr`} className={buttonStyle("primary")}>
         {t("qr")}
       </Link>
+      {hasMore && !isArchived && (
+        <Link href={`/recoltes/${id}/stock`} className={buttonStyle("outline")}>
+          {t("toStock")}
+        </Link>
+      )}
       {user.role === "MANAGER" && !isArchived && (
         <Remove
           isSmall

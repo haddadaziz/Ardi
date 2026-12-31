@@ -32,6 +32,7 @@ const dayIn = (days: number) =>
 const NO_LIVESTOCK = {
   revenue: 0,
   estimatedRevenue: 0,
+  stockedRevenue: 0,
   purchaseCost: 0,
   feedCost: 0,
   careCost: 0,
@@ -192,6 +193,7 @@ describe('Profitability', () => {
     const totals = {
       revenue: 570,
       estimatedRevenue: 150,
+      stockedRevenue: 0,
       inputCost: 200,
       laborCost: 150,
       margin: 220,

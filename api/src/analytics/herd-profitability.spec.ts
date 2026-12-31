@@ -16,6 +16,7 @@ const totals = livestockTotalOf([
   { ...entry, feed: amount(300.1), care: amount(50.2), labor: amount(100) },
   { ...entry, revenue: amount(2000.5) },
   { ...entry, revenue: amount(150), isEstimated: true },
+  { ...entry, stocked: amount(49.5) },
   { ...entry, unpriced: 'LOT', isEstimated: true },
   { ...entry, unpriced: 'MOVEMENT' },
 ]);
@@ -43,13 +44,14 @@ const weigh = (
 
 it('takes every cost from the revenue, to the centime', () => {
   expect(totals).toEqual({
-    revenue: 2150.5,
+    revenue: 2200,
     estimatedRevenue: 150,
+    stockedRevenue: 49.5,
     purchaseCost: 1000,
     feedCost: 300.1,
     careCost: 50.2,
     laborCost: 100,
-    margin: 700.2,
+    margin: 749.7,
     unpricedLots: 1,
     unpricedMovements: 1,
   });

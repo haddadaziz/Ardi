@@ -41,6 +41,13 @@ export class TotalsDto implements Totals {
   })
   estimatedRevenue: number;
 
+  @ApiProperty({
+    example: 1120,
+    description:
+      'Part des recettes mise en stock pour nourrir les troupeaux, qui la paient quand elle est distribuée',
+  })
+  stockedRevenue: number;
+
   @ApiProperty({ example: 1035, description: 'Au prix de sortie du stock' })
   inputCost: number;
 
@@ -108,6 +115,13 @@ export class LivestockTotalsDto implements LivestockTotals {
     description: 'Part des recettes qui vient de prix estimés',
   })
   estimatedRevenue: number;
+
+  @ApiProperty({
+    example: 450,
+    description:
+      'Part des recettes qui vient du fumier gardé pour les parcelles, qui la paient quand il est épandu',
+  })
+  stockedRevenue: number;
 
   @ApiProperty({ example: 9000, description: 'Animaux achetés' })
   purchaseCost: number;

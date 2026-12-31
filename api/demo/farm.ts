@@ -56,6 +56,7 @@ export async function createDemoFarm(
   const herds = await addLivestock(farm);
   const lotCode = await workOnParcels(farm, parcels, items);
   await declareLots(farm, herds);
+  await feedTheFarm(farm, parcels, herds, items);
   await careForHerds(farm, herds, items);
   await feedHerds(farm, herds, items);
   await recordProductions(farm, herds);
@@ -656,6 +657,44 @@ async function workOnParcels(
     });
     await harvest(potato, 160, 1900, 'A', { actualPricePerKg: 5.2 });
   }
+}
+
+/** What it grows feeds the cows, and their manure feeds a parcel. */
+async function feedTheFarm(
+  farm: DemoFarm,
+  { alfalfa, bean }: Ids<typeof addParcels>,
+  { cows }: Ids<typeof addLivestock>,
+  { hay }: Ids<typeof addStock>,
+): Promise<void> {
+  const { farmId, manager, harvests, stock } = farm;
+  const done = recorder(farm);
+  const days = (quantity: number) =>
+    ({ quantity, unit: 'DAY', unitCost: 100 }) as const;
+  await done(48, alfalfa, 'HARVEST', 'Coupe de la luzerne', {
+    labor: days(6),
+  });
+  const { id } = await harvests.create(manager, farmId, alfalfa, {
+    harvestDate: daysAgo(44),
+    quantityKg: 1800,
+    qualityGrade: 'A',
+    estimatedPricePerKg: 1.9,
+  });
+  await harvests.stock(manager, farmId, id, {
+    itemId: hay,
+    date: daysAgo(43),
+    quantityKg: 1200,
+  });
+
+  const { item } = await stock.collectManure(manager, farmId, cows, {
+    newItemName: 'Fumier',
+    date: daysAgo(62),
+    quantity: 4000,
+    unitCost: 0.2,
+  });
+  await done(56, bean, 'FERTILIZATION', 'Épandage du fumier', {
+    inputs: [{ itemId: item.id, quantity: 3000 }],
+    labor: days(1),
+  });
 }
 
 /** The eggs and the milk sold during the month, before the last cares. */

@@ -450,7 +450,14 @@ export type StockItem = {
 };
 
 export type StockReason =
-  "INITIAL" | "PURCHASE" | "USE" | "LOSS" | "COUNT" | "RETURN";
+  | "INITIAL"
+  | "PURCHASE"
+  | "USE"
+  | "LOSS"
+  | "COUNT"
+  | "RETURN"
+  | "HARVEST"
+  | "MANURE";
 
 export type StockMovement = {
   id: string;
@@ -465,6 +472,10 @@ export type StockMovement = {
   recordedBy: string | null;
   /** The task that used the item. */
   task: { id: string; title: string } | null;
+  /** Kept to feed the herds. */
+  harvestLot: { id: string; lotCode: string } | null;
+  /** The one that gave the manure. */
+  herd: { id: string; name: string } | null;
 };
 
 export type StockItemDetail = StockItem & {
@@ -574,6 +585,24 @@ export type HarvestLot = {
   value: number | null;
   /** A treatment written down after the lot, whose interval was not over. */
   brokenDar: Dar | null;
+  /** Kilos kept to feed the herds. */
+  stockedKg: number;
+};
+
+export type HarvestLotDetail = HarvestLot & {
+  /** The first one first. */
+  stockEntries: {
+    id: string;
+    date: string;
+    quantityKg: number;
+    value: number | null;
+    itemId: string;
+    itemName: string;
+    itemQuantity: number;
+    unit: StockUnit;
+  }[];
+  /** What a kilo of the crop cost until now. Empty for a technician. */
+  costPerKg: number | null;
 };
 
 /** Eggs or milk, from the days of a herd. */
@@ -601,6 +630,8 @@ export type ProfitTotals = {
   revenue: number;
   /** The part of the revenue that comes from estimated prices. */
   estimatedRevenue: number;
+  /** Kept to feed the herds, who pay it when they eat it. */
+  stockedRevenue: number;
   inputCost: number;
   laborCost: number;
   /** The revenue, less the two costs. */
@@ -616,6 +647,8 @@ export type ProfitTotals = {
 export type LivestockTotals = {
   revenue: number;
   estimatedRevenue: number;
+  /** Manure kept for the parcels, which pay it when it is spread. */
+  stockedRevenue: number;
   /** The animals bought. */
   purchaseCost: number;
   feedCost: number;

@@ -305,6 +305,14 @@ describe('Isolation between farms', () => {
     'post parcels/{parcelId}/harvests': [['parcel'], () => LOT],
     'get harvests/{id}': [['lot']],
     'put harvests/{id}': [['lot'], () => LOT],
+    'post harvests/{id}/stock': [
+      ['lot'],
+      ({ feed }) => ({ itemId: feed, date: daysAgo(0), quantityKg: 10 }),
+    ],
+    'post herds/{herdId}/manure': [
+      ['cows'],
+      ({ urea }) => ({ itemId: urea, date: daysAgo(0), quantity: 10 }),
+    ],
 
     'get stock/items/{id}': [['urea']],
     'patch stock/items/{id}': [['urea'], () => ({ name: 'Volée' })],
@@ -696,6 +704,18 @@ describe('Isolation between farms', () => {
         `herds/${hens}/ration`,
         { lines: [{ itemId: theirs.feed, quantityPerDay: 1 }] },
         'lines',
+      ],
+      [
+        'post',
+        `harvests/${mine.lot}/stock`,
+        { itemId: theirs.feed, date: daysAgo(0), quantityKg: 10 },
+        'ITEM_NOT_FOUND',
+      ],
+      [
+        'post',
+        `herds/${cows}/manure`,
+        { itemId: theirs.urea, date: daysAgo(0), quantity: 10 },
+        'ITEM_NOT_FOUND',
       ],
     ];
     const answers: string[] = [];

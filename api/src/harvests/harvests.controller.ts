@@ -30,9 +30,11 @@ import { Roles } from '../auth/decorators/roles.decorator.js';
 import { ErrorResponseDto } from '../common/errors/error-response.dto.js';
 import type { User } from '../generated/prisma/client.js';
 import {
+  HarvestLotDetailDto,
   HarvestLotDto,
   HarvestsQueryDto,
   SaveHarvestDto,
+  StockHarvestDto,
 } from './harvest.dto.js';
 import { HarvestsService } from './harvests.service.js';
 
@@ -65,15 +67,15 @@ export class HarvestsController {
 
   @Get('harvests/:id')
   @ApiOperation({ summary: 'Un lot de récolte' })
-  @ApiOkResponse({ type: HarvestLotDto })
+  @ApiOkResponse({ type: HarvestLotDetailDto })
   @ApiNotFoundResponse({ type: ErrorResponseDto })
   async find(
     @CurrentUser() user: User,
     @FarmId() farmId: string,
     @Param('id', ParseUUIDPipe) id: string,
-  ): Promise<HarvestLotDto> {
-    const lot = await this.harvests.find(farmId, id);
-    return HarvestLotDto.from(lot, seesPrices(user));
+  ): Promise<HarvestLotDetailDto> {
+    const detail = await this.harvests.find(farmId, id);
+    return HarvestLotDetailDto.fromDetail(detail, seesPrices(user));
   }
 
   @Post('parcels/:parcelId/harvests')
@@ -109,7 +111,7 @@ export class HarvestsController {
   @ApiNotFoundResponse({ type: ErrorResponseDto })
   @ApiConflictResponse({
     type: ErrorResponseDto,
-    description: 'DAR_ACTIVE, NO_CROP_ON_DAY ou PARCEL_ARCHIVED',
+    description: 'DAR_ACTIVE, NO_CROP_ON_DAY, LOT_IN_STOCK ou PARCEL_ARCHIVED',
   })
   async update(
     @CurrentUser() user: User,
@@ -121,6 +123,30 @@ export class HarvestsController {
     return HarvestLotDto.from(lot, seesPrices(user));
   }
 
+  @Post('harvests/:id/stock')
+  @ApiOperation({
+    summary: 'Met une récolte dans le stock d’aliments',
+    description:
+      'Tout le lot, ou une partie. Elle entre au coût de revient de la culture, sauf si le gérant donne une autre valeur : la culture reçoit cette somme, et le troupeau la paie quand l’aliment est distribué.',
+  })
+  @ApiCreatedResponse({ type: HarvestLotDetailDto })
+  @ApiBadRequestResponse({ type: ErrorResponseDto })
+  @ApiNotFoundResponse({ type: ErrorResponseDto })
+  @ApiConflictResponse({
+    type: ErrorResponseDto,
+    description:
+      'NOT_ENOUGH_HARVEST, ITEM_NAME_TAKEN, ITEM_ARCHIVED, ITEM_NOT_SUITABLE ou PARCEL_ARCHIVED',
+  })
+  async stock(
+    @CurrentUser() user: User,
+    @FarmId() farmId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: StockHarvestDto,
+  ): Promise<HarvestLotDetailDto> {
+    const detail = await this.harvests.stock(user, farmId, id, dto);
+    return HarvestLotDetailDto.fromDetail(detail, seesPrices(user));
+  }
+
   @Roles('MANAGER')
   @Delete('harvests/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -129,7 +155,7 @@ export class HarvestsController {
   @ApiNotFoundResponse({ type: ErrorResponseDto })
   @ApiConflictResponse({
     type: ErrorResponseDto,
-    description: 'PARCEL_ARCHIVED',
+    description: 'LOT_IN_STOCK ou PARCEL_ARCHIVED',
   })
   remove(
     @FarmId() farmId: string,

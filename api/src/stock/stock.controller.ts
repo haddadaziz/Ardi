@@ -34,6 +34,7 @@ import {
   JournalDto,
   JournalMovementDto,
   JournalQueryDto,
+  RecordManureDto,
   RecordStockMovementDto,
   StockItemDetailDto,
   StockItemDto,
@@ -228,5 +229,37 @@ export class StockController {
       await this.stock.undo(farmId, id, movementId),
       true,
     );
+  }
+}
+
+@ApiTags('Stocks')
+@ApiBearerAuth()
+@ApiUnauthorizedResponse({ type: ErrorResponseDto })
+@ApiForbiddenResponse({ type: ErrorResponseDto })
+@Controller('herds/:herdId/manure')
+export class ManureController {
+  constructor(private readonly stock: StockService) {}
+
+  @Post()
+  @ApiOperation({
+    summary: 'Met le fumier d’un troupeau en stock',
+    description:
+      'Dans un article de la catégorie Engrais. Il est ensuite épandu par une intervention de fertilisation, comme les autres engrais.',
+  })
+  @ApiCreatedResponse({ type: StockItemDetailDto })
+  @ApiBadRequestResponse({ type: ErrorResponseDto })
+  @ApiNotFoundResponse({ type: ErrorResponseDto })
+  @ApiConflictResponse({
+    type: ErrorResponseDto,
+    description: 'ITEM_NAME_TAKEN, ITEM_ARCHIVED ou ITEM_NOT_SUITABLE',
+  })
+  async collect(
+    @CurrentUser() user: User,
+    @FarmId() farmId: string,
+    @Param('herdId', ParseUUIDPipe) herdId: string,
+    @Body() dto: RecordManureDto,
+  ): Promise<StockItemDetailDto> {
+    const detail = await this.stock.collectManure(user, farmId, herdId, dto);
+    return StockItemDetailDto.fromDetail(detail, seesCosts(user));
   }
 }

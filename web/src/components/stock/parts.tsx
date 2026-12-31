@@ -35,7 +35,12 @@ export function MovementRow(props: MovementRowProps) {
   const showDay = useShowDay();
   const { showQuantity, showMoney } = useAmounts();
   const { type, reason, date, quantity, totalCost } = movement;
-  const { notes, recordedBy, task } = movement;
+  const { notes, recordedBy, task, harvestLot, herd } = movement;
+  const origin = task
+    ? { href: `/interventions/${task.id}`, name: task.title }
+    : harvestLot
+      ? { href: `/recoltes/${harvestLot.id}`, name: harvestLot.lotCode }
+      : herd && { href: `/elevage/troupeaux/${herd.id}`, name: herd.name };
   const isIn = type === "IN";
   const reasonName = t(`reasons.${reason}`);
   return (
@@ -47,12 +52,12 @@ export function MovementRow(props: MovementRowProps) {
             .filter(Boolean)
             .join(" · ")}
         </p>
-        {task && (
+        {origin && (
           <Link
-            href={`/interventions/${task.id}`}
+            href={origin.href}
             className="inline-flex min-h-9 max-lg:min-h-11 items-center text-sm font-semibold wrap-anywhere text-lime underline-offset-4 hover:underline"
           >
-            {task.title}
+            {origin.name}
           </Link>
         )}
       </div>

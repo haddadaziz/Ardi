@@ -7,6 +7,7 @@ import { conflict, invalidField } from '../common/errors/refusals.js';
 import { isUniqueConstraintError } from '../database/errors.js';
 import { PrismaService } from '../database/prisma.service.js';
 import {
+  type InputCategory,
   type InputItem,
   Prisma,
   type StockMovement,
@@ -15,10 +16,13 @@ import {
 import type {
   CreateStockItemDto,
   JournalMovement,
+  ProductEntryDto,
+  RecordManureDto,
   RecordStockMovementDto,
   StockItemDetail,
   UpdateStockItemDto,
 } from './stock.dto.js';
+import { findHerd, lockLivestock } from '../livestock/livestock-rules.js';
 import { FIELD_REASONS, levelAfter, levelOf, totalOf } from './stock-level.js';
 
 const JOURNAL_PAGE = 50;
@@ -30,6 +34,8 @@ const latestFirst = [
 const withAuthor = {
   recordedBy: { select: { fullName: true } },
   task: { select: { id: true, title: true } },
+  harvestLot: { select: { id: true, lotCode: true } },
+  herd: { select: { id: true, name: true } },
 } as const;
 
 @Injectable()
@@ -190,6 +196,39 @@ export class StockService {
     });
   }
 
+  /** Kept to be spread on the parcels. Without a price, it is worth nothing. */
+  collectManure(
+    user: User,
+    farmId: string,
+    herdId: string,
+    { quantity, unitCost, date, notes, ...target }: RecordManureDto,
+  ): Promise<StockItemDetail> {
+    if (user.role !== 'MANAGER' && unitCost !== undefined) {
+      throw new ForbiddenException({
+        code: 'ROLE_NOT_ALLOWED',
+        message: 'Only the manager gives a value to the manure',
+      });
+    }
+    return refuseSameName(
+      this.prisma.$transaction(async (tx) => {
+        await lockLivestock(tx, farmId);
+        await findHerd(tx, farmId, herdId);
+        const item = await openItem(tx, user, farmId, target, 'FERTILIZER');
+        await writeMovement(tx, item, {
+          type: 'IN',
+          reason: 'MANURE',
+          date: new Date(date),
+          quantity: new Prisma.Decimal(quantity),
+          unitCost: new Prisma.Decimal(unitCost ?? 0),
+          notes,
+          herdId,
+          recordedById: user.id,
+        });
+        return readItem(tx, farmId, item.id);
+      }),
+    );
+  }
+
   /**
    * Takes back the last movement written down, whatever its day. An older one stays:
    * the price of those that follow was worked out from it.
@@ -271,6 +310,51 @@ async function findItem(
   return item;
 }
 
+/** The item that receives what the farm produced: one in stock, or a new one in kilos. */
+export async function openItem(
+  client: Prisma.TransactionClient,
+  { role }: User,
+  farmId: string,
+  { itemId, newItemName }: Pick<ProductEntryDto, 'itemId' | 'newItemName'>,
+  category: InputCategory,
+): Promise<InputItem> {
+  if ((itemId === undefined) === (newItemName === undefined)) {
+    throw invalidField(
+      'itemId',
+      'isOnlyTarget',
+      'Either itemId or newItemName is needed',
+    );
+  }
+  if (newItemName !== undefined) {
+    if (role !== 'MANAGER') {
+      throw new ForbiddenException({
+        code: 'ROLE_NOT_ALLOWED',
+        message: 'Only the manager creates an item',
+      });
+    }
+    return client.inputItem.create({
+      data: {
+        farmId,
+        name: newItemName,
+        category,
+        unit: 'KG',
+        lowStockThreshold: 0,
+      },
+    });
+  }
+  const item = await lockItem(client, farmId, itemId!);
+  if (item.isArchived) {
+    throw conflict('ITEM_ARCHIVED', 'An archived item cannot change');
+  }
+  if (item.category !== category) {
+    throw conflict(
+      'ITEM_NOT_SUITABLE',
+      `Only an item of the category ${category} can receive this`,
+    );
+  }
+  return item;
+}
+
 /** One line in the journal, and the stock that follows. The item must be locked. */
 export async function writeMovement(
   client: Prisma.TransactionClient,
@@ -278,7 +362,13 @@ export async function writeMovement(
   movement: Pick<
     StockMovement,
     'type' | 'reason' | 'date' | 'quantity' | 'unitCost' | 'recordedById'
-  > & { notes?: string | null; taskId?: string },
+  > & {
+    notes?: string | null;
+    taskId?: string;
+    harvestLotId?: string;
+    harvestKg?: Prisma.Decimal;
+    herdId?: string;
+  },
 ): Promise<void> {
   const { quantity, unitCost } = levelAfter(
     { quantity: item.quantityInStock, unitCost: item.unitCost },
@@ -327,7 +417,7 @@ async function readItem(
   return { item, movements, isRemovable: await isRemovable(client, id) };
 }
 
-async function refuseSameName<T>(write: Promise<T>): Promise<T> {
+export async function refuseSameName<T>(write: Promise<T>): Promise<T> {
   try {
     return await write;
   } catch (error) {

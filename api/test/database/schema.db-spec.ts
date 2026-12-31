@@ -191,6 +191,16 @@ describe('Database schema', () => {
     expect(after.status).toBe('TODO');
   });
 
+  const entry = () => ({
+    inputItemId: mine.item.id,
+    type: 'IN' as const,
+    reason: 'PURCHASE' as const,
+    date: DAY,
+    quantity: 1,
+    unitCost: 1,
+    totalCost: 1,
+  });
+
   // Each entry: the rule, the constraint that must refuse, the forbidden write.
   it.each<[string, RegExp, () => Promise<unknown>]>([
     [
@@ -208,6 +218,32 @@ describe('Database schema', () => {
             totalCost: 1,
           },
         }),
+    ],
+    [
+      'a harvest put in stock without its lot',
+      /stock_movements_harvest_with_lot/,
+      () =>
+        prisma.stockMovement.create({
+          data: { ...entry(), reason: 'HARVEST' },
+        }),
+    ],
+    [
+      'a lot on a purchase',
+      /stock_movements_harvest_with_lot/,
+      async () => {
+        const lot = await prisma.harvestLot.create({
+          data: { ...mine.lot, lotCode: 'S1' },
+        });
+        return prisma.stockMovement.create({
+          data: { ...entry(), harvestLotId: lot.id, harvestKg: 1 },
+        });
+      },
+    ],
+    [
+      'manure without its herd',
+      /stock_movements_manure_with_herd/,
+      () =>
+        prisma.stockMovement.create({ data: { ...entry(), reason: 'MANURE' } }),
     ],
     [
       "a task on another farm's parcel",

@@ -8,15 +8,20 @@ import {
   Min,
 } from 'class-validator';
 import {
+  InputUnit,
   type Crop,
   type CropRotation,
   type HarvestLot,
+  type InputItem,
   QualityGrade,
+  type StockMovement,
   type Task,
 } from '../generated/prisma/client.js';
+import { ProductEntryDto } from '../stock/stock.dto.js';
 import { DarDto } from '../parcels/dar.dto.js';
 import { IsPastDay } from '../parcels/season.dto.js';
 import { seasonOf, toDay } from '../parcels/season.js';
+import { valueOf } from './lot-value.js';
 
 const MONEY_DECIMALS = 2;
 
@@ -55,6 +60,29 @@ export class SaveHarvestDto {
   actualPricePerKg?: number | null;
 }
 
+/** A part of a lot kept to feed the herds. */
+export class StockHarvestDto extends ProductEntryDto {
+  @ApiProperty({ example: 800, description: 'Kilos pris dans le lot' })
+  @IsNumber({ maxDecimalPlaces: 3 })
+  @Min(0.001)
+  @Max(1_000_000)
+  quantityKg: number;
+
+  @ApiPropertyOptional({
+    example: 40,
+    description:
+      'Ce que l’article reçoit, dans son unité. Seulement s’il n’est pas compté en kilos',
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 3 })
+  @Min(0.001)
+  @Max(1_000_000)
+  itemQuantity?: number;
+
+  @PricePerKg('Valeur dans le stock, le coût de revient si elle est absente')
+  costPerKg?: number | null;
+}
+
 export class HarvestsQueryDto {
   @ApiPropertyOptional({
     format: 'uuid',
@@ -67,6 +95,10 @@ export class HarvestsQueryDto {
 
 export type LotWithCrop = HarvestLot & {
   cropRotation: CropRotation & { crop: Crop };
+  /** The first one first. */
+  stockEntries: (StockMovement & {
+    inputItem: Pick<InputItem, 'id' | 'name' | 'unit'>;
+  })[];
   /** Recorded after the lot, although it was done before the harvest. */
   brokenDar?: Task;
 };
@@ -117,9 +149,12 @@ export class HarvestLotDto {
     type: Number,
     nullable: true,
     description:
-      'Au prix réel, ou estimé tant que le lot n’est pas vendu. Réservé au gérant',
+      'Au prix réel, ou estimé tant que le lot n’est pas vendu, plus la valeur de ce qui est mis en stock. Réservé au gérant',
   })
   value: number | null;
+
+  @ApiProperty({ example: 800, description: 'Kilos gardés comme aliment' })
+  stockedKg: number;
 
   @ApiProperty({
     type: DarDto,
@@ -132,8 +167,8 @@ export class HarvestLotDto {
   static from(lot: LotWithCrop, withPrices: boolean): HarvestLotDto {
     const { id, lotCode, parcelId, cropRotation, qualityGrade } = lot;
     const { quantityKg, estimatedPricePerKg, actualPricePerKg } = lot;
-    const price = actualPricePerKg ?? estimatedPricePerKg;
-    const show = (amount: typeof price | undefined) =>
+    const { sale, stockedKg, stockedValue } = valueOf(lot);
+    const show = (amount: typeof sale | undefined) =>
       withPrices ? (amount?.toNumber() ?? null) : null;
     return {
       id,
@@ -147,8 +182,84 @@ export class HarvestLotDto {
       qualityGrade,
       estimatedPricePerKg: show(estimatedPricePerKg),
       actualPricePerKg: show(actualPricePerKg),
-      value: show(price?.times(quantityKg).toDecimalPlaces(MONEY_DECIMALS)),
+      value: show(sale?.plus(stockedValue)),
+      stockedKg: stockedKg.toNumber(),
       brokenDar: DarDto.from(lot.brokenDar),
+    };
+  }
+}
+
+export type LotDetail = {
+  lot: LotWithCrop;
+  /** Empty when the crop has no cost yet. */
+  costPerKg: number | null;
+};
+
+export class LotStockEntryDto {
+  @ApiProperty({ format: 'uuid' })
+  id: string;
+
+  @ApiProperty({ format: 'date', example: '2026-12-29' })
+  date: string;
+
+  @ApiProperty({ example: 800, description: 'Kilos pris dans le lot' })
+  quantityKg: number;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'Réservé au gérant',
+  })
+  value: number | null;
+
+  @ApiProperty({ format: 'uuid' })
+  itemId: string;
+
+  @ApiProperty({ example: 'Orge de la ferme' })
+  itemName: string;
+
+  @ApiProperty({ example: 40, description: 'Dans l’unité de l’article' })
+  itemQuantity: number;
+
+  @ApiProperty({ enum: InputUnit, enumName: 'InputUnit' })
+  unit: InputUnit;
+}
+
+export class HarvestLotDetailDto extends HarvestLotDto {
+  @ApiProperty({
+    type: [LotStockEntryDto],
+    description: 'Ce qui a été gardé comme aliment, dans l’ordre',
+  })
+  stockEntries: LotStockEntryDto[];
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    example: 1.4,
+    description:
+      'Coût de revient au kilo de la culture à ce jour. Réservé au gérant',
+  })
+  costPerKg: number | null;
+
+  static fromDetail(
+    { lot, costPerKg }: LotDetail,
+    withPrices: boolean,
+  ): HarvestLotDetailDto {
+    const { ...summary } = HarvestLotDto.from(lot, withPrices);
+    return {
+      ...summary,
+      stockEntries: lot.stockEntries.map((entry) => ({
+        id: entry.id,
+        date: toDay(entry.date),
+        // The database wants them on every entry that comes from a lot.
+        quantityKg: entry.harvestKg!.toNumber(),
+        value: withPrices ? entry.totalCost.toNumber() : null,
+        itemId: entry.inputItem.id,
+        itemName: entry.inputItem.name,
+        itemQuantity: entry.quantity.toNumber(),
+        unit: entry.inputItem.unit,
+      })),
+      costPerKg: withPrices ? costPerKg : null,
     };
   }
 }

@@ -299,7 +299,7 @@ function CropTiles({ total }: { total: Profitability["total"] }) {
   const { costPerKg } = total;
   return (
     <dl className={tilesStyle}>
-      <RevenueTile {...total} />
+      <RevenueTile total={total} kept="feed" />
       <Tile label={t("inputs")} value={showDirhams(total.inputCost)} />
       <Tile label={t("labor")} value={showDirhams(total.laborCost)} />
       <Tile
@@ -318,7 +318,7 @@ function HerdTiles({ total }: { total: Profitability["livestock"] }) {
   const { showDirhams } = useDirhams();
   return (
     <dl className={tilesStyle}>
-      <RevenueTile {...total} />
+      <RevenueTile total={total} kept="manure" />
       <Tile label={t("purchases")} value={showDirhams(total.purchaseCost)} />
       <Tile label={t("feed")} value={showDirhams(total.feedCost)} />
       <Tile label={t("care")} value={showDirhams(total.careCost)} />
@@ -327,14 +327,28 @@ function HerdTiles({ total }: { total: Profitability["livestock"] }) {
   );
 }
 
-function RevenueTile(props: { revenue: number; estimatedRevenue: number }) {
-  const { revenue, estimatedRevenue } = props;
+function RevenueTile(props: {
+  total: { revenue: number; estimatedRevenue: number; stockedRevenue: number };
+  /** What the farm keeps for itself. */
+  kept: "feed" | "manure";
+}) {
+  const { revenue, estimatedRevenue, stockedRevenue } = props.total;
   const t = useTranslations("Profitability");
   const { showDirhams } = useDirhams();
+  const parts = [
+    estimatedRevenue > 0 &&
+      t("estimated", { amount: showDirhams(estimatedRevenue) }),
+    stockedRevenue > 0 &&
+      t(`kept.${props.kept}`, { amount: showDirhams(stockedRevenue) }),
+  ].filter((part) => part !== false);
   return (
     <Tile label={t("revenue")} value={showDirhams(revenue)}>
-      {estimatedRevenue > 0 &&
-        t("estimated", { amount: showDirhams(estimatedRevenue) })}
+      {parts.length > 0 &&
+        parts.map((part) => (
+          <span key={part} className="block">
+            {part}
+          </span>
+        ))}
     </Tile>
   );
 }

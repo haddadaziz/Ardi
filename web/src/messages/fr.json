@@ -263,14 +263,16 @@
     "MILK_IN_OTHER_HERD": "Le lait d'un de ces animaux est déjà noté dans un autre troupeau ce jour-là.",
     "WEIGHING_NOT_FOUND": "Cette pesée n'existe plus.",
     "ANIMAL_HAS_RECORDS": "Des saillies, du lait ou des pesées sont notés pour cet animal. Déclarez plutôt son départ.",
-    "HERD_HAS_RECORDS": "Des saillies, une production, des lots ou des pesées sont notés pour ce troupeau. Il ne peut pas être supprimé.",
+    "HERD_HAS_RECORDS": "Des saillies, une production, des lots, des pesées ou du fumier sont notés pour ce troupeau. Il ne peut pas être supprimé.",
     "ANIMAL_LOT_NOT_FOUND": "Ce lot n'existe plus.",
     "MILK_WITHHELD": "Un animal est sous délai d'attente ces jours-là : le lot dépasse le lait noté pour les autres. Notez d'abord le lait, ou réduisez la quantité.",
     "EMAIL_NOT_VERIFIED": "Confirmez d'abord votre adresse e-mail.",
     "MAIL_UNAVAILABLE": "L'e-mail n'a pas pu partir. Réessayez dans un instant.",
     "LINK_EXPIRED": "Ce lien a expiré ou a déjà servi.",
     "MEMBER_NOT_FOUND": "Cette personne ne fait plus partie de l'équipe.",
-    "TOO_MANY_INVITATIONS": "Vous avez envoyé beaucoup d'invitations. Réessayez dans une heure, ou copiez le lien."
+    "TOO_MANY_INVITATIONS": "Vous avez envoyé beaucoup d'invitations. Réessayez dans une heure, ou copiez le lien.",
+    "ITEM_NOT_SUITABLE": "Cet article est d'une autre catégorie. Choisissez-en un autre.",
+    "LOT_IN_STOCK": "Une partie de ce lot est dans le stock d'aliments. Annulez d'abord cette entrée, dans la fiche de l'article."
   },
   "Error": {
     "title": "Le service ne répond pas",
@@ -833,7 +835,9 @@
     "seeWeights": "Poids et croissance",
     "births": "Naissances attendues",
     "addPrice": "Ajouter le prix",
-    "priceOf": "Prix : {amount}. Modifier"
+    "priceOf": "Prix : {amount}. Modifier",
+    "manure": "Fumier",
+    "collectManure": "Mettre en stock"
   },
   "BuildingForm": {
     "title": "Nouveau bâtiment",
@@ -1318,7 +1322,7 @@
     "restore": "Remettre en stock",
     "low": "Il en reste moins que le seuil de {threshold}. Pensez à en racheter.",
     "out": "Il n'y en a plus. Pensez à en racheter.",
-    "averagePrice": "Prix d'achat moyen",
+    "averagePrice": "Prix moyen",
     "value": "Valeur du stock",
     "edit": "Modifier",
     "takeOut": "Sortie",
@@ -1358,7 +1362,9 @@
       "USE": "Utilisation",
       "LOSS": "Perte",
       "COUNT": "Inventaire",
-      "RETURN": "Retour en stock"
+      "RETURN": "Retour en stock",
+      "HARVEST": "Récolte de la ferme",
+      "MANURE": "Fumier ramassé"
     },
     "missing": "Article introuvable",
     "missingHint": "Il n'existe plus, ou il appartient à une autre exploitation.",
@@ -1716,7 +1722,10 @@
     "noticeReason": "« {title} », fait le {treatedOn}, impose un délai avant récolte de {count, plural, one {# jour} other {# jours}}.",
     "missing": "Lot introuvable",
     "missingHint": "Il n'existe plus, ou il appartient à une autre exploitation.",
-    "qr": "QR code et fiche publique"
+    "qr": "QR code et fiche publique",
+    "stocked": "Gardé comme aliment",
+    "stockedIn": "{quantity} · {item}",
+    "toStock": "Mettre en stock d'aliments"
   },
   "HarvestForm": {
     "title": "Déclarer une récolte",
@@ -1910,7 +1919,11 @@
     },
     "herdHint": "En dirhams, chaque dépense et chaque vente à sa date. Coût du litre sans l'achat des animaux, coût du kilo sur le poids vif, avec l'achat des animaux seulement pour un troupeau sans naissance.",
     "noWeight": "Pas de coût au kilo pour {names} : il faut une pesée avant la vente.",
-    "unsold": "Pas encore de vente : {names}. {count, plural, one {Sa marge est} other {Leurs marges sont}} négative{count, plural, one {} other {s}} en attendant."
+    "unsold": "Pas encore de vente : {names}. {count, plural, one {Sa marge est} other {Leurs marges sont}} négative{count, plural, one {} other {s}} en attendant.",
+    "kept": {
+      "feed": "dont {amount} gardés en aliment",
+      "manure": "dont {amount} de fumier gardé"
+    }
   },
   "Weather": {
     "title": "Météo",
@@ -2083,5 +2096,42 @@
   "AnimalProducts": {
     "EGG": "Œufs",
     "MILK": "{species, select, CATTLE {Lait de vache} SHEEP {Lait de brebis} GOAT {Lait de chèvre} CAMEL {Lait de chamelle} other {Lait}}"
+  },
+  "ProductForm": {
+    "harvestTitle": "Mettre en stock",
+    "manureTitle": "Fumier en stock",
+    "manure": "Fumier",
+    "left": "{quantity} disponibles",
+    "cancel": "Annuler",
+    "item": "Article du stock",
+    "newItem": "Nouvel article",
+    "choose": "Choisir",
+    "name": "Nom du nouvel article",
+    "quantity": "Quantité",
+    "itemQuantity": "Nombre dans le stock",
+    "date": "Date",
+    "costPerKg": "Valeur au kilo",
+    "costHint": "Coût de revient de la culture : {amount}. La culture reçoit cette valeur, le troupeau la paie quand il mange.",
+    "noCostHint": "Aucune dépense n'est notée pour cette culture : écrivez ce que vaut ce kilo.",
+    "total": "Valeur en stock",
+    "value": "Valeur",
+    "valueHint": "Vide, le fumier ne compte pas dans la rentabilité.",
+    "spreadHint": "Pour l'épandre, créez une intervention « Fertilisation » sur une parcelle et choisissez cet article.",
+    "optional": "Facultatif",
+    "askManager": {
+      "FEED": "Aucun aliment dans le stock. Demandez à votre gérant de créer l'article.",
+      "FERTILIZER": "Aucun engrais dans le stock. Demandez à votre gérant de créer l'article « Fumier »."
+    },
+    "save": "Mettre en stock",
+    "saving": "Enregistrement…",
+    "errors": {
+      "required": "Requis",
+      "name": "2 caractères au moins",
+      "taken": "Ce nom existe déjà",
+      "quantity": "Invalide",
+      "tooMuch": "{quantity} au maximum",
+      "date": "Invalide",
+      "price": "Invalide"
+    }
   }
 }

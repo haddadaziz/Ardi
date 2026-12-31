@@ -42,6 +42,27 @@ export async function saveLot(
   return open(`/recoltes/${result.data.id}`);
 }
 
+/** Keeps a part of a lot to feed the herds. */
+export async function stockLot(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const id = String(form.get("id"));
+  const result = await callAsUser(`${lotPath(id)}/stock`, {
+    method: "POST",
+    body: {
+      itemId: read(form, "itemId"),
+      newItemName: read(form, "name"),
+      date: form.get("date"),
+      quantityKg: readNumber(form, "quantityKg"),
+      itemQuantity: readNumber(form, "itemQuantity"),
+      costPerKg: readNumber(form, "costPerKg"),
+    },
+  });
+  if (!result.ok) return toFormState(result.error);
+  return open(`/recoltes/${id}`);
+}
+
 /** Eggs or milk. */
 export async function saveAnimalLot(
   _: FormState,

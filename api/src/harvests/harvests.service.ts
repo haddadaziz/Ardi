@@ -3,27 +3,43 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { conflict } from '../common/errors/refusals.js';
+import { AnalyticsService } from '../analytics/analytics.service.js';
+import { conflict, invalidField } from '../common/errors/refusals.js';
 import { PrismaService } from '../database/prisma.service.js';
-import type { Prisma, User } from '../generated/prisma/client.js';
+import { Prisma, type User } from '../generated/prisma/client.js';
 import { isBlocking, refuseDar } from '../parcels/dar.js';
 import { findParcel, lockParcel } from '../parcels/parcels.service.js';
+import {
+  openItem,
+  refuseSameName,
+  writeMovement,
+} from '../stock/stock.service.js';
 import { isInPlace } from '../parcels/season-rules.js';
 import type {
   HarvestsQueryDto,
+  LotDetail,
   LotWithCrop,
   SaveHarvestDto,
+  StockHarvestDto,
 } from './harvest.dto.js';
+import { valueOf } from './lot-value.js';
 import { drawLotCode } from './lot-code.js';
 import { PUBLIC_WORKS, type PublicLot } from './public-lot.dto.js';
 
 const withCrop = {
   cropRotation: { include: { crop: true } },
+  stockEntries: {
+    include: { inputItem: { select: { id: true, name: true, unit: true } } },
+    orderBy: { position: 'asc' },
+  },
 } satisfies Prisma.HarvestLotInclude;
 
 @Injectable()
 export class HarvestsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly analytics: AnalyticsService,
+  ) {}
 
   /** The latest first. */
   async findAll(
@@ -38,8 +54,8 @@ export class HarvestsService {
     return withBrokenDar(this.prisma, lots);
   }
 
-  find(farmId: string, id: string): Promise<LotWithCrop> {
-    return findLot(this.prisma, farmId, id);
+  async find(farmId: string, id: string): Promise<LotDetail> {
+    return this.withCost(this.prisma, await findLot(this.prisma, farmId, id));
   }
 
   /** For anyone who has the code. A perennial crop shows the works of its last year. */
@@ -96,6 +112,13 @@ export class HarvestsService {
       // Read again: it may have changed while someone else had the parcel.
       const lot = await findLot(tx, farmId, id);
       const data = await toLot(tx, user, farmId, parcelId, dto, lot);
+      const { stockedKg } = valueOf(lot);
+      if (
+        stockedKg.greaterThan(dto.quantityKg) ||
+        lot.stockEntries.some(({ date }) => date < data.harvestDate)
+      ) {
+        throw inStock();
+      }
       await tx.harvestLot.update({ where: { id }, data });
       return findLot(tx, farmId, id);
     });
@@ -106,10 +129,88 @@ export class HarvestsService {
     await this.prisma.$transaction(async (tx) => {
       const { parcelId } = await findLot(tx, farmId, id);
       await lockParcel(tx, farmId, parcelId);
+      const entry = await tx.stockMovement.findFirst({
+        where: { harvestLotId: id },
+      });
+      if (entry) throw inStock();
       await tx.harvestLot.deleteMany({ where: { id, farmId } });
     });
   }
+
+  /** Keeps a part of a lot, or all of it, to feed the herds. */
+  stock(
+    user: User,
+    farmId: string,
+    id: string,
+    { quantityKg, itemQuantity, costPerKg, date, ...dto }: StockHarvestDto,
+  ): Promise<LotDetail> {
+    if (user.role !== 'MANAGER' && costPerKg != null) {
+      throw new ForbiddenException({
+        code: 'ROLE_NOT_ALLOWED',
+        message: 'Only the manager gives a value to the harvest',
+      });
+    }
+    return refuseSameName(
+      this.prisma.$transaction(async (tx) => {
+        const { parcelId } = await findLot(tx, farmId, id);
+        await lockParcel(tx, farmId, parcelId);
+        // Read again: it may have changed while someone else had the parcel.
+        const lot = await findLot(tx, farmId, id);
+        if (new Date(date) < lot.harvestDate) {
+          throw invalidField(
+            'date',
+            'isAfterHarvest',
+            'The lot was not harvested yet on that day',
+          );
+        }
+        const left = lot.quantityKg.minus(valueOf(lot).stockedKg);
+        if (left.lessThan(quantityKg)) {
+          throw conflict('NOT_ENOUGH_HARVEST', 'The lot has less than that');
+        }
+        const item = await openItem(tx, user, farmId, dto, 'FEED');
+        if ((item.unit === 'KG') !== (itemQuantity === undefined)) {
+          throw invalidField(
+            'itemQuantity',
+            'suitsUnit',
+            'itemQuantity is needed for an item that is not counted in kilos, and only for it',
+          );
+        }
+        const perKg = costPerKg ?? (await this.withCost(tx, lot)).costPerKg;
+        const quantity = new Prisma.Decimal(itemQuantity ?? quantityKg);
+        await writeMovement(tx, item, {
+          type: 'IN',
+          reason: 'HARVEST',
+          date: new Date(date),
+          quantity,
+          unitCost: new Prisma.Decimal(perKg ?? 0)
+            .times(quantityKg)
+            .dividedBy(quantity)
+            .toDecimalPlaces(UNIT_COST_DECIMALS),
+          notes: dto.notes,
+          harvestLotId: id,
+          harvestKg: new Prisma.Decimal(quantityKg),
+          recordedById: user.id,
+        });
+        return this.withCost(tx, await findLot(tx, farmId, id));
+      }),
+    );
+  }
+
+  private async withCost(
+    client: Prisma.TransactionClient,
+    lot: LotWithCrop,
+  ): Promise<LotDetail> {
+    return { lot, costPerKg: await this.analytics.findCostPerKg(client, lot) };
+  }
 }
+
+const UNIT_COST_DECIMALS = 4;
+
+const inStock = () =>
+  conflict(
+    'LOT_IN_STOCK',
+    'A part of this lot is in stock: its entry must be removed first',
+  );
 
 /** The answer is the same for another farm: what it has is not revealed. */
 async function findLot(

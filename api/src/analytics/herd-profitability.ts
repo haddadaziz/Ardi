@@ -19,6 +19,8 @@ export type HerdEntry = {
   labor?: Prisma.Decimal;
   unpricedWork?: UnpricedWork;
   revenue?: Prisma.Decimal;
+  /** Manure kept for the parcels. */
+  stocked?: Prisma.Decimal;
   /** The price of the lot is not the real one yet. */
   isEstimated?: boolean;
   /** Without any price: it counts for nothing in the margin. */
@@ -28,6 +30,8 @@ export type HerdEntry = {
 export type LivestockTotals = {
   revenue: number;
   estimatedRevenue: number;
+  /** The manure kept for the parcels: they pay it when it is spread. */
+  stockedRevenue: number;
   purchaseCost: number;
   feedCost: number;
   careCost: number;
@@ -50,7 +54,8 @@ export type HerdTotals = LivestockTotals & {
 export function livestockTotalOf(entries: HerdEntry[]): LivestockTotals {
   const sum = (read: (entry: HerdEntry) => Prisma.Decimal | undefined) =>
     entries.reduce((total, entry) => total.plus(read(entry) ?? 0), NOTHING);
-  const revenue = sum((entry) => entry.revenue);
+  const stocked = sum((entry) => entry.stocked);
+  const revenue = sum((entry) => entry.revenue).plus(stocked);
   const purchases = sum((entry) => entry.purchase);
   const feed = sum((entry) => entry.feed);
   const care = sum((entry) => entry.care);
@@ -62,6 +67,7 @@ export function livestockTotalOf(entries: HerdEntry[]): LivestockTotals {
     estimatedRevenue: sum((entry) =>
       entry.isEstimated ? entry.revenue : undefined,
     ).toNumber(),
+    stockedRevenue: stocked.toNumber(),
     purchaseCost: purchases.toNumber(),
     feedCost: feed.toNumber(),
     careCost: care.toNumber(),

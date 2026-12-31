@@ -7,5 +7,6 @@ import { AnalyticsService } from './analytics.service.js';
   imports: [DatabaseModule],
   controllers: [AnalyticsController],
   providers: [AnalyticsService],
+  exports: [AnalyticsService],
 })
 export class AnalyticsModule {}

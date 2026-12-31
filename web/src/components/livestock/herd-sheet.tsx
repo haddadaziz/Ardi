@@ -103,6 +103,11 @@ function Sheet({ herd }: { herd: HerdDetail }) {
               : t("seeTasks")}
           </Link>
         </Fact>
+        <Fact label={t("manure")}>
+          <Link href={`${page}/fumier`} className={linkStyle}>
+            {t("collectManure")}
+          </Link>
+        </Fact>
         {/* The animals followed one by one each have their own arrival. */}
         {!isIndividual && herd.arrivalDate && (
           <Fact label={t("arrival")}>{showDay(herd.arrivalDate)}</Fact>
