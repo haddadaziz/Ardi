@@ -29,9 +29,10 @@ export class AnalyticsController {
 
   @Get('profitability')
   @ApiOperation({
-    summary: 'Coûts, recettes et marge des cultures sur une campagne',
+    summary:
+      'Coûts, recettes et marge des cultures et des troupeaux sur une campagne',
     description:
-      'Par parcelle et par culture. Une culture annuelle compte en entier dans la campagne de sa dernière récolte, un verger au jour de chaque dépense et de chaque récolte.',
+      'Par parcelle, par culture et par troupeau. Une culture annuelle compte en entier dans la campagne de sa dernière récolte, un verger ou un troupeau au jour de chaque dépense et de chaque récolte.',
   })
   @ApiOkResponse({ type: ProfitabilityDto })
   @ApiBadRequestResponse({ type: ErrorResponseDto })

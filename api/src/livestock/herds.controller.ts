@@ -39,10 +39,14 @@ import {
   RecordMovementDto,
   StartGrazingDto,
   UpdateAnimalDto,
+  UpdateMovementDto,
   UpdateHerdDto,
 } from './herd.dto.js';
 import { HerdsService } from './herds.service.js';
 import { MovementsService } from './movements.service.js';
+
+/** What the animals were bought and sold for is for the manager. */
+const seesPrices = ({ role }: User) => role === 'MANAGER';
 
 @ApiTags('Élevage : troupeaux')
 @ApiBearerAuth()
@@ -66,9 +70,13 @@ export class HerdsController {
   @ApiNotFoundResponse({ type: ErrorResponseDto })
   async find(
     @FarmId() farmId: string,
+    @CurrentUser() user: User,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<HerdDetailDto> {
-    return HerdDetailDto.fromDetail(await this.herds.find(farmId, id));
+    return HerdDetailDto.fromDetail(
+      await this.herds.find(farmId, id),
+      seesPrices(user),
+    );
   }
 
   @Roles('MANAGER')
@@ -81,9 +89,13 @@ export class HerdsController {
   @ApiNotFoundResponse({ type: ErrorResponseDto })
   async create(
     @FarmId() farmId: string,
+    @CurrentUser() user: User,
     @Body() dto: CreateHerdDto,
   ): Promise<HerdDetailDto> {
-    return HerdDetailDto.fromDetail(await this.herds.create(farmId, dto));
+    return HerdDetailDto.fromDetail(
+      await this.herds.create(farmId, dto),
+      seesPrices(user),
+    );
   }
 
   @Roles('MANAGER')
@@ -94,10 +106,14 @@ export class HerdsController {
   @ApiNotFoundResponse({ type: ErrorResponseDto })
   async update(
     @FarmId() farmId: string,
+    @CurrentUser() user: User,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateHerdDto,
   ): Promise<HerdDetailDto> {
-    return HerdDetailDto.fromDetail(await this.herds.update(farmId, id, dto));
+    return HerdDetailDto.fromDetail(
+      await this.herds.update(farmId, id, dto),
+      seesPrices(user),
+    );
   }
 
   @Roles('MANAGER')
@@ -145,12 +161,13 @@ export class HerdLifeController {
   })
   async addAnimal(
     @FarmId() farmId: string,
-    @CurrentUser() { role }: User,
+    @CurrentUser() user: User,
     @Param('herdId', ParseUUIDPipe) herdId: string,
     @Body() dto: AddAnimalDto,
   ): Promise<HerdDetailDto> {
     return HerdDetailDto.fromDetail(
-      await this.animals.add(farmId, herdId, role, dto),
+      await this.animals.add(farmId, herdId, user.role, dto),
+      seesPrices(user),
     );
   }
 
@@ -161,12 +178,14 @@ export class HerdLifeController {
   @ApiConflictResponse({ type: ErrorResponseDto, description: 'TAG_TAKEN' })
   async updateAnimal(
     @FarmId() farmId: string,
+    @CurrentUser() user: User,
     @Param('herdId', ParseUUIDPipe) herdId: string,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateAnimalDto,
   ): Promise<HerdDetailDto> {
     return HerdDetailDto.fromDetail(
       await this.animals.update(farmId, herdId, id, dto),
+      seesPrices(user),
     );
   }
 
@@ -180,11 +199,13 @@ export class HerdLifeController {
   })
   async removeAnimal(
     @FarmId() farmId: string,
+    @CurrentUser() user: User,
     @Param('herdId', ParseUUIDPipe) herdId: string,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<HerdDetailDto> {
     return HerdDetailDto.fromDetail(
       await this.animals.remove(farmId, herdId, id),
+      seesPrices(user),
     );
   }
 
@@ -193,7 +214,7 @@ export class HerdLifeController {
   @ApiOperation({
     summary: 'Enregistre une arrivée, un départ ou un transfert',
     description:
-      'Une quantité pour un lot, une liste d’animaux sinon. Un technicien n’enregistre que les naissances et les mortalités.',
+      'Une quantité pour un lot, une liste d’animaux sinon. Le prix est le total de tous les animaux. Un technicien n’enregistre que les naissances et les mortalités.',
   })
   @ApiCreatedResponse({ type: HerdDetailDto })
   @ApiConflictResponse({
@@ -202,12 +223,33 @@ export class HerdLifeController {
   })
   async recordMovement(
     @FarmId() farmId: string,
-    @CurrentUser() { role }: User,
+    @CurrentUser() user: User,
     @Param('herdId', ParseUUIDPipe) herdId: string,
     @Body() dto: RecordMovementDto,
   ): Promise<HerdDetailDto> {
     return HerdDetailDto.fromDetail(
-      await this.movements.record(farmId, herdId, role, dto),
+      await this.movements.record(farmId, herdId, user.role, dto),
+      seesPrices(user),
+    );
+  }
+
+  @Roles('MANAGER')
+  @Patch('movements/:id')
+  @ApiOperation({
+    summary:
+      'Écrit ou corrige le prix d’un achat, d’une vente ou d’un abattage',
+  })
+  @ApiOkResponse({ type: HerdDetailDto })
+  async priceMovement(
+    @FarmId() farmId: string,
+    @CurrentUser() user: User,
+    @Param('herdId', ParseUUIDPipe) herdId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateMovementDto,
+  ): Promise<HerdDetailDto> {
+    return HerdDetailDto.fromDetail(
+      await this.movements.price(farmId, herdId, id, dto),
+      seesPrices(user),
     );
   }
 
@@ -221,11 +263,13 @@ export class HerdLifeController {
   })
   async removeMovement(
     @FarmId() farmId: string,
+    @CurrentUser() user: User,
     @Param('herdId', ParseUUIDPipe) herdId: string,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<HerdDetailDto> {
     return HerdDetailDto.fromDetail(
       await this.movements.remove(farmId, herdId, id),
+      seesPrices(user),
     );
   }
 
@@ -239,11 +283,13 @@ export class HerdLifeController {
   })
   async startGrazing(
     @FarmId() farmId: string,
+    @CurrentUser() user: User,
     @Param('herdId', ParseUUIDPipe) herdId: string,
     @Body() dto: StartGrazingDto,
   ): Promise<HerdDetailDto> {
     return HerdDetailDto.fromDetail(
       await this.movements.startGrazing(farmId, herdId, dto),
+      seesPrices(user),
     );
   }
 
@@ -253,12 +299,14 @@ export class HerdLifeController {
   @ApiOkResponse({ type: HerdDetailDto })
   async endGrazing(
     @FarmId() farmId: string,
+    @CurrentUser() user: User,
     @Param('herdId', ParseUUIDPipe) herdId: string,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: EndGrazingDto,
   ): Promise<HerdDetailDto> {
     return HerdDetailDto.fromDetail(
       await this.movements.endGrazing(farmId, herdId, id, dto),
+      seesPrices(user),
     );
   }
 
@@ -268,11 +316,13 @@ export class HerdLifeController {
   @ApiOkResponse({ type: HerdDetailDto })
   async removeGrazing(
     @FarmId() farmId: string,
+    @CurrentUser() user: User,
     @Param('herdId', ParseUUIDPipe) herdId: string,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<HerdDetailDto> {
     return HerdDetailDto.fromDetail(
       await this.movements.removeGrazing(farmId, herdId, id),
+      seesPrices(user),
     );
   }
 }

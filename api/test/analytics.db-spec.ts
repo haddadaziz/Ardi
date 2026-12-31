@@ -28,6 +28,18 @@ const POLYGON = {
 const dayIn = (days: number) =>
   toDay(new Date(Date.parse(today()) + days * 86_400_000));
 
+const NO_LIVESTOCK = {
+  revenue: 0,
+  estimatedRevenue: 0,
+  purchaseCost: 0,
+  feedCost: 0,
+  careCost: 0,
+  laborCost: 0,
+  margin: 0,
+  unpricedLots: 0,
+  unpricedMovements: 0,
+};
+
 describe('Profitability', () => {
   let app: INestApplication<App>;
   let counter = 0;
@@ -193,7 +205,9 @@ describe('Profitability', () => {
       total: totals,
       parcels: [{ ...totals, parcelId: farm.parcelId, cropCodes: ['TOMATO'] }],
       crops: [{ ...totals, cropCode: 'TOMATO', parcelIds: [farm.parcelId] }],
-      otherCosts: { livestock: 0, losses: 0, unassigned: 0 },
+      livestock: NO_LIVESTOCK,
+      herds: [],
+      otherCosts: { losses: 0, unassigned: 0 },
     });
   });
 
@@ -248,8 +262,125 @@ describe('Profitability', () => {
       total: { margin: 0 },
       parcels: [],
       crops: [],
-      otherCosts: { livestock: 60, losses: 240, unassigned: 80 },
+      livestock: { laborCost: 60, margin: -60, unpricedMovements: 1 },
+      otherCosts: { losses: 240, unassigned: 80 },
     });
+  });
+
+  it('gives the margin of each herd, and the cost of what it produces', async () => {
+    const createHerd = async (values: object): Promise<string> => {
+      const { body } = await call('post', 'herds', farm.manager, values).expect(
+        201,
+      );
+      return body.id as string;
+    };
+    const hens = await createHerd({
+      name: 'Pondeuses',
+      species: 'POULTRY',
+      tracking: 'BATCH',
+      entry: { type: 'PURCHASE', date: dayIn(0), quantity: 50, amount: 100 },
+    });
+    const cows = await createHerd({
+      name: 'Laitières',
+      species: 'CATTLE',
+      tracking: 'INDIVIDUAL',
+    });
+    const { body: added } = await call(
+      'post',
+      `herds/${cows}/animals`,
+      farm.manager,
+      {
+        tagNumber: 'MA 1',
+        sex: 'FEMALE',
+        entryType: 'PURCHASE',
+        entryDate: dayIn(0),
+        amount: 15000,
+      },
+    ).expect(201);
+    const { body: feed } = await call('post', 'stock/items', farm.manager, {
+      name: 'Aliment',
+      category: 'FEED',
+      unit: 'KG',
+      lowStockThreshold: 0,
+      entry: { quantity: 100, unitCost: 4, date: dayIn(-60) },
+    }).expect(201);
+    await record({
+      type: 'FEEDING',
+      parcelId: null,
+      herdId: hens,
+      inputs: [{ itemId: feed.id, quantity: 10 }],
+      durationDays: 1,
+    });
+    await record({
+      type: 'CLEANING',
+      parcelId: null,
+      herdId: cows,
+      labor: { quantity: 1, unit: 'DAY', unitCost: 100 },
+    });
+    const save = (herdId: string, path: string, values: object) =>
+      call(
+        path === 'lots' ? 'post' : 'put',
+        `herds/${herdId}/${path}`,
+        farm.manager,
+        values,
+      );
+    const production = `productions/${dayIn(0)}`;
+    await save(hens, production, { quantity: 45, brokenEggs: 5 }).expect(200);
+    await save(cows, production, { quantity: 40, animalCount: 1 }).expect(200);
+    const lot = {
+      firstDay: dayIn(0),
+      lastDay: dayIn(0),
+      qualityGrade: 'A',
+    };
+    await save(hens, 'lots', {
+      ...lot,
+      quantity: 30,
+      actualPricePerUnit: 1.125,
+    }).expect(201);
+    await save(hens, 'lots', {
+      ...lot,
+      quantity: 10,
+      estimatedPricePerUnit: 1,
+    }).expect(201);
+    await save(cows, 'lots', { ...lot, quantity: 40 }).expect(201);
+    await call('post', `herds/${cows}/movements`, farm.manager, {
+      type: 'SALE',
+      date: dayIn(0),
+      animalIds: [added.animals[0].id],
+      amount: 16000,
+    }).expect(201);
+
+    const { herds, livestock, total, seasons } = await read();
+    expect(herds).toEqual([
+      {
+        ...NO_LIVESTOCK,
+        herdId: cows,
+        revenue: 16000,
+        purchaseCost: 15000,
+        laborCost: 100,
+        margin: 900,
+        unpricedLots: 1,
+        product: 'MILK',
+        quantity: 40,
+        costPerUnit: 2.5,
+      },
+      {
+        ...NO_LIVESTOCK,
+        herdId: hens,
+        revenue: 43.75,
+        estimatedRevenue: 10,
+        purchaseCost: 100,
+        feedCost: 40,
+        margin: -96.25,
+        product: 'EGG',
+        quantity: 40,
+        costPerUnit: 3.5,
+      },
+    ]);
+    expect(livestock).toMatchObject({ margin: 803.75, unpricedLots: 1 });
+    expect(total.margin).toBe(0);
+    expect(seasons).toEqual([seasonOf(today())]);
+    expect((await read('2001-2002')).herds).toEqual([]);
   });
 
   it('is read by the manager only, one farm at a time', async () => {

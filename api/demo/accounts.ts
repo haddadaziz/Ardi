@@ -119,6 +119,7 @@ async function emptyFarm(
 ): Promise<void> {
   const where = { farmId };
   await tx.harvestLot.deleteMany({ where });
+  await tx.animalLot.deleteMany({ where });
   await tx.stockMovement.deleteMany({ where: { inputItem: where } });
   await tx.task.deleteMany({ where });
   await tx.herd.deleteMany({ where });

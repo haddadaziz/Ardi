@@ -3,6 +3,7 @@ import { conflict, invalidField } from '../common/errors/refusals.js';
 import { PrismaService } from '../database/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { canTrack } from './headcount.js';
+import { requireTrade } from './trade.js';
 import type { CreateHerdDto, HerdDetail, UpdateHerdDto } from './herd.dto.js';
 import {
   findBuilding,
@@ -42,6 +43,7 @@ export class HerdsService {
         'Each animal of this herd is added with its tag number',
       );
     }
+    if (entry) requireTrade(entry.type, entry.amount);
     return this.change(farmId, async (tx) => {
       if (buildingId) await findBuilding(tx, farmId, buildingId);
       const { id } = await tx.herd.create({
@@ -54,6 +56,7 @@ export class HerdsService {
             type: entry.type,
             date: new Date(entry.date),
             quantity: entry.quantity,
+            amount: entry.amount,
           },
         });
       }
@@ -99,13 +102,18 @@ export class HerdsService {
       const recorded = await tx.herd.findFirst({
         where: {
           id,
-          OR: [{ breedings: some }, { outputs: some }, { weighings: some }],
+          OR: [
+            { breedings: some },
+            { outputs: some },
+            { weighings: some },
+            { lots: some },
+          ],
         },
       });
       if (recorded) {
         throw conflict(
           'HERD_HAS_RECORDS',
-          'Breedings, productions or weighings are attached to this herd',
+          'Breedings, productions, weighings or lots are attached to this herd',
         );
       }
       await tx.herd.delete({ where: { id } });

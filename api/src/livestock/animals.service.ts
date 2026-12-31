@@ -8,6 +8,7 @@ import type { AddAnimalDto, HerdDetail, UpdateAnimalDto } from './herd.dto.js';
 import { readHerd } from './herds.service.js';
 import { findHerd, lockLivestock } from './livestock-rules.js';
 import { requireRole } from './movements.service.js';
+import { requireTrade } from './trade.js';
 
 /** The animals followed one by one, by their ear tag. */
 @Injectable()
@@ -18,9 +19,10 @@ export class AnimalsService {
     farmId: string,
     herdId: string,
     role: UserRole,
-    { entryType, entryDate, ...dto }: AddAnimalDto,
+    { entryType, entryDate, amount, ...dto }: AddAnimalDto,
   ): Promise<HerdDetail> {
     requireRole(role, entryType);
+    requireTrade(entryType, amount);
     return this.change(farmId, herdId, async (tx, herd) => {
       if (herd.tracking === 'BATCH') {
         throw conflict('HERD_IS_BATCH', 'This herd is counted as a batch');
@@ -51,6 +53,7 @@ export class AnimalsService {
           type: entryType,
           date: new Date(day),
           quantity: 1,
+          amount,
         },
       });
     });

@@ -1,5 +1,10 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, Matches } from 'class-validator';
+import type {
+  HerdProduct,
+  HerdTotals,
+  LivestockTotals,
+} from './herd-profitability.js';
 import type { CropTotals, ParcelTotals, Totals } from './profitability.js';
 
 const SEASON = {
@@ -85,13 +90,81 @@ export class CropTotalsDto extends TotalsDto implements CropTotals {
   parcelIds: string[];
 }
 
-export class OtherCostsDto {
+/** Each amount counts on its own day. */
+export class LivestockTotalsDto implements LivestockTotals {
   @ApiProperty({
-    example: 7300,
-    description: 'Interventions sur les troupeaux : intrants et main-d’œuvre',
+    example: 24600,
+    description: 'Animaux vendus ou abattus, lots d’œufs et de lait',
   })
-  livestock: number;
+  revenue: number;
 
+  @ApiProperty({
+    example: 2250,
+    description: 'Part des recettes qui vient de prix estimés',
+  })
+  estimatedRevenue: number;
+
+  @ApiProperty({ example: 9000, description: 'Animaux achetés' })
+  purchaseCost: number;
+
+  @ApiProperty({ example: 6400, description: 'Au prix de sortie du stock' })
+  feedCost: number;
+
+  @ApiProperty({
+    example: 480,
+    description: 'Produits vétérinaires et autres intrants',
+  })
+  careCost: number;
+
+  @ApiProperty({ example: 1500, description: 'Main-d’œuvre' })
+  laborCost: number;
+
+  @ApiProperty({ example: 7220, description: 'Recettes − coûts' })
+  margin: number;
+
+  @ApiProperty({
+    example: 0,
+    description: 'Lots sans aucun prix, absents des recettes',
+  })
+  unpricedLots: number;
+
+  @ApiProperty({
+    example: 1,
+    description: 'Achats et ventes sans prix, absents de la marge',
+  })
+  unpricedMovements: number;
+}
+
+export class HerdTotalsDto extends LivestockTotalsDto implements HerdTotals {
+  @ApiProperty({ format: 'uuid' })
+  herdId: string;
+
+  @ApiProperty({
+    enum: ['MILK', 'EGG', 'MEAT'],
+    description: 'Litres, œufs non cassés, ou kilos de poids vif',
+  })
+  product: HerdProduct;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    example: 4200,
+    description:
+      'Donné pendant la campagne. Pour la viande : animaux vendus ou abattus, et volailles encore présentes. Vide s’il manque une pesée',
+  })
+  quantity: number | null;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    example: 1.05,
+    description:
+      'Coût de revient du litre, de l’œuf ou du kilo vif. Celui du litre ne compte pas l’achat des animaux',
+  })
+  costPerUnit: number | null;
+}
+
+export class OtherCostsDto {
   @ApiProperty({
     example: 216,
     description: 'Pertes de stock et écarts d’inventaire',
@@ -135,6 +208,18 @@ export class ProfitabilityDto {
     description: 'La meilleure marge d’abord',
   })
   crops: CropTotalsDto[];
+
+  @ApiProperty({
+    type: LivestockTotalsDto,
+    description: 'Tout l’élevage, en plus des cultures',
+  })
+  livestock: LivestockTotalsDto;
+
+  @ApiProperty({
+    type: [HerdTotalsDto],
+    description: 'La meilleure marge d’abord',
+  })
+  herds: HerdTotalsDto[];
 
   @ApiProperty({
     type: OtherCostsDto,

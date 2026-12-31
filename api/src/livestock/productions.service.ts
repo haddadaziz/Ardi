@@ -1,10 +1,4 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import {
-  caresOfBatch,
-  isWithheld,
-  readBatchTransfers,
-  readCares,
-} from '../animal-health/withdrawal.js';
 import { conflict, invalidField } from '../common/errors/refusals.js';
 import { isUniqueConstraintError } from '../database/errors.js';
 import { PrismaService } from '../database/prisma.service.js';
@@ -13,16 +7,12 @@ import type {
   HerdMovement,
   Prisma,
   ProductionType,
-  Species,
 } from '../generated/prisma/client.js';
 import { today } from '../parcels/season.js';
 import { presentOn } from './headcount.js';
 import { findHerd, lockLivestock } from './livestock-rules.js';
-import type {
-  HerdProduction,
-  ProductionDay,
-  SaveProductionDto,
-} from './production.dto.js';
+import { productOf, readProductionDays } from './production-days.js';
+import type { HerdProduction, SaveProductionDto } from './production.dto.js';
 import { previousWeekEnd, weekAverage } from './yield.js';
 
 const MAX_DAYS = 90;
@@ -134,9 +124,6 @@ export class ProductionsService {
   }
 }
 
-const productOf = (species: Species): ProductionType =>
-  species === 'POULTRY' ? 'EGG' : 'MILK';
-
 function requireFields(
   { tracking }: Herd,
   type: ProductionType,
@@ -195,87 +182,22 @@ async function requireFemales(
 
 async function readProduction(
   client: Prisma.TransactionClient,
-  { id: herdId, farmId, species, tracking }: Herd,
+  herd: Herd,
 ): Promise<HerdProduction> {
-  const type = productOf(species);
   const dates = await client.production.findMany({
-    where: { herdId },
+    where: { herdId: herd.id },
     distinct: ['date'],
     select: { date: true },
     orderBy: { date: 'desc' },
     take: MAX_DAYS,
   });
-  const first = dates.at(-1)?.date;
-  const rows = first
-    ? await client.production.findMany({
-        where: { herdId, date: { gte: first } },
-        include: { animal: { select: { tagNumber: true } } },
-      })
-    : [];
-  const movements = await client.herdMovement.findMany({ where: { herdId } });
-  const cares = first ? await readCares(client, farmId, { after: first }) : [];
-  const transfers = await readBatchTransfers(client, farmId);
-  const caresOn = (day: Date, animalId?: string) =>
-    (tracking === 'BATCH'
-      ? caresOfBatch(herdId, day, cares, transfers)
-      : cares.filter(({ animalIds }) =>
-          animalId
-            ? animalIds.includes(animalId)
-            : animalIds.some((id) => isThere(id, day)),
-        )
-    ).some((care) => isWithheld(care, type, day));
-  const isThere = (id: string, day: Date) =>
-    presentOn(
-      movements.filter(({ animalId }) => animalId === id),
-      day,
-    ) > 0;
-
-  const days = dates.map(({ date }): ProductionDay => {
-    const own = rows.filter((row) => +row.date === +date);
-    const animals = own
-      .flatMap(({ animalId, animal, quantity }) =>
-        animalId
-          ? {
-              animalId,
-              tagNumber: animal!.tagNumber,
-              quantity: quantity.toNumber(),
-              isWithheld: caresOn(date, animalId),
-            }
-          : [],
-      )
-      .toSorted((a, b) => a.tagNumber.localeCompare(b.tagNumber));
-    const whole = own.find(({ animalId }) => !animalId);
-    if (!whole) {
-      return {
-        date,
-        quantity: sumOf(animals),
-        // One that gave nothing, dry or sick, was not milked.
-        animalCount: animals.filter(({ quantity }) => quantity > 0).length,
-        brokenEggs: null,
-        withheld: sumOf(animals.filter(({ isWithheld }) => isWithheld)),
-        animals,
-      };
-    }
-    const quantity = whole.quantity.toNumber();
-    return {
-      date,
-      quantity,
-      animalCount: whole.animalCount ?? presentOn(movements, date),
-      brokenEggs: whole.brokenEggs,
-      // One treated animal spoils the milk of the whole tank.
-      withheld: caresOn(date) ? quantity : 0,
-      animals: [],
-    };
-  });
+  const from = dates.at(-1)?.date;
+  const days = from ? await readProductionDays(client, herd, { from }) : [];
   const end = new Date(today());
   return {
-    type,
+    type: productOf(herd.species),
     days,
     week: weekAverage(days, end),
     weekBefore: weekAverage(days, previousWeekEnd(end)),
   };
 }
-
-/** Liters have two decimals: adding them must not show others. */
-const sumOf = (rows: { quantity: number }[]): number =>
-  Number(rows.reduce((sum, { quantity }) => sum + quantity, 0).toFixed(2));

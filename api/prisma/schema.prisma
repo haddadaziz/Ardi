@@ -101,6 +101,7 @@ model Farm {
   inputItems  InputItem[]
   tasks       Task[]
   harvestLots HarvestLot[]
+  animalLots  AnimalLot[]
   buildings   Building[]
   herds       Herd[]
   animals     Animal[]
@@ -357,6 +358,7 @@ model Herd {
   breedings Breeding[]
   outputs   Production[]
   weighings Weighing[]
+  lots      AnimalLot[]
 
   // Target of the foreign keys that check the farm.
   @@unique([id, farmId])
@@ -428,6 +430,9 @@ model HerdMovement {
   date       DateTime         @db.Date
   /// Always positive: the type gives the direction. SQL: > 0, and 1 for a single animal.
   quantity   Int
+  /// What was paid or received for all these animals, in dirhams, for the manager.
+  /// SQL: >= 0, for a purchase, a sale or a slaughter only.
+  amount     Decimal?         @db.Decimal(12, 2)
   notes      String?
   /// Shared by the two sides of a transfer (SQL: present for a transfer only).
   transferId String?          @map("transfer_id") @db.Uuid
@@ -859,4 +864,31 @@ model HarvestLot {
   @@index([parcelId])
   @@index([cropRotationId])
   @@map("harvest_lots")
+}
+
+/// Eggs or milk put on sale. Whether the withdrawal periods were respected is never
+/// stored: src/harvests/animal-lots.service.ts.
+model AnimalLot {
+  id                    String         @id @default(uuid()) @db.Uuid
+  farmId                String         @map("farm_id") @db.Uuid
+  herdId                String         @map("herd_id") @db.Uuid
+  /// Drawn like the one of a harvest. SQL: capital letters and digits.
+  lotCode               String         @unique @map("lot_code")
+  type                  ProductionType
+  /// Laid or milked from this day to the other, both included. SQL: in order.
+  firstDay              DateTime       @map("first_day") @db.Date
+  lastDay               DateTime       @map("last_day") @db.Date
+  /// Liters or eggs. SQL: > 0, and whole for eggs.
+  quantity              Decimal        @db.Decimal(12, 2)
+  qualityGrade          QualityGrade   @map("quality_grade")
+  /// Dirhams for a liter or an egg, for the manager. SQL: >= 0.
+  estimatedPricePerUnit Decimal?       @map("estimated_price_per_unit") @db.Decimal(12, 3)
+  actualPricePerUnit    Decimal?       @map("actual_price_per_unit") @db.Decimal(12, 3)
+
+  farm Farm @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  herd Herd @relation(fields: [herdId, farmId], references: [id, farmId], onDelete: Restrict)
+
+  @@index([farmId, lastDay])
+  @@index([herdId])
+  @@map("animal_lots")
 }

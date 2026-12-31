@@ -20,9 +20,11 @@ import type {
   HerdDetail,
   RecordMovementDto,
   StartGrazingDto,
+  UpdateMovementDto,
 } from './herd.dto.js';
 import { readHerd } from './herds.service.js';
 import { findHerd, lockLivestock } from './livestock-rules.js';
+import { requireTrade, shareAmount } from './trade.js';
 
 /** Everything that makes the number of animals, or their place, change. */
 @Injectable()
@@ -36,6 +38,7 @@ export class MovementsService {
     dto: RecordMovementDto,
   ): Promise<HerdDetail> {
     requireRole(role, dto.type);
+    requireTrade(dto.type, dto.amount);
     return this.change(farmId, herdId, async (tx, herd) => {
       const target =
         dto.type === 'TRANSFER' ? await findTarget(tx, herd, dto) : null;
@@ -44,18 +47,27 @@ export class MovementsService {
     });
   }
 
+  /** The price is often known later, and says nothing about the number of animals. */
+  price(
+    farmId: string,
+    herdId: string,
+    id: string,
+    { amount }: UpdateMovementDto,
+  ): Promise<HerdDetail> {
+    return this.change(farmId, herdId, async (tx) => {
+      const { type } = await findMovement(tx, herdId, id);
+      requireTrade(type, amount);
+      await tx.herdMovement.update({
+        where: { id },
+        data: { amount: amount ?? null },
+      });
+    });
+  }
+
   /** Takes back a movement written by mistake, and the other side of a transfer. */
   remove(farmId: string, herdId: string, id: string): Promise<HerdDetail> {
     return this.change(farmId, herdId, async (tx) => {
-      const movement = await tx.herdMovement.findFirst({
-        where: { id, herdId },
-      });
-      if (!movement) {
-        throw new NotFoundException({
-          code: 'MOVEMENT_NOT_FOUND',
-          message: 'This movement does not exist',
-        });
-      }
+      const movement = await findMovement(tx, herdId, id);
       const sides = movement.transferId
         ? await tx.herdMovement.findMany({
             where: { transferId: movement.transferId },
@@ -178,6 +190,23 @@ export function requireRole(role: UserRole, type: string): void {
 export const isForMeat = (type: string): boolean =>
   type === 'SALE' || type === 'SLAUGHTER';
 
+async function findMovement(
+  client: Prisma.TransactionClient,
+  herdId: string,
+  id: string,
+): Promise<HerdMovement> {
+  const movement = await client.herdMovement.findFirst({
+    where: { id, herdId },
+  });
+  if (!movement) {
+    throw new NotFoundException({
+      code: 'MOVEMENT_NOT_FOUND',
+      message: 'This movement does not exist',
+    });
+  }
+  return movement;
+}
+
 async function findTarget(
   client: Prisma.TransactionClient,
   herd: Herd,
@@ -207,7 +236,7 @@ async function moveBatch(
   client: Prisma.TransactionClient,
   herd: Herd,
   target: Herd | null,
-  { type, date, quantity, animalIds, notes }: RecordMovementDto,
+  { type, date, quantity, animalIds, amount, notes }: RecordMovementDto,
 ): Promise<void> {
   if (!quantity || animalIds) {
     throw invalidField(
@@ -222,6 +251,7 @@ async function moveBatch(
     type,
     date: day,
     quantity,
+    amount,
     notes,
   });
   await requirePossible(client, herd.id);
@@ -231,7 +261,7 @@ async function moveAnimals(
   client: Prisma.TransactionClient,
   herd: Herd,
   target: Herd | null,
-  { type, date, quantity, animalIds, notes }: RecordMovementDto,
+  { type, date, quantity, animalIds, amount, notes }: RecordMovementDto,
 ): Promise<void> {
   if (isEntry(type)) {
     throw invalidField(
@@ -262,7 +292,8 @@ async function moveAnimals(
   if (isForMeat(type)) {
     await refuseWithdrawal(client, herd, 'MEAT', day, animalIds);
   }
-  for (const { id, movements } of animals) {
+  const amounts = shareAmount(amount, animals.length);
+  for (const [index, { id, movements }] of animals.entries()) {
     if (movements.some(({ type }) => isExit(type))) {
       throw conflict('ANIMAL_GONE', 'An animal has already left the farm');
     }
@@ -277,6 +308,7 @@ async function moveAnimals(
       type,
       date: day,
       quantity: 1,
+      amount: amounts[index],
       notes,
       animalId: id,
     });
@@ -299,6 +331,7 @@ async function writeMovement(
     ...values
   }: Pick<HerdMovement, 'date' | 'quantity'> & {
     type: RecordMovementDto['type'];
+    amount?: number | null;
     notes?: string | null;
     animalId?: string;
   },

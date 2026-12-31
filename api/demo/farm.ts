@@ -1,6 +1,8 @@
 import type { INestApplicationContext, Type } from '@nestjs/common';
 import { DiseasesService } from '../src/animal-health/diseases.service.js';
+import type { SaveAnimalLotDto } from '../src/harvests/animal-lot.dto.js';
 import type { LotWithCrop } from '../src/harvests/harvest.dto.js';
+import { AnimalLotsService } from '../src/harvests/animal-lots.service.js';
 import { HarvestsService } from '../src/harvests/harvests.service.js';
 import { AnimalsService } from '../src/livestock/animals.service.js';
 import { BreedingsService } from '../src/livestock/breedings.service.js';
@@ -53,6 +55,7 @@ export async function createDemoFarm(
   const items = await addStock(farm);
   const herds = await addLivestock(farm);
   const lotCode = await workOnParcels(farm, parcels, items);
+  await declareLots(farm, herds);
   await careForHerds(farm, herds, items);
   await feedHerds(farm, herds, items);
   await recordProductions(farm, herds);
@@ -74,6 +77,7 @@ function open(app: INestApplicationContext, team: DemoTeam) {
     stock: get(StockService),
     tasks: get(TasksService),
     harvests: get(HarvestsService),
+    animalLots: get(AnimalLotsService),
     buildings: get(BuildingsService),
     herds: get(HerdsService),
     animals: get(AnimalsService),
@@ -333,6 +337,7 @@ async function addLivestock(farm: DemoFarm) {
     type: 'SALE',
     date: daysAgo(18),
     animalIds: [calf],
+    amount: 9500,
     notes: 'Vendu au souk',
   });
 
@@ -343,7 +348,12 @@ async function addLivestock(farm: DemoFarm) {
     breed: 'Sardi',
     origin: 'Souk de Settat',
     buildingId: sheepfold.id,
-    entry: { type: 'PURCHASE', date: daysAgo(330), quantity: 34 },
+    entry: {
+      type: 'PURCHASE',
+      date: daysAgo(330),
+      quantity: 34,
+      amount: 40800,
+    },
   });
   const hens = await herds.create(farmId, {
     name: 'Pondeuses',
@@ -352,7 +362,12 @@ async function addLivestock(farm: DemoFarm) {
     breed: 'Isa Brown',
     origin: 'Couvoir de Marrakech',
     buildingId: henhouse.id,
-    entry: { type: 'PURCHASE', date: daysAgo(150), quantity: 600 },
+    entry: {
+      type: 'PURCHASE',
+      date: daysAgo(150),
+      quantity: 600,
+      amount: 33000,
+    },
   });
   const count = (
     herdId: string,
@@ -360,19 +375,21 @@ async function addLivestock(farm: DemoFarm) {
     day: number,
     quantity: number,
     notes?: string,
+    amount?: number,
   ) =>
     movements.record(farmId, herdId, manager.role, {
       type,
       date: daysAgo(day),
       quantity,
       notes,
+      amount,
     });
   await breedAnimals(farm, cows.herd.id, sheep.herd.id, {
     louiza,
     rahma,
     zina,
   });
-  await count(sheep.herd.id, 'SALE', 10, 5, 'Agneaux vendus au souk');
+  await count(sheep.herd.id, 'SALE', 10, 5, 'Agneaux vendus au souk', 7250);
   await count(hens.herd.id, 'DEATH', 80, 4);
   // More than 3 % in a week: the abnormal mortality.
   await count(hens.herd.id, 'DEATH', 4, 9);
@@ -385,7 +402,7 @@ async function addLivestock(farm: DemoFarm) {
     tracking: 'BATCH',
     breed: 'Beldi croisé',
     origin: 'Couvoir de Marrakech',
-    entry: { type: 'PURCHASE', date: daysAgo(35), quantity: 180 },
+    entry: { type: 'PURCHASE', date: daysAgo(35), quantity: 180, amount: 1620 },
   });
 
   return {
@@ -641,6 +658,39 @@ async function workOnParcels(
   }
 }
 
+/** The eggs and the milk sold during the month, before the last cares. */
+async function declareLots(
+  farm: DemoFarm,
+  { cows, hens }: Ids<typeof addLivestock>,
+): Promise<void> {
+  const declare = declarer(farm);
+  await declare(hens, 28, 22, 3650, { actualPricePerUnit: 1.1 });
+  await declare(hens, 21, 15, 3660, { actualPricePerUnit: 1.15 });
+  await declare(hens, 14, 8, 3640, { actualPricePerUnit: 1.15 });
+  // The hens are treated on its last day: its page says that the wait is not respected.
+  await declare(hens, 7, 1, 3400, { estimatedPricePerUnit: 1.2 });
+  await declare(cows, 30, 21, 735, { actualPricePerUnit: 4.6 });
+  await declare(cows, 20, 11, 740, { actualPricePerUnit: 4.6 });
+  await declare(cows, 10, 4, 515, { estimatedPricePerUnit: 4.7 });
+}
+
+const declarer =
+  ({ farmId, manager, animalLots }: DemoFarm) =>
+  (
+    herdId: string,
+    firstDay: number,
+    lastDay: number,
+    quantity: number,
+    prices: Partial<SaveAnimalLotDto> = {},
+  ) =>
+    animalLots.create(manager, farmId, herdId, {
+      firstDay: daysAgo(firstDay),
+      lastDay: daysAgo(lastDay),
+      quantity,
+      qualityGrade: 'A',
+      ...prices,
+    });
+
 /**
  * The health record. These withdrawal periods are examples made to be seen in Ardi, not
  * veterinary values.
@@ -745,9 +795,10 @@ const RECORDED_DAYS = 30;
 
 /** The milk and the eggs of a month, then a few weights. */
 async function recordProductions(
-  { farmId, productions, weighings }: DemoFarm,
-  { cows, hens, broilers, milked, amira }: Ids<typeof addLivestock>,
+  farm: DemoFarm,
+  { cows, sheep, hens, broilers, milked, amira }: Ids<typeof addLivestock>,
 ): Promise<void> {
+  const { farmId, productions, weighings } = farm;
   // The same small ups and downs each time, so that the farm is always the same.
   const wave = (day: number, step: number) => Math.sin(day * step);
   const liters = (value: number) => Math.round(value * 2) / 2;
@@ -773,6 +824,14 @@ async function recordProductions(
     });
   }
 
+  // Without the milk of the treated cow. Its price is not known yet.
+  await declarer(farm)(cows, 2, 1, 110);
+
+  await weighings.record(farmId, sheep, {
+    date: daysAgo(12),
+    weightKg: 36,
+    animalCount: 8,
+  });
   for (const [day, weightKg] of [
     [35, 0.045],
     [21, 0.36],

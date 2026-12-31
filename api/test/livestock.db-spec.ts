@@ -588,6 +588,65 @@ describe('Livestock', () => {
     await add({ entryType: 'BIRTH' }).expect(201);
   });
 
+  it('keeps what the animals were bought and sold for, for the manager only', async () => {
+    const manager = await managerWithFarm();
+    const technician = await technicianOf(manager);
+    const cows = await createHerd(manager, COWS);
+    const bought = { entryType: 'PURCHASE', amount: 14000.5 };
+    const first = await addAnimal(manager, cows.id, bought);
+    const second = await addAnimal(manager, cows.id);
+    const path = `herds/${cows.id}/movements`;
+    const sale = {
+      type: 'SALE',
+      date: '2026-12-01',
+      animalIds: [first.id, second.id],
+    };
+    const { body } = await call('post', path, manager, {
+      ...sale,
+      amount: 100.01,
+    }).expect(201);
+    const { movements } = body as HerdDetailDto;
+    const sales = movements.filter(({ type }) => type === 'SALE');
+    expect(sales.map(({ amount }) => amount).toSorted()).toEqual([50, 50.01]);
+    const purchase = movements.find(({ type }) => type === 'PURCHASE')!;
+    expect(purchase.amount).toBe(14000.5);
+
+    // Known later, then corrected.
+    const price = (id: string, amount: number | null, user = manager) =>
+      call('patch', `${path}/${id}`, user, { amount });
+    await price(sales[0].id, 8000).expect(200);
+    const { body: cleared } = await price(sales[0].id, null).expect(200);
+    expect(
+      (cleared as HerdDetailDto).movements.find(({ id }) => id === sales[0].id),
+    ).toMatchObject({ amount: null, quantity: 1 });
+    await price(sales[0].id, -1).expect(400);
+    await price(sales[0].id, 1, technician).expect(403);
+    await price(sales[0].id, 1, await managerWithFarm()).expect(404);
+
+    const { body: seen } = await call(
+      'get',
+      `herds/${cows.id}`,
+      technician,
+    ).expect(200);
+    expect(
+      (seen as HerdDetailDto).movements.map(({ amount }) => amount),
+    ).toEqual(movements.map(() => null));
+
+    // A birth and a death have no price, even written by the manager.
+    const hens = await createHerd(manager, HENS);
+    const { body: refused } = await call(
+      'post',
+      `herds/${hens.id}/movements`,
+      manager,
+      { type: 'DEATH', date: '2026-12-01', quantity: 1, amount: 5 },
+    ).expect(400);
+    expect(refused.fields[0].field).toBe('amount');
+    await call('post', 'herds', manager, {
+      ...HENS,
+      entry: { ...HENS.entry, type: 'INITIAL', amount: 5 },
+    }).expect(400);
+  });
+
   it('stays out of reach of another farm', async () => {
     const manager = await managerWithFarm();
     const other = await managerWithFarm();
