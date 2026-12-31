@@ -32,7 +32,7 @@ export function CopyButton({ label, getText }: CopyButtonProps) {
     <button
       type="button"
       onClick={copy}
-      className="min-h-9 cursor-pointer rounded-xl font-semibold text-lime underline-offset-4 hover:underline"
+      className="min-h-9 max-lg:min-h-11 cursor-pointer rounded-xl font-semibold text-lime underline-offset-4 hover:underline"
     >
       <span aria-live="polite">{status === "idle" ? label : t(status)}</span>
     </button>

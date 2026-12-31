@@ -77,11 +77,11 @@ function BlockedRow(props: { parcel: Pick<Parcel, "id" | "name">; dar: Dar }) {
     >
       <span className="min-w-0 grow">
         <span className="block truncate font-semibold">{parcel.name}</span>
-        <span className="block truncate text-sm text-muted">
+        <span className="block text-sm text-pretty wrap-anywhere text-muted">
           {t("treated", { title: dar.title, day: showDay(dar.treatedOn) })}
         </span>
       </span>
-      <span className="shrink-0 text-sm font-semibold text-alert">
+      <span className="max-w-2/5 shrink-0 text-end text-sm font-semibold text-pretty text-alert">
         {t("before", { day: showDay(dar.endDate) })}
       </span>
     </Link>

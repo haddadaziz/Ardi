@@ -48,7 +48,7 @@ export function AlertCard({ alert, hasPlaces = false }: AlertCardProps) {
         </span>
       </h3>
       {(hasPlaces || places.some(({ stage }) => isSensitive(stage))) && (
-        <p className="mt-2 text-sm">
+        <p className="mt-2 text-sm max-lg:leading-8">
           {places.map(({ id, kind, stage }, index) => (
             <span key={id}>
               {index > 0 && ", "}
@@ -63,7 +63,7 @@ export function AlertCard({ alert, hasPlaces = false }: AlertCardProps) {
                     event.pointerType === "mouse" && point(id)
                   }
                   onPointerLeave={() => point(null)}
-                  className={linkStyle}
+                  className={`py-1.5 ${linkStyle}`}
                 >
                   {nameOf(id)}
                 </Link>
@@ -103,7 +103,7 @@ export function AlertCard({ alert, hasPlaces = false }: AlertCardProps) {
             <Link
               key={id}
               href={`/interventions/${id}`}
-              className={`block py-1 wrap-anywhere text-lime ${linkStyle}`}
+              className={`block py-1 max-lg:py-3 wrap-anywhere text-lime ${linkStyle}`}
             >
               {t("taskOn", { title, day: showDay(scheduledDate) })}
             </Link>

@@ -9,6 +9,7 @@ import { useCropName } from "@/components/parcels/use-crop-name";
 import { useAmounts } from "@/components/stock/use-amounts";
 import { DayMark } from "@/components/tasks/parts";
 import { buttonStyle } from "@/components/ui/button";
+import { Details } from "@/components/ui/details";
 import type { Dar, HarvestLot } from "@/lib/api";
 import { daysBetween } from "@/lib/days";
 
@@ -101,8 +102,8 @@ export function LotRow({ lot }: { lot: HarvestLot }) {
         <span className="block truncate font-semibold">
           {cropName(cropCode)}
         </span>
-        <span className="block truncate text-sm text-muted">
-          {[parcel?.name, lotCode].filter(Boolean).join(" · ")}
+        <span className="block text-sm text-muted">
+          <Details parts={[parcel?.name, lotCode]} />
         </span>
       </span>
       <span className="shrink-0 text-end">

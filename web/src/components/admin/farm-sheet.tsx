@@ -18,7 +18,7 @@ export function FarmSheet({ farm }: { farm: SupervisedFarmDetail }) {
       <div>
         <Link
           href="/administration"
-          className="mb-2 inline-flex min-h-9 items-center font-semibold text-lime underline-offset-4 hover:underline"
+          className="mb-2 inline-flex min-h-9 max-lg:min-h-11 items-center font-semibold text-lime underline-offset-4 hover:underline"
         >
           {t("back")}
         </Link>

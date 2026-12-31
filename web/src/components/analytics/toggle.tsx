@@ -19,7 +19,7 @@ export function Toggle<T extends string>(props: ToggleProps<T>) {
           type="button"
           aria-pressed={value === props.value}
           onClick={() => props.onChange(value)}
-          className="min-h-10 grow cursor-pointer rounded-xl px-3 font-semibold whitespace-nowrap text-muted transition-colors duration-200 hover:text-ink aria-pressed:bg-ground aria-pressed:text-ink"
+          className="min-h-10 grow cursor-pointer rounded-xl px-1.5 sm:px-3 font-semibold whitespace-nowrap text-muted transition-colors duration-200 hover:text-ink aria-pressed:bg-ground aria-pressed:text-ink"
         >
           {label}
         </button>

@@ -221,12 +221,14 @@ function LaborCost({ task, labor }: { task: Task; labor: Labor }) {
           {t("laborDetail", { amount, price: showMoney(unitCost) })}
         </span>
       )}
-      <Link
-        href={`/interventions/${task.id}/main-d-oeuvre`}
-        className={`${linkStyle} block text-sm`}
-      >
-        {t(isPriced ? "editPrice" : "addPrice")}
-      </Link>
+      <span className="block text-sm">
+        <Link
+          href={`/interventions/${task.id}/main-d-oeuvre`}
+          className={linkStyle}
+        >
+          {t(isPriced ? "editPrice" : "addPrice")}
+        </Link>
+      </span>
     </>
   );
 }

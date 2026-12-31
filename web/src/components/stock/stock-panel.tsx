@@ -136,9 +136,9 @@ function ItemRow({ item, isLow }: { item: StockItem; isLow?: boolean }) {
       className="flex min-h-11 items-center gap-3 rounded-2xl px-3 py-2 transition-colors duration-200 hover:bg-surface"
     >
       <span className="min-w-0 grow">
-        <span className="block truncate font-semibold">{name}</span>
+        <span className="block font-semibold wrap-anywhere">{name}</span>
         {isLow && (
-          <span className="block truncate text-sm text-muted">
+          <span className="block text-sm wrap-anywhere text-muted">
             {[
               t(`categories.${category}`),
               t("thresholdOf", {

@@ -11,6 +11,7 @@ import { PageHeading } from "@/components/page-heading";
 import { DayMark } from "@/components/tasks/parts";
 import { useAnimalProductName } from "@/components/traceability/use-product-name";
 import { buttonStyle } from "@/components/ui/button";
+import { Details } from "@/components/ui/details";
 import type { AnimalLot, Dar } from "@/lib/api";
 
 /** Eggs are sold by the tray. */
@@ -117,8 +118,8 @@ function LotRow({ lot }: { lot: AnimalLot }) {
       <DayMark day={lastDay} />
       <span className="min-w-0 grow">
         <span className="block truncate font-semibold">{product}</span>
-        <span className="block truncate text-sm text-muted">
-          {[herd?.name, lotCode].filter(Boolean).join(" · ")}
+        <span className="block text-sm text-muted">
+          <Details parts={[herd?.name, lotCode]} />
         </span>
       </span>
       <span className="shrink-0 text-end">

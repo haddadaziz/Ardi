@@ -137,7 +137,7 @@ function Expected(props: { breeding: Breeding; today: string }) {
             {animalId ? (
               <Link
                 href={`/elevage/troupeaux/${herdId}/animaux/${animalId}`}
-                className="underline-offset-4 hover:underline"
+                className="py-2.5 underline-offset-4 hover:underline"
               >
                 {nameOf(breeding)}
               </Link>

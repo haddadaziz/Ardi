@@ -36,6 +36,7 @@ import type { FarmMapHandle } from "./farm-map";
 import type { Colours } from "./map-scene";
 import { MapContext, type Place, type Placing } from "./map-context";
 import { useMyPosition } from "./use-my-position";
+import { usePanelScroll } from "./use-panel-scroll";
 
 /** Loaded apart: the other pages do without the code of the map. */
 const FarmMap = dynamic(() => import("./farm-map"), { ssr: false });
@@ -88,6 +89,7 @@ export function MapShell({
   const { here, startLocating, stopLocating } = useMyPosition();
   const map = useRef<FarmMapHandle>(null);
   const panel = useRef<HTMLElement>(null);
+  usePanelScroll(panel);
 
   const goTo = useCallback(
     (target: Position | Bounds) => map.current?.goTo(target),

@@ -280,7 +280,7 @@ function Unpriced({ result }: { result: Profitability }) {
           {text}{" "}
           <Link
             href={href}
-            className="font-semibold underline-offset-4 hover:underline"
+            className="py-3 font-semibold underline-offset-4 hover:underline"
           >
             {link}
           </Link>
