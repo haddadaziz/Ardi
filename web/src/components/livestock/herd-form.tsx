@@ -11,6 +11,7 @@ import { FormAlert } from "@/components/ui/form-alert";
 import { useForm } from "@/components/ui/use-form";
 import type { Herd, HerdTracking, Species } from "@/lib/api";
 import { Missing, Remove } from "./parts";
+import { PriceField } from "./price-field";
 
 const speciesList: Species[] = ["CATTLE", "SHEEP", "GOAT", "POULTRY", "CAMEL"];
 
@@ -41,6 +42,7 @@ export function HerdForm({ herd, buildingId, today }: HerdFormProps) {
   const { state, isPending, fieldErrors, formProps } = useForm(saveHerd);
   const [species, setSpecies] = useState<Species | "">("");
   const [choice, setChoice] = useState<HerdTracking>("BATCH");
+  const [entryType, setEntryType] = useState("PURCHASE");
   const tracking = species && (imposedTracking[species] ?? choice);
   const home = herd ? herd.buildingId : buildingId;
   const exit = herd
@@ -148,11 +150,13 @@ export function HerdForm({ herd, buildingId, today }: HerdFormProps) {
                   defaultValue={today}
                   error={fieldErrors.date && t("errors.date")}
                 />
-                <div className="col-span-2">
+                <div className={entryType === "PURCHASE" ? "" : "col-span-2"}>
                   <SelectField
+                    isNarrow
                     label={t("entryType")}
                     name="entryType"
-                    defaultValue="PURCHASE"
+                    value={entryType}
+                    onChange={(event) => setEntryType(event.target.value)}
                   >
                     {(["PURCHASE", "INITIAL", "BIRTH"] as const).map((type) => (
                       <option key={type} value={type}>
@@ -161,6 +165,12 @@ export function HerdForm({ herd, buildingId, today }: HerdFormProps) {
                     ))}
                   </SelectField>
                 </div>
+                {entryType === "PURCHASE" && (
+                  <PriceField
+                    isPurchase
+                    error={fieldErrors["entry.amount"] ?? fieldErrors.amount}
+                  />
+                )}
               </div>
             ) : (
               <p className="animate-reveal text-sm text-pretty text-muted">

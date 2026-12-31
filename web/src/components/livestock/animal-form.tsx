@@ -12,6 +12,7 @@ import { FormAlert } from "@/components/ui/form-alert";
 import { useForm } from "@/components/ui/use-form";
 import type { Animal, EntryType, HerdDetail } from "@/lib/api";
 import { Missing, Remove } from "./parts";
+import { PriceField } from "./price-field";
 
 type AnimalFormProps = {
   herd: HerdDetail | null;
@@ -182,6 +183,9 @@ function Form({
             defaultValue={animal?.breed ?? undefined}
           />
         </div>
+        {!animal && entryType === "PURCHASE" && (
+          <PriceField isPurchase error={fieldErrors.amount} />
+        )}
         <Field
           label={t("nationalId")}
           name="nationalId"

@@ -10,9 +10,10 @@ import { useShowPlace } from "@/components/tasks/task-sheet";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { FormAlert } from "@/components/ui/form-alert";
-import type { HarvestLot } from "@/lib/api";
+import type { AnimalLot, HarvestLot } from "@/lib/api";
 import type { QrCode } from "@/lib/public-lots";
 import { downloadQr } from "./download-qr";
+import { useLotOrigin } from "@/components/animal-lots/parts";
 import { useProductName } from "./use-product-name";
 
 /** Labels on an A4 sheet, for the crates of a lot. */
@@ -21,13 +22,66 @@ const SHEET = 12;
 const noticeStyle =
   "rounded-2xl border border-alert/40 bg-alert/10 px-4 py-3 text-sm text-pretty";
 
+/** What is printed under the QR code, whatever the product. */
+type Label = { lotCode: string; product: string; days: string };
+
 export function LotQr({ lot, qr }: { lot: HarvestLot; qr: QrCode }) {
   const t = useTranslations("LotQr");
   const productName = useProductName();
-  const { id, lotCode, parcelId, brokenDar } = lot;
+  const showDay = useShowDay();
+  const { id, lotCode, parcelId, cropCode, harvestDate, brokenDar } = lot;
+  useShowPlace({ parcelId, herdId: null });
+  return (
+    <QrPage
+      label={{
+        lotCode,
+        product: productName(cropCode),
+        days: t("harvested", { day: showDay(harvestDate) }),
+      }}
+      qr={qr}
+      exit={`/recoltes/${id}`}
+      warning={brokenDar && t("brokenDar")}
+    />
+  );
+}
+
+export function AnimalLotQr({ lot, qr }: { lot: AnimalLot; qr: QrCode }) {
+  const t = useTranslations("LotQr");
+  const showDay = useShowDay();
+  const { product } = useLotOrigin()(lot);
+  const { id, lotCode, herdId, type, firstDay, lastDay } = lot;
+  useShowPlace({ parcelId: null, herdId });
+  return (
+    <QrPage
+      label={{
+        lotCode,
+        product,
+        days:
+          firstDay === lastDay
+            ? t(`onDay.${type}`, { day: showDay(firstDay) })
+            : t(`onDays.${type}`, {
+                from: showDay(firstDay),
+                to: showDay(lastDay),
+              }),
+      }}
+      qr={qr}
+      exit={`/elevage/lots/${id}`}
+      warning={lot.brokenWithdrawal && t("brokenWithdrawal")}
+    />
+  );
+}
+
+function QrPage(props: {
+  label: Label;
+  qr: QrCode;
+  exit: string;
+  warning: string | null;
+}) {
+  const { label, qr, exit, warning } = props;
+  const { lotCode, product } = label;
+  const t = useTranslations("LotQr");
   const [labels, setLabels] = useState(0);
   const [hasFailed, setHasFailed] = useState(false);
-  useShowPlace({ parcelId, herdId: null });
 
   /** The labels must be in the page before the browser reads it. */
   function print(count: number) {
@@ -48,11 +102,11 @@ export function LotQr({ lot, qr }: { lot: HarvestLot; qr: QrCode }) {
     <div className="animate-rise space-y-3 px-5">
       <RotationHeader
         title={t("title")}
-        subtitle={productName(lot.cropCode)}
-        exit={`/recoltes/${id}`}
+        subtitle={product}
+        exit={exit}
         exitLabel={t("back")}
       />
-      {brokenDar && <p className={noticeStyle}>{t("brokenDar")}</p>}
+      {warning && <p className={noticeStyle}>{warning}</p>}
       {qr.isLocal && <p className={noticeStyle}>{t("local")}</p>}
       <div className="mx-auto w-52 rounded-2xl bg-white p-1 pb-3 text-center text-black">
         <QrImage qr={qr} label={t("image", { code: lotCode })} />
@@ -80,7 +134,7 @@ export function LotQr({ lot, qr }: { lot: HarvestLot; qr: QrCode }) {
           ))}
         </div>
       </fieldset>
-      {labels > 0 && <Labels lot={lot} qr={qr} count={labels} />}
+      {labels > 0 && <Labels label={label} qr={qr} count={labels} />}
     </div>
   );
 }
@@ -101,12 +155,9 @@ function QrImage({ qr, label }: { qr: QrCode; label?: string }) {
 }
 
 /** Beside the page and only on paper, see .labels in globals.css. */
-function Labels(props: { lot: HarvestLot; qr: QrCode; count: number }) {
-  const { lot, qr, count } = props;
-  const t = useTranslations("LotQr");
+function Labels(props: { label: Label; qr: QrCode; count: number }) {
+  const { label, qr, count } = props;
   const tRegions = useTranslations("Regions");
-  const productName = useProductName();
-  const showDay = useShowDay();
   const { farm } = useFarmMap();
   // As on the public page: the name of a single farm is often the one of a person.
   const origin = [
@@ -117,11 +168,11 @@ function Labels(props: { lot: HarvestLot; qr: QrCode; count: number }) {
     <div aria-hidden="true" className="labels" data-single={count === 1}>
       {Array.from({ length: count }, (_, index) => (
         <div key={index} className="label">
-          <p className="label-title">{productName(lot.cropCode)}</p>
+          <p className="label-title">{label.product}</p>
           <p>{origin.filter(Boolean).join(" · ")}</p>
-          <p>{t("harvested", { day: showDay(lot.harvestDate) })}</p>
+          <p>{label.days}</p>
           <QrImage qr={qr} />
-          <p className="label-code">{lot.lotCode}</p>
+          <p className="label-code">{label.lotCode}</p>
         </div>
       ))}
     </div>,

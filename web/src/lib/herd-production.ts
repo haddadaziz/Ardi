@@ -1,5 +1,11 @@
 import "server-only";
-import type { Breeding, HerdFeeding, HerdGrowth, HerdProduction } from "./api";
+import type {
+  AnimalLot,
+  Breeding,
+  HerdFeeding,
+  HerdGrowth,
+  HerdProduction,
+} from "./api";
 import { readOrNull } from "./field-work";
 
 const herdPath = (id: string) => `/herds/${encodeURIComponent(id)}`;
@@ -16,6 +22,16 @@ export const readProduction = (herdId: string) =>
 
 export const readGrowth = (herdId: string) =>
   readOrNull<HerdGrowth>(`${herdPath(herdId)}/weighings`);
+
+/** Null for a lot that does not exist: its page says so. */
+export const readAnimalLot = (id: string) =>
+  readOrNull<AnimalLot>(`/animal-lots/${encodeURIComponent(id)}`);
+
+/** The eggs and the milk of the farm, or of one of its herds. */
+export const readAnimalLots = async (herdId?: string) =>
+  (await readOrNull<AnimalLot[]>(
+    `/animal-lots${herdId ? `?herdId=${encodeURIComponent(herdId)}` : ""}`,
+  )) ?? [];
 
 /** The births to come in the whole farm, the closest first. */
 export const readExpectedBirths = async () =>

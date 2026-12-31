@@ -214,7 +214,9 @@
     "MILK_IN_OTHER_HERD": "Le lait d'un de ces animaux est déjà noté dans un autre troupeau ce jour-là.",
     "WEIGHING_NOT_FOUND": "Cette pesée n'existe plus.",
     "ANIMAL_HAS_RECORDS": "Des saillies, du lait ou des pesées sont notés pour cet animal. Déclarez plutôt son départ.",
-    "HERD_HAS_RECORDS": "Des saillies, une production ou des pesées sont notées pour ce troupeau. Il ne peut pas être supprimé."
+    "HERD_HAS_RECORDS": "Des saillies, une production, des lots ou des pesées sont notés pour ce troupeau. Il ne peut pas être supprimé.",
+    "ANIMAL_LOT_NOT_FOUND": "Ce lot n'existe plus.",
+    "MILK_WITHHELD": "Un animal est sous délai d'attente ces jours-là : le lot dépasse le lait noté pour les autres. Notez d'abord le lait, ou réduisez la quantité."
   },
   "Error": {
     "title": "Le service ne répond pas",
@@ -712,7 +714,8 @@
       "herd": "Troupeau introuvable",
       "animal": "Animal introuvable",
       "hint": "Il n'existe plus, ou il appartient à une autre exploitation.",
-      "breeding": "Saillie introuvable"
+      "breeding": "Saillie introuvable",
+      "movement": "Mouvement introuvable"
     },
     "tasks": "Travaux",
     "seeTasks": "Voir et planifier",
@@ -726,7 +729,9 @@
     "weights": "Pesées",
     "seeBreeding": "Saillies et naissances",
     "seeWeights": "Poids et croissance",
-    "births": "Naissances attendues"
+    "births": "Naissances attendues",
+    "addPrice": "Ajouter le prix",
+    "priceOf": "Prix : {amount}. Modifier"
   },
   "BuildingForm": {
     "title": "Nouveau bâtiment",
@@ -850,6 +855,17 @@
       "mother": "Trop jeune",
       "isMother": "Cet animal a des petits : c'est une femelle."
     }
+  },
+  "AnimalPrice": {
+    "title": "Prix des animaux",
+    "paid": "Prix d'achat total",
+    "received": "Prix de vente total",
+    "each": "soit {amount} par animal",
+    "invalid": "Invalide",
+    "optional": "Facultatif",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…"
   },
   "AnimalHealth": {
     "title": "Carnet sanitaire",
@@ -1621,13 +1637,85 @@
       "price": "Invalide"
     }
   },
+  "AnimalLots": {
+    "title": "Lots d'œufs et de lait",
+    "back": "Retour aux lots",
+    "backToHarvests": "Retour aux récoltes",
+    "summary": "{count, plural, =0 {Aucun lot déclaré} one {# lot déclaré} other {# lots déclarés}}",
+    "empty": "Déclarez ce que vous vendez : chaque lot reçoit un code unique, et Ardi vérifie le délai d'attente des soins. Un lot se déclare depuis la page des œufs ou du lait d'un troupeau.",
+    "ofHerd": "Lots vendus",
+    "declare": "Déclarer un lot",
+    "seeAll": "Œufs et lait",
+    "season": "Campagne {season}",
+    "period": "Du {from} au {to}",
+    "herd": "Troupeau",
+    "days": {
+      "EGG": "Pondus",
+      "MILK": "Trait"
+    },
+    "day": "le {day}",
+    "range": "du {from} au {to}",
+    "grade": "Qualité {grade}",
+    "quality": "Qualité",
+    "withdrawal": "Délai d'attente",
+    "respected": "Respecté",
+    "notRespected": "Non respecté",
+    "late": "Hors délai",
+    "broken": "« {title} », fait le {treatedOn}, interdisait la vente avant le {endDate}. Ce soin a été enregistré après le lot.",
+    "seeCare": "Voir le soin",
+    "estimatedPrice": "Prix estimé",
+    "actualPrice": "Prix de vente",
+    "value": "Valeur",
+    "estimatedValue": "Valeur estimée",
+    "prices": {
+      "EGG": "{amount} DH/œuf",
+      "MILK": "{amount} DH/L"
+    },
+    "units": {
+      "EGG": "DH/œuf",
+      "MILK": "DH/L"
+    },
+    "quantityUnits": {
+      "EGG": "œufs",
+      "MILK": "L"
+    },
+    "tray": "le plateau de 30 : {amount}",
+    "edit": "Modifier",
+    "remove": "Supprimer",
+    "removeQuestion": "Supprimer ce lot ?",
+    "removeHint": "Pour une erreur de saisie seulement. Son code et son QR code ne serviront plus.",
+    "missing": "Lot introuvable",
+    "missingHint": "Il n'existe plus, ou il appartient à une autre exploitation.",
+    "qr": "QR code et fiche publique",
+    "form": {
+      "title": {
+        "EGG": "Déclarer un lot d'œufs",
+        "MILK": "Déclarer un lot de lait"
+      },
+      "editTitle": "Modifier le lot",
+      "firstDay": "Du",
+      "lastDay": "Au",
+      "quantity": "Quantité",
+      "noted": "Noté ces jours-là, bon à vendre : {amount}",
+      "notNoted": "Rien n'est noté pour ces jours.",
+      "optional": "Facultatif",
+      "value": "Valeur : {amount}",
+      "create": "Déclarer le lot",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "cancel": "Annuler",
+      "invalid": "Invalide",
+      "firstDayError": "Plus d'un mois ?"
+    },
+    "unpriced": "Sans prix"
+  },
   "Profitability": {
     "title": "Rentabilité",
-    "subtitle": "Ce que chaque culture a coûté et rapporté",
+    "subtitle": "Ce que les cultures et les troupeaux ont coûté et rapporté",
     "season": "Campagne",
-    "empty": "Rien à compter pour cette campagne. Les coûts viennent des interventions terminées, et les recettes des lots de récolte.",
-    "margin": "Marge nette des cultures",
-    "formula": "Recettes − (intrants + main-d'œuvre)",
+    "empty": "Rien à compter pour cette campagne. Les coûts viennent des interventions terminées et des animaux achetés, les recettes des lots et des ventes.",
+    "margin": "Marge nette de l'exploitation",
+    "formula": "Recettes − coûts",
     "revenue": "Recettes",
     "inputs": "Intrants",
     "labor": "Main-d'œuvre",
@@ -1637,14 +1725,14 @@
     "water": "Eau",
     "estimated": "dont {amount} estimés",
     "dirhams": "{amount} DH",
-    "perKg": "{amount} DH/kg",
     "cubicMeters": "{amount} m³",
-    "unpriced": "{count, plural, one {# lot n'a aucun prix : il manque aux recettes.} other {# lots n'ont aucun prix : ils manquent aux recettes.}}",
+    "unpriced": "{count, plural, one {# lot de récolte n'a aucun prix : il manque aux recettes.} other {# lots de récolte n'ont aucun prix : ils manquent aux recettes.}}",
     "seeLots": "Voir les récoltes",
     "groupBy": "Comparer par",
     "groups": {
       "parcels": "Parcelles",
-      "crops": "Cultures"
+      "crops": "Cultures",
+      "herds": "Troupeaux"
     },
     "measure": "Afficher",
     "measures": {
@@ -1661,24 +1749,57 @@
     "growing": "Pas encore de récolte : {names}. {count, plural, one {Sa marge est} other {Leurs marges sont}} négative{count, plural, one {} other {s}} en attendant.",
     "details": {
       "parcels": "Détail par parcelle",
-      "crops": "Détail par culture"
+      "crops": "Détail par culture",
+      "herds": "Détail par troupeau"
     },
     "tableHint": "En dirhams. Recettes au prix de vente, ou au prix estimé avant la vente.",
     "columns": {
       "parcels": "Parcelle",
       "crops": "Culture",
-      "costPerKg": "Coût/kg",
-      "margin": "Marge"
+      "margin": "Marge",
+      "herds": "Troupeau",
+      "purchases": "Achats",
+      "feed": "Aliments",
+      "care": "Soins",
+      "costPerUnit": "Coût unitaire",
+      "inputs": "Intrants",
+      "labor": "Main-d'œuvre"
     },
     "toCome": "À venir",
     "bare": "Sans culture",
     "others": {
       "title": "Dépenses non comptées",
-      "hint": "Elles ne concernent aucune culture : la marge ci-dessus ne les comprend pas.",
-      "livestock": "Élevage : aliments, soins et main-d'œuvre",
+      "hint": "Elles ne concernent ni une culture ni un troupeau : la marge ci-dessus ne les comprend pas.",
       "losses": "Pertes de stock et écarts d'inventaire",
       "unassigned": "Sorties de stock sans intervention"
-    }
+    },
+    "marginOf": {
+      "crops": "Marge nette des cultures",
+      "livestock": "Marge nette de l'élevage"
+    },
+    "activities": {
+      "crops": "Cultures",
+      "livestock": "Élevage"
+    },
+    "purchases": "Animaux achetés",
+    "feed": "Aliments",
+    "care": "Soins et produits",
+    "unpricedAnimalLots": "{count, plural, one {# lot d'œufs ou de lait n'a aucun prix : il manque aux recettes.} other {# lots d'œufs ou de lait n'ont aucun prix : ils manquent aux recettes.}}",
+    "seeAnimalLots": "Voir ces lots",
+    "unpricedMovements": "{count, plural, one {# achat ou vente d'animaux n'a pas de prix : la marge n'en tient pas compte.} other {# achats ou ventes d'animaux n'ont pas de prix : la marge n'en tient pas compte.}}",
+    "seeHerd": "Voir le troupeau",
+    "perUnit": {
+      "MILK": "{amount} DH/L",
+      "EGG": "{amount} DH/œuf",
+      "MEAT": "{amount} DH/kg"
+    },
+    "emptyGroup": {
+      "crops": "Rien à compter pour les cultures de cette campagne.",
+      "herds": "Rien à compter pour les troupeaux de cette campagne."
+    },
+    "herdHint": "En dirhams, chaque dépense et chaque vente à sa date. Coût du litre sans l'achat des animaux, coût du kilo sur le poids vif.",
+    "noWeight": "Pas de coût au kilo pour {names} : il faut une pesée avant la vente.",
+    "unsold": "Pas encore de vente : {names}. {count, plural, one {Sa marge est} other {Leurs marges sont}} négative{count, plural, one {} other {s}} en attendant."
   },
   "Weather": {
     "title": "Météo",
@@ -1761,7 +1882,16 @@
     "labels": "{count, plural, one {# étiquette} other {# étiquettes}}",
     "harvested": "Récolté le {day}",
     "brokenDar": "La fiche publique dira que le délai avant récolte n'a pas été respecté.",
-    "local": "Ce QR code ne s'ouvre que sur cet ordinateur : réglez l'adresse du site (SITE_URL) avant d'imprimer."
+    "local": "Ce QR code ne s'ouvre que sur cet ordinateur : réglez l'adresse du site (SITE_URL) avant d'imprimer.",
+    "brokenWithdrawal": "La fiche publique dira que le délai d'attente n'a pas été respecté.",
+    "onDay": {
+      "EGG": "Pondus le {day}",
+      "MILK": "Trait le {day}"
+    },
+    "onDays": {
+      "EGG": "Pondus du {from} au {to}",
+      "MILK": "Trait du {from} au {to}"
+    }
   },
   "PublicLot": {
     "title": "Traçabilité d'un lot",
@@ -1787,7 +1917,35 @@
     },
     "source": "Informations enregistrées dans Ardi par l'exploitation.",
     "missing": "Lot introuvable",
-    "missingHint": "Vérifiez le code écrit sous le QR code. Ce lot a peut-être été supprimé par l'exploitation."
+    "missingHint": "Vérifiez le code écrit sous le QR code. Ce lot a peut-être été supprimé par l'exploitation.",
+    "animal": {
+      "days": {
+        "EGG": "Pondus",
+        "MILK": "Trait"
+      },
+      "day": "Le {day}",
+      "respected": "Délai d'attente respecté",
+      "notRespected": "Délai d'attente non respecté",
+      "noTreatment": "Aucun soin avec délai d'attente dans l'année.",
+      "treated": {
+        "EGG": "Soin le {treatedOn}, vente des œufs permise dès le {endDate}.",
+        "MILK": "Soin le {treatedOn}, vente du lait permise dès le {endDate}."
+      },
+      "setAside": "Un animal a été soigné le {treatedOn} : son lait est écarté jusqu'au {endDate}.",
+      "tooEarly": "Soin le {treatedOn}, vente permise seulement dès le {endDate}.",
+      "explain": "Le délai d'attente est le temps à attendre après un soin vétérinaire avant de vendre les œufs ou le lait.",
+      "history": "La vie du troupeau",
+      "last": {
+        "EGG": "Ponte",
+        "MILK": "Traite"
+      },
+      "steps": {
+        "FEEDING": "{count, plural, one {Distribution d'aliment} other {# distributions d'aliment}}",
+        "VACCINATION": "{count, plural, one {Vaccination} other {# vaccinations}}",
+        "VET_TREATMENT": "{count, plural, one {Traitement vétérinaire} other {# traitements vétérinaires}}",
+        "VET_VISIT": "{count, plural, one {Visite du vétérinaire} other {# visites du vétérinaire}}"
+      }
+    }
   },
   "Products": {
     "SOFT_WHEAT": "Blé tendre",
@@ -1810,5 +1968,9 @@
     "ALMOND": "Amandes",
     "GRAPEVINE": "Raisin",
     "DATE_PALM": "Dattes"
+  },
+  "AnimalProducts": {
+    "EGG": "Œufs",
+    "MILK": "{species, select, CATTLE {Lait de vache} SHEEP {Lait de brebis} GOAT {Lait de chèvre} CAMEL {Lait de chamelle} other {Lait}}"
   }
 }

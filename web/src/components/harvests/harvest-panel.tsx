@@ -15,7 +15,8 @@ import { DarNotice, LotRow } from "./parts";
 /** Every lot of the farm, after the parcels that cannot be harvested yet. */
 export function HarvestPanel({ lots }: { lots: HarvestLot[] }) {
   const t = useTranslations("Harvests");
-  const { parcels } = useFarmMap();
+  const tLots = useTranslations("AnimalLots");
+  const { parcels, herds } = useFarmMap();
   const blocked = parcels
     .flatMap(({ dar, isArchived, ...parcel }) =>
       dar && !isArchived ? { ...parcel, dar } : [],
@@ -29,9 +30,16 @@ export function HarvestPanel({ lots }: { lots: HarvestLot[] }) {
           title={t("title")}
           subtitle={t("summary", { count: lots.length })}
         />
-        <Link href="/recoltes/nouvelle" className={buttonStyle("primary")}>
-          {t("declare")}
-        </Link>
+        <div className="flex flex-wrap gap-3 *:grow *:whitespace-nowrap">
+          <Link href="/recoltes/nouvelle" className={buttonStyle("primary")}>
+            {t("declare")}
+          </Link>
+          {herds.length > 0 && (
+            <Link href="/elevage/lots" className={buttonStyle("outline")}>
+              {tLots("seeAll")}
+            </Link>
+          )}
+        </div>
       </div>
       <div className="space-y-3 px-2">
         {blocked.length > 0 && (
@@ -123,7 +131,9 @@ function Lots({ lots }: { lots: HarvestLot[] }) {
   const t = useTranslations("Harvests");
   return [...new Set(lots.map(({ season }) => season))].map((season) => (
     <section key={season}>
-      <h2 className="px-3 pb-1 text-sm text-muted">{t("season", { season })}</h2>
+      <h2 className="px-3 pb-1 text-sm text-muted">
+        {t("season", { season })}
+      </h2>
       <Rows
         rows={lots
           .filter((lot) => lot.season === season)

@@ -6,3 +6,6 @@ export const todayInMorocco = () =>
 
 export const daysBetween = (from: string, to: string) =>
   (Date.parse(to) - Date.parse(from)) / DAY;
+
+export const addDays = (day: string, count: number) =>
+  new Date(Date.parse(day) + count * DAY).toISOString().slice(0, 10);

@@ -3,25 +3,33 @@
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import { Missing, Rows } from "@/components/livestock/parts";
+import { AnimalLotRows } from "@/components/animal-lots/parts";
 import { WithdrawalNotice } from "@/components/animal-health/parts";
 import { useFarmMap } from "@/components/map/map-context";
 import { RotationHeader } from "@/components/rotation/rotation-header";
 import { DayMark } from "@/components/tasks/parts";
 import { buttonStyle } from "@/components/ui/button";
-import type { AverageYield, HerdProduction, ProductionDay } from "@/lib/api";
+import type {
+  AnimalLot,
+  AverageYield,
+  HerdProduction,
+  ProductionDay,
+} from "@/lib/api";
 import { Figure, useYield } from "./parts";
 import { ProductionChart } from "./production-chart";
 
 type ProductionPanelProps = {
   herdId: string;
   production: HerdProduction | null;
+  lots: AnimalLot[];
   today: string;
 };
 
 /** The milk or the eggs of a herd, day after day. */
 export function ProductionPanel(props: ProductionPanelProps) {
-  const { herdId, production, today } = props;
+  const { herdId, production, lots, today } = props;
   const t = useTranslations("Production");
+  const tLots = useTranslations("AnimalLots");
   const { herds, health } = useFarmMap();
   const herd = herds.find(({ id }) => id === herdId);
   if (!herd || !production) return <Missing what="herd" />;
@@ -46,12 +54,26 @@ export function ProductionPanel(props: ProductionPanelProps) {
       )}
       <Averages production={production} />
       <ProductionChart production={production} today={today} />
-      <Link
-        href={`${page}/production/saisir`}
-        className={buttonStyle(isWritten ? "outline" : "primary")}
-      >
-        {t(isWritten ? `correct.${type}` : `add.${type}`)}
-      </Link>
+      <div className="grid grid-cols-2 gap-3">
+        <Link
+          href={`${page}/production/saisir`}
+          className={buttonStyle(isWritten ? "outline" : "primary")}
+        >
+          {t(isWritten ? `correct.${type}` : `add.${type}`)}
+        </Link>
+        <Link
+          href={`${page}/production/lot`}
+          className={buttonStyle(isWritten ? "primary" : "outline")}
+        >
+          {tLots("declare")}
+        </Link>
+      </div>
+      {lots.length > 0 && (
+        <section className="-mx-3">
+          <h2 className="px-3 text-sm text-muted">{tLots("ofHerd")}</h2>
+          <AnimalLotRows lots={lots} />
+        </section>
+      )}
       {days.length > 0 && (
         <section>
           <h2 className="text-sm text-muted">{t("days")}</h2>

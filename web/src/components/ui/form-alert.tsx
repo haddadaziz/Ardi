@@ -53,6 +53,8 @@ const knownCodes = [
   "WEIGHING_NOT_FOUND",
   "ANIMAL_HAS_RECORDS",
   "HERD_HAS_RECORDS",
+  "ANIMAL_LOT_NOT_FOUND",
+  "MILK_WITHHELD",
 ] as const;
 
 /** The error of a whole form. Its place exists from the start, so that it is read aloud. */
