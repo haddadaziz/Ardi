@@ -347,6 +347,33 @@ describe('Harvests', () => {
       expect(await read()).toBeNull();
     });
 
+    it('concerns the treated parcel only, until the treatment is reopened', async () => {
+      const taskId = await treat(dayIn(0), 7);
+      const { body: other } = await call('post', 'parcels', farm.manager, {
+        name: 'Bir Sud',
+        polygon: POLYGON,
+        soilType: 'HAMRI',
+        irrigationSystem: 'DRIP',
+        crop: { code: 'TOMATO', sowingDate: dayIn(-120) },
+      }).expect(201);
+      await call(
+        'post',
+        `parcels/${other.id}/harvests`,
+        farm.manager,
+        LOT,
+      ).expect(201);
+      await declare().expect(409);
+      // Refused whole: no lot waits somewhere.
+      const { body: lots } = await call(
+        'get',
+        `harvests?parcelId=${farm.parcelId}`,
+        farm.manager,
+      );
+      expect(lots).toEqual([]);
+      await call('post', `tasks/${taskId}/reopen`, farm.manager).expect(200);
+      await declare().expect(201);
+    });
+
     it('never lets a lot and a treatment pass each other', async () => {
       const taskId = await planTreatment(7);
       const [lot, treatment] = await Promise.all([
