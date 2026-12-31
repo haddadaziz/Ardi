@@ -92,7 +92,6 @@ function Form({ herd, today }: { herd: HerdDetail; today: string }) {
               min={0}
               max={100_000}
               placeholder={t("optional")}
-              hint={t("valueHint")}
               error={fieldErrors.unitCost && t("errors.price")}
               adornment={
                 <Suffix>
@@ -101,7 +100,10 @@ function Form({ herd, today }: { herd: HerdDetail; today: string }) {
               }
             />
           )}
-          <p className="text-sm text-pretty text-muted">{t("spreadHint")}</p>
+          <p className="text-sm text-pretty text-muted">
+            {isManager && `${t("valueHint")} `}
+            {t("spreadHint")}
+          </p>
           <FormAlert code={isPending ? undefined : state.errorCode} />
           <Button type="submit" pending={isPending}>
             {t(isPending ? "saving" : "save")}

@@ -100,9 +100,8 @@ export function FarmEditor({ user, farm }: { user: User; farm?: Farm }) {
           />
           <Field
             label={t("nationalId")}
-            hint={t("nationalIdHint")}
+            hint={t("optional")}
             name="nationalId"
-            placeholder={t("optional")}
             autoComplete="off"
             maxLength={40}
             defaultValue={farm?.nationalId ?? ""}

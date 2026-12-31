@@ -113,7 +113,7 @@ Pour voir les tables dans le navigateur, ouvrez http://localhost:8080/?pgsql=db&
 | `npm run db:deploy` | Applique les migrations existantes |
 | `npm run db:studio` | Ouvre Prisma Studio, autre façon de voir et modifier les données |
 
-Certaines règles sont écrites en SQL, car Prisma ne sait pas les exprimer (`..._business_rules/migration.sql`) : stock jamais négatif, superficie positive, DAR obligatoire pour un traitement, une seule saison en cours par parcelle, une seule invitation en attente par e-mail. Celles de l'élevage sont dans `..._livestock/migration.sql` : capacité positive, suivi imposé par l'espèce, un seul pâturage en cours par troupeau. Celles des stocks sont dans `..._stock/migration.sql` : nom d'article unique dans l'exploitation, motif cohérent avec le sens du mouvement. Celles de la santé animale sont dans `..._animal_health/migration.sql` : durée et délais d'attente obligatoires pour un traitement vétérinaire. Celles de la reproduction et des productions sont dans `..._herd_production/migration.sql` : une seule saillie en attente par femelle, une seule saisie de lait ou d'œufs et une seule pesée par jour. Celle des récoltes est dans `..._harvest_lots/migration.sql` : forme du code d'un lot. Celles de la rentabilité de l'élevage sont dans `..._herd_profitability/migration.sql` : un prix seulement pour un achat, une vente ou un abattage, des œufs entiers et des jours dans l'ordre pour un lot. Celles des interventions sont dans `..._tasks_and_crop_issues/migration.sql` : une parcelle ou un troupeau, jamais les deux, et un travail qui leur convient. La base refuse aussi une tâche ou un lot rattaché à la parcelle d'une autre exploitation.
+Certaines règles sont écrites en SQL, car Prisma ne sait pas les exprimer (`..._business_rules/migration.sql`) : stock jamais négatif, superficie positive, DAR obligatoire pour un traitement, une seule saison en cours par parcelle, une seule invitation en attente par e-mail. Celles de l'élevage sont dans `..._livestock/migration.sql` : capacité positive, suivi imposé par l'espèce, un seul pâturage en cours par troupeau. Celles des stocks sont dans `..._stock/migration.sql` : nom d'article unique dans l'exploitation, motif cohérent avec le sens du mouvement. Celles de la santé animale sont dans `..._animal_health/migration.sql` : durée et délais d'attente obligatoires pour un traitement vétérinaire. Celles de la reproduction et des productions sont dans `..._herd_production/migration.sql` : une seule saillie en attente par femelle, une seule saisie de lait ou d'œufs et une seule pesée par jour. Celle des récoltes est dans `..._harvest_lots/migration.sql` : forme du code d'un lot. Celles de la rentabilité de l'élevage sont dans `..._herd_profitability/migration.sql` : un prix seulement pour un achat, une vente ou un abattage, des œufs entiers et des jours dans l'ordre pour un lot. Celles de ce que la ferme garde pour elle sont dans `..._farm_products_to_stock/migration.sql` : un lot pour une récolte mise en stock, un troupeau pour du fumier. Celles des interventions sont dans `..._tasks_and_crop_issues/migration.sql` : une parcelle ou un troupeau, jamais les deux, et un travail qui leur convient. La base refuse aussi une tâche ou un lot rattaché à la parcelle d'une autre exploitation.
 
 ## Ferme de démonstration
 
@@ -140,6 +140,8 @@ docker compose run --rm --build demo
 | Bâtiment trop plein | Bergerie |
 | Troupeau à nourrir, ration et coût | Brebis Sardi, puis Pondeuses : six jours d'aliment en stock |
 | Naissances attendues | Louiza (MA 0507) dans une semaine, et 12 brebis |
+| Récolte gardée comme aliment | Récoltes, le lot de luzerne : une partie est dans Foin de luzerne |
+| Fumier ramassé puis épandu | Stocks, Fumier : des Laitières vers Grande pièce |
 | Baisse de la ponte et du lait | Pondeuses, et Laitières |
 | Croissance et indice de consommation | Poulets de chair |
 | Marge des cultures et de chaque troupeau, coûts et eau | Rentabilité : coût du litre, de l'œuf et du kilo. La campagne précédente montre une orge à perte |
@@ -207,7 +209,8 @@ Les en-têtes de sécurité du site sont dans `web/next.config.ts`.
 | `POST /api/auth/login` | Ouvre une session |
 | `POST /api/auth/refresh` | Échange le refresh token contre de nouveaux jetons |
 | `POST /api/auth/logout` | Ferme la session |
-| `GET /api/auth/me` | Profil de la personne connectée |
+| `GET` et `PATCH /api/auth/me` | Profil de la personne connectée, et son nom à corriger |
+| `POST /api/auth/change-password` | Change le mot de passe avec celui d'avant, et ferme les autres sessions |
 | `POST /api/auth/forgot-password` | Envoie un lien pour choisir un nouveau mot de passe |
 | `POST /api/auth/reset-password` | Change le mot de passe avec ce lien, et ferme les sessions |
 | `POST /api/auth/verify-email` | Confirme l'adresse e-mail avec le lien reçu à l'inscription |
@@ -218,6 +221,7 @@ Les en-têtes de sécurité du site sont dans `web/next.config.ts`.
 - Le jeton d'accès (JWT) dure 15 minutes. Le refresh token dure 30 jours, ne sert qu'une fois, et seule son empreinte est stockée. S'il revient plus d'une minute après avoir servi, il a pu être volé : toutes les sessions du compte sont fermées.
 - **Liens par e-mail** (`api/src/auth/account-links.service.ts`) : chacun sert une seule fois. Il dure une heure pour un mot de passe, 24 heures pour une adresse. Un nouveau lien remplace l'ancien, un par minute au plus, et seule son empreinte est stockée. Un lien mort répond 410 (`LINK_EXPIRED`).
 - **Mot de passe oublié** : la réponse est la même si l'adresse n'a pas de compte. Le changement ferme toutes les sessions : un jeton d'accès déjà donné marche encore 15 minutes au plus. Un e-mail prévient le titulaire du compte. La personne se reconnecte elle-même, comme le conseille l'[OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html).
+- **Mon compte** (`/compte`) : le nom et le mot de passe. L'adresse e-mail ne se change pas encore.
 - **Adresse à confirmer** : un technicien ne voit ses invitations qu'ensuite (403 `EMAIL_NOT_VERIFIED`), sinon n'importe qui pourrait s'inscrire avec l'adresse invitée. `@VerifiedUser()` pose cette règle. Un gérant n'est pas bloqué : son menu le lui rappelle. Les comptes créés avant cette règle sont considérés comme confirmés.
 - Personne ne peut s'inscrire comme administrateur, voir [Supervision](#supervision).
 - Le navigateur ne voit jamais les jetons : le serveur Next.js les garde dans des cookies `HttpOnly` et appelle l'API. `web/src/proxy.ts` renouvelle la session. Une page protégée commence par `await requireUser()`.
@@ -262,6 +266,7 @@ Le mot de passe se choisit avec le lien reçu par e-mail : il n'est jamais tapé
 | `POST /api/invitations/:id/accept` et `/reject` | Le technicien rejoint l'exploitation, ou refuse |
 
 - **Isolation entre exploitations** : `@FarmId()` donne l'exploitation de l'utilisateur connecté, ou répond 403 (`NO_FARM`). Toute requête métier doit filtrer avec cette valeur. Aucune route ne reçoit l'identifiant d'une exploitation, et une ressource d'une autre exploitation répond 404.
+- **Numéro national** de l'exploitation : facultatif et libre, car son format dépend du service qui le donne.
 - **E-mail d'invitation** (`api/src/invitations/invitation-mail.ts`) : il mène à l'inscription déjà remplie, ou à la connexion si la personne a un compte. Il ne part que si le gérant a confirmé sa propre adresse, pour que personne n'écrive à des inconnus au nom d'Ardi. Un e-mail toutes les dix minutes au plus par invitation, et 20 invitations par heure (429 `TOO_MANY_INVITATIONS`).
 - Sans e-mail, l'invitation marche quand même : le technicien la voit en se connectant avec l'adresse invitée, même si son compte est créé après. Le gérant peut aussi copier le lien d'inscription.
 - **Durée** : une invitation peut être acceptée pendant 14 jours. Expirée, elle reste visible du gérant, qui peut inviter de nouveau la même adresse.
@@ -368,6 +373,7 @@ Les sources sont affichées sur la carte (« Powered by Esri ⓘ »). Ne les ret
 | `POST /api/herds`, `PATCH` et `DELETE /api/herds/:id` | Le gérant crée, corrige ou supprime un troupeau |
 | `POST /api/herds/:id/animals` | Ajoute un animal. Un technicien n'ajoute que des naissances |
 | `PUT` et `DELETE /api/herds/:id/animals/:animalId` | Le gérant corrige un animal, ou retire une erreur de saisie |
+| `GET`, `PUT` et `DELETE /api/herds/:id/animals/:animalId/photo` | Photo d'un animal, en JPEG. Toute l'équipe l'ajoute ou la remplace, le gérant la supprime |
 | `POST /api/herds/:id/movements` | Enregistre une arrivée, un départ ou un transfert. Un technicien ne déclare que les naissances et les mortalités |
 | `PATCH /api/herds/:id/movements/:movementId` | Le gérant écrit ou corrige le prix d'un achat, d'une vente ou d'un abattage |
 | `DELETE /api/herds/:id/movements/:movementId` | Le gérant annule un mouvement |
@@ -379,6 +385,7 @@ Les sources sont affichées sur la carte (« Powered by Esri ⓘ »). Ne les ret
 - **Capacité** : la dépasser donne une alerte, sans rien interdire.
 - **Pâturage** : un seul en cours par troupeau. En commencer un autre termine le précédent.
 - **Prix** : celui de tous les animaux du mouvement, facultatif et réservé au gérant. Entre plusieurs animaux suivis un par un, il est partagé au centime (`api/src/livestock/trade.ts`).
+- **Photo** : le navigateur la réduit avant l'envoi (`web/src/lib/small-jpeg.ts`), ce qui retire aussi le lieu de la prise de vue. Elle est dans la base, donc dans ses sauvegardes, et 1 Mo est le maximum.
 - **Volailles** : au-delà de 500 par bande, le site rappelle les obligations de la loi 49-99.
 
 ### Alimentation, reproduction et production
@@ -433,15 +440,19 @@ Les sources sont affichées sur la carte (« Powered by Esri ⓘ »). Ne les ret
 | `POST /api/stock/items/:id/archive` et `/restore`, `DELETE /api/stock/items/:id` | Le gérant archive un article, le remet en stock, ou supprime une erreur de saisie |
 | `POST /api/stock/items/:id/movements` | Enregistre un achat, une utilisation, une perte ou un inventaire |
 | `DELETE /api/stock/items/:id/movements/:movementId` | Le gérant annule le dernier mouvement enregistré d'un article |
+| `POST /api/harvests/:id/stock` | Met une récolte, ou une partie, dans le stock d'aliments |
+| `POST /api/herds/:id/manure` | Met le fumier d'un troupeau en stock, comme engrais |
 | `GET /api/stock/movements` | Journal de tous les articles par date, 50 mouvements à la fois |
 
 - **Quantité et prix** : ils changent seulement par un mouvement, dans la même transaction. La ligne de l'article est verrouillée, donc deux sorties simultanées ne peuvent pas prendre le même stock. Une sortie trop grande est refusée (409 `NOT_ENOUGH_STOCK`).
-- **Prix d'achat moyen** : un achat est mélangé au stock restant (100 kg à 4 DH puis 50 kg à 7 DH donnent 5 DH le kg). Une sortie part à ce prix, conservé dans le journal. Le calcul est dans `api/src/stock/stock-level.ts`.
+- **Prix moyen** : un achat est mélangé au stock restant (100 kg à 4 DH puis 50 kg à 7 DH donnent 5 DH le kg). Une sortie part à ce prix, conservé dans le journal. Le calcul est dans `api/src/stock/stock-level.ts`.
 - **Inventaire** : on saisit la quantité comptée, et le journal enregistre l'écart.
 - **Annulation** : le dernier mouvement enregistré seulement, quelle que soit sa date, car le prix des suivants en dépend. Pour une erreur plus ancienne, faire un inventaire.
+- **Récolte gardée comme aliment** : elle entre au coût de revient du kilo à ce jour, sauf si le gérant écrit une autre valeur. Cette valeur ne change plus ensuite. Pour un article compté en sacs, on donne aussi le nombre de sacs. La partie en stock ne peut plus disparaître du lot (409 `LOT_IN_STOCK`) : il faut d'abord annuler l'entrée.
+- **Fumier** : une intervention de fertilisation l'épand ensuite, comme un autre engrais. Sans valeur écrite par le gérant, il ne compte pas dans la rentabilité.
 - **Alerte** : quand il reste moins que le seuil choisi. Un seuil de 0 ne donne aucune alerte. Le menu affiche le nombre d'articles à racheter.
 - **Interventions** : terminer une intervention sort ses intrants du stock (voir ci-dessous). Le journal donne le lien vers elle.
-- **Technicien** : il déclare les utilisations et les pertes. L'API ne lui envoie aucun prix.
+- **Technicien** : il déclare les utilisations et les pertes, et met en stock une récolte ou du fumier dans un article qui existe. L'API ne lui envoie aucun prix.
 - **Unité** : elle ne change plus après la création, car tout le journal en dépend.
 - **Suppression** : possible tant que rien n'est sorti. Ensuite, l'article s'archive et garde son journal.
 
@@ -526,6 +537,7 @@ Remettez `WEB_HOST=127.0.0.1` ensuite : sinon, le site reste ouvert à tout le W
 - **Marge nette** = recettes − (intrants + main-d'œuvre), par parcelle, par culture et pour toutes les cultures. Rien n'est enregistré : tout est recalculé à chaque lecture, donc un prix corrigé compte tout de suite. Les règles sont dans `api/src/analytics/profitability.ts`.
 - **Coûts** : ceux des interventions terminées, au prix de sortie du stock.
 - **Recettes** : les lots au prix de vente, ou au prix estimé avant la vente. Un lot sans prix manque aux recettes, et le site le signale.
+- **Ce que la ferme garde pour elle** : la valeur d'une récolte mise en stock est une recette de la culture, et le troupeau la paie quand l'aliment est distribué. Celle du fumier est une recette du troupeau, et la parcelle la paie quand il est épandu. Le total ne compte donc rien deux fois.
 - **Campagne** : de septembre à août. Une culture annuelle compte en entier dans la campagne de sa dernière récolte, pour ne pas séparer ses coûts de ses recettes. Sans récolte, elle reste dans la campagne en cours, puis dans celle où elle se termine. Un verger et la luzerne comptent chaque dépense et chaque récolte à sa date.
 - **Coût de revient au kilo** : pour l'ensemble des cultures, il laisse de côté celles qui n'ont encore rien donné.
 - **Troupeaux** (`api/src/analytics/herd-profitability.ts`) : marge = animaux vendus ou abattus et lots d'œufs et de lait − (animaux achetés + aliments + soins et autres produits + main-d'œuvre). Chaque montant compte à sa date. Un achat, une vente ou un lot sans prix est signalé.
@@ -565,7 +577,7 @@ Les diagrammes sont au format **draw.io**, un fichier par diagramme, à ouvrir s
 
 | Diagramme | Contenu |
 | --- | --- |
-| [Classes](docs/diagrams/ardi-diagramme-de-classe.drawio) | `User`, `RefreshToken`, `AccountToken`, `Farm`, `Invitation`, `Parcel`, `Crop`, `CropRotation`, `SoilAnalysis`, `CropIssue`, `Task`, `TaskInput`, `WeatherAlert` (calculée, sans table), `InputItem`, `StockMovement`, `HarvestLot`, `AnimalLot`, `Building`, `Herd`, `Animal`, `HerdMovement`, `Grazing`, `TaskAnimal`, `AnimalDisease`, `RationLine`, `Breeding`, `Production`, `Weighing` et les énumérations |
+| [Classes](docs/diagrams/ardi-diagramme-de-classe.drawio) | `User`, `RefreshToken`, `AccountToken`, `Farm`, `Invitation`, `Parcel`, `Crop`, `CropRotation`, `SoilAnalysis`, `CropIssue`, `Task`, `TaskInput`, `WeatherAlert` (calculée, sans table), `InputItem`, `StockMovement`, `HarvestLot`, `AnimalLot`, `Building`, `Herd`, `Animal`, `AnimalPhoto`, `HerdMovement`, `Grazing`, `TaskAnimal`, `AnimalDisease`, `RationLine`, `Breeding`, `Production`, `Weighing` et les énumérations |
 | [Cas d'utilisation](docs/diagrams/ardi-diagramme-de-cas-d-utilisation.drawio) | `Gérant`, `Technicien`, `Membre de l'exploitation`, `Administrateur Plateforme`, `Visiteur / Acheteur`, `API Open-Meteo` |
 | [Séquence](docs/diagrams/ardi-diagramme-de-sequence.drawio) | 2 pages : validation d'une tâche avec décrémentation atomique du stock (`prisma.$transaction`), puis déclaration d'une récolte avec contrôle DAR |
 | [Gantt](docs/diagrams/ardi-diagramme-de-gantt.drawio) | Planning du MVP sur 12 semaines (6 sprints) |

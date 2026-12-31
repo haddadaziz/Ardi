@@ -43,8 +43,8 @@ function NameForm({ user }: { user: User }) {
         type="email"
         value={user.email}
         readOnly
-        hint={t("emailHint")}
       />
+      <p className="text-sm text-pretty text-muted">{t("emailHint")}</p>
       <FormAlert code={isPending ? undefined : state.errorCode} />
       <Button type="submit" variant="outline" pending={isPending}>
         {t("saveName")}

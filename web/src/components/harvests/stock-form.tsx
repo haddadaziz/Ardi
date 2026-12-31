@@ -130,16 +130,6 @@ function Form({ lot, today }: { lot: HarvestLotDetail; today: string }) {
                 required
                 value={cost}
                 onChange={(event) => setCost(event.target.value)}
-                hint={
-                  costPerKg
-                    ? t("costHint", {
-                        amount: tStock("moneyPerUnit", {
-                          amount: showMoney(costPerKg),
-                          unit: "kg",
-                        }),
-                      })
-                    : t("noCostHint")
-                }
                 error={fieldErrors.costPerKg && t("errors.price")}
                 adornment={
                   <Suffix>
@@ -147,6 +137,16 @@ function Form({ lot, today }: { lot: HarvestLotDetail; today: string }) {
                   </Suffix>
                 }
               />
+              <p className="text-sm text-pretty text-muted">
+                {costPerKg
+                  ? t("costHint", {
+                      amount: tStock("moneyPerUnit", {
+                        amount: showMoney(costPerKg),
+                        unit: "kg",
+                      }),
+                    })
+                  : t("noCostHint")}
+              </p>
               {quantity && cost && (
                 <dl className="border-y border-line">
                   <Fact label={t("total")}>

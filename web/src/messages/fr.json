@@ -139,7 +139,6 @@
       "nationalId": "40 caractères maximum"
     },
     "nationalId": "Numéro national",
-    "nationalIdHint": "Celui de votre exploitation, si elle en a un.",
     "numbered": "Numéro national : {number}"
   },
   "Team": {
@@ -2121,7 +2120,7 @@
     "noCostHint": "Aucune dépense n'est notée pour cette culture : écrivez ce que vaut ce kilo.",
     "total": "Valeur en stock",
     "value": "Valeur",
-    "valueHint": "Vide, le fumier ne compte pas dans la rentabilité.",
+    "valueHint": "Sans valeur, le fumier ne compte pas dans la rentabilité.",
     "spreadHint": "Pour l'épandre, créez une intervention « Fertilisation » sur une parcelle et choisissez cet article.",
     "optional": "Facultatif",
     "askManager": {
@@ -2135,7 +2134,7 @@
       "name": "2 caractères au moins",
       "taken": "Ce nom existe déjà",
       "quantity": "Invalide",
-      "tooMuch": "{quantity} au maximum",
+      "tooMuch": "Max. {quantity}",
       "date": "Invalide",
       "price": "Invalide"
     }
