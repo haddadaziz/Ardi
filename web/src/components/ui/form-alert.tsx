@@ -1,4 +1,7 @@
+"use client";
+
 import { useTranslations } from "next-intl";
+import { useEffect, useRef } from "react";
 
 const knownCodes = [
   "INVALID_CREDENTIALS",
@@ -68,10 +71,24 @@ export function FormAlert({ code }: { code?: string }) {
   return (
     <div role="alert" className="empty:hidden">
       {code && (
-        <p className="animate-reveal rounded-2xl border border-alert/40 bg-alert/10 px-4 py-3 text-pretty text-alert">
+        <AlertText>
           {t(knownCodes.find((known) => known === code) ?? "UNKNOWN")}
-        </p>
+        </AlertText>
       )}
     </div>
+  );
+}
+
+/** Comes into sight: on a phone, it can open under the bar of the pages. */
+function AlertText({ children }: { children: string }) {
+  const text = useRef<HTMLParagraphElement>(null);
+  useEffect(() => text.current?.scrollIntoView({ block: "nearest" }), []);
+  return (
+    <p
+      ref={text}
+      className="animate-reveal rounded-2xl border border-alert/40 bg-alert/10 px-4 py-3 text-pretty text-alert"
+    >
+      {children}
+    </p>
   );
 }
