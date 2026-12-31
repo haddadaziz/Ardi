@@ -35,9 +35,16 @@ docker-compose.yml   PostgreSQL, API et site web
 
 ## Lancer le projet
 
-Prérequis : [Docker Desktop](https://www.docker.com/products/docker-desktop/), démarré.
+Prérequis : [Git](https://git-scm.com/downloads) et [Docker Desktop](https://www.docker.com/products/docker-desktop/), démarré.
 
-Dans PowerShell, à la racine du projet :
+Prenez la version livrée, qui est sur la branche `prod` :
+
+```
+git clone --branch prod https://github.com/haddadaziz/Ardi.git
+cd Ardi
+```
+
+Puis, dans PowerShell, à la racine du projet :
 
 ```powershell
 copy .env.example .env
@@ -67,21 +74,32 @@ La carte a besoin d'une clé Esri gratuite pour ses photos, voir [Carte et parce
 Les migrations de la base sont appliquées automatiquement avant le démarrage de l'API.
 
 `Ctrl+C` puis `docker compose down` arrête tout. Les données de la base sont conservées.
-Si un port est déjà pris, changez-le dans `.env`.
+Si un port est déjà pris, changez-le dans `.env`. Sans Docker, voir [les ports](#changer-un-port-sans-docker).
 
 ## Développer avec rechargement automatique
 
-Prérequis : Node.js 24. Seule la base tourne dans Docker, l'API et le site tournent dans deux terminaux :
+Prérequis : Node.js 24. Le fichier `.env` se crée comme ci-dessus. Seules la base et la boîte e-mail tournent dans Docker, l'API et le site tournent dans deux terminaux :
 
 ```
-docker compose up -d db
-cd api && npm install && npm run db:deploy && npm run start:dev
-cd web && npm install && npm run dev
+docker compose up -d db mail
+cd api && npm ci && npm run db:deploy && npm run start:dev
+cd web && npm ci && npm run dev
 ```
 
 Lancé ainsi, le site lit sa clé Esri dans `web/.env.local` (`ESRI_API_KEY=...`), et non dans le `.env` de la racine.
 
+`npm ci` installe les versions exactes du projet. `npm install` sert seulement à ajouter ou à mettre à jour un paquet, car il peut modifier `package-lock.json`.
+
 Sous Windows PowerShell 5, lancez les commandes jointes par `&&` une par une.
+
+### Changer un port sans Docker
+
+Docker adapte les adresses tout seul. Sans lui, changer un port dans `.env` demande aussi ceci :
+
+| Port changé | À adapter |
+| --- | --- |
+| `POSTGRES_PORT` | Le port dans `DATABASE_URL`, dans `.env` |
+| `API_PORT` | `API_URL=http://localhost:<port>` dans `web/.env.local` |
 
 ## Base de données
 
@@ -553,6 +571,7 @@ Les diagrammes sont au format **draw.io**, un fichier par diagramme, à ouvrir s
 ## Branches
 
 - `dev` : branche de travail, qui réunit les fonctionnalités validées.
-- `main` et `prod` : les versions livrées. Elles avancent jusqu'à `dev` à chaque livraison, et un tag comme `v1.0.0` garde le commit livré.
+- `prod` : la version livrée. Elle avance jusqu'à `dev` à chaque livraison.
+- `main` : pas encore mise à jour, elle ne contient que les premiers diagrammes.
 - Une branche par fonctionnalité (par exemple `feature/prisma-schema`), créée depuis `dev`, fusionnée dans `dev` après validation, puis supprimée.
-- Le numéro de version est écrit dans `api/package.json`, `web/package.json` et `api/src/common/docs/swagger.ts`. Le tag porte le même.
+- Le numéro de version est écrit dans `api/package.json`, `web/package.json` et `api/src/common/docs/swagger.ts`.
