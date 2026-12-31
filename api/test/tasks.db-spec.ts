@@ -10,6 +10,7 @@ import type { SessionDto } from '../src/auth/dto/session.dto.js';
 import { PrismaService } from '../src/database/prisma.service.js';
 import type { ParcelDto } from '../src/parcels/parcel.dto.js';
 import type { StockItemDetailDto } from '../src/stock/stock.dto.js';
+import { levelOf } from '../src/stock/stock-level.js';
 import type { TaskDto } from '../src/tasks/task.dto.js';
 import { verifyEmail } from './database/verify-email.js';
 
@@ -492,6 +493,62 @@ describe('Tasks', () => {
       expect((await readItem(seeds.id)).quantity).toBe(20);
     });
 
+    it('goes back in stock once, even when it is reopened twice', async () => {
+      const { id } = await create();
+      await complete(id).expect(200);
+      const reopen = () => call('post', `tasks/${id}/reopen`, farm.manager);
+      const answers = await Promise.all([reopen(), reopen()]);
+      expect(
+        answers.map(({ status }) => status).toSorted((a, b) => a - b),
+      ).toEqual([200, 409]);
+      const { quantity, movements } = await readItem(farm.urea.id);
+      expect(quantity).toBe(100);
+      expect(movements).toHaveLength(3);
+    });
+
+    it('leaves the stock equal to its journal, whatever comes at once', async () => {
+      const { id: ureaId } = farm.urea;
+      const [first, second, done] = await Promise.all(
+        [1, 2, 3].map(() => create()),
+      );
+      await complete(done.id).expect(200);
+      const move = (values: object) =>
+        call('post', `stock/items/${ureaId}/movements`, farm.manager, {
+          date: DAY,
+          ...values,
+        });
+      const answers = await Promise.all([
+        complete(first.id),
+        complete(second.id),
+        call('post', `tasks/${done.id}/reopen`, farm.manager),
+        move({ reason: 'PURCHASE', quantity: 30, unitCost: 9 }),
+        move({ reason: 'USE', quantity: 25 }),
+        move({ reason: 'LOSS', quantity: 15.5 }),
+        move({ reason: 'COUNT', quantity: 51.7 }),
+        move({ reason: 'PURCHASE', quantity: 12.25, unitCost: 2.5 }),
+      ]);
+      // Each one is written whole or refused for want of stock, never half done.
+      for (const { status, body } of answers) {
+        if (status >= 400) expect(body.code).toBe('NOT_ENOUGH_STOCK');
+      }
+      const prisma = app.get(PrismaService);
+      const item = await prisma.inputItem.findUniqueOrThrow({
+        where: { id: ureaId },
+        include: { stockMovements: { orderBy: { position: 'asc' } } },
+      });
+      const written = answers.filter(({ status }) => status < 400).length;
+      expect(item.stockMovements).toHaveLength(2 + written);
+      const { quantity, unitCost } = levelOf(item.stockMovements);
+      expect(item.quantityInStock.toNumber()).toBe(quantity.toNumber());
+      expect(item.unitCost.toNumber()).toBe(unitCost.toNumber());
+      const inJournal = item.stockMovements.reduce(
+        (sum, { type, quantity: moved }) =>
+          type === 'IN' ? sum + moved.toNumber() : sum - moved.toNumber(),
+        0,
+      );
+      expect(inJournal).toBeCloseTo(quantity.toNumber(), 3);
+    });
+
     it.each([
       ['a day to come', { completedOn: '2999-01-01' }],
       ['no list of inputs', { inputs: undefined }],
@@ -562,6 +619,35 @@ describe('Tasks', () => {
       const refused = await harvestOn('2026-12-26').expect(409);
       expect(refused.body.code).toBe('DAR_ACTIVE');
       await harvestOn('2026-12-27').expect(200);
+    });
+
+    it('blocks a harvest written down once done, and keeps nothing of it', async () => {
+      const spray = await create(treatment());
+      await complete(spray.id, {
+        darDays: 7,
+        inputs: treatment().inputs,
+      }).expect(200);
+      const harvest = {
+        title: 'Moisson',
+        type: 'HARVEST',
+        parcelId: farm.parcel.id,
+        assignedToId: farm.technician.user.id,
+        inputs: [],
+      };
+      const record = (completedOn: string) =>
+        call('post', 'tasks/done', farm.technician, {
+          ...harvest,
+          completedOn,
+        });
+      const { body } = await record('2026-12-26').expect(409);
+      expect(body.code).toBe('DAR_ACTIVE');
+      const { body: history } = await call(
+        'get',
+        `tasks?parcelId=${farm.parcel.id}`,
+        farm.manager,
+      );
+      expect((history as TaskDto[]).map(({ id }) => id)).toEqual([spray.id]);
+      await record('2026-12-27').expect(201);
     });
 
     it('is refused on an archived parcel, which can still be cancelled', async () => {

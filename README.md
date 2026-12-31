@@ -131,6 +131,8 @@ Toutes les exploitations du poste voient alors cette météo. Pour revenir aux v
 
 `npm run test:db` demande une base démarrée (`docker compose up -d db`). Il utilise une base séparée, `ardi_test`, recréée à chaque fois.
 
+Une nouvelle adresse de l'API qui contient un identifiant doit être ajoutée à `api/test/farm-isolation.db-spec.ts` : sinon ce test échoue. Il essaie chaque adresse avec les données d'une autre exploitation.
+
 À chaque envoi sur GitHub, `.github/workflows/checks.yml` lance ces commandes, démarre le projet complet avec Docker et cherche les failles connues des dépendances. Le résultat est dans l'onglet **Actions** du dépôt.
 
 Pour voir les mises à jour disponibles : `npm outdated`, dans `api/` et dans `web/`. Aucun outil n'ouvre de branche ou ne fait de commit tout seul.
